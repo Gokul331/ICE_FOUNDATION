@@ -151,7 +151,7 @@ def _draw_header(c, W, H, enquiry):
     # ── Left: Company name ────────────────────────────────────────────────
     c.setFillColor(WHITE)
     c.setFont(FONT_BOLD, 16)
-    c.drawString(MARGIN, H - 26, "VAMSHI EDUCARE")
+    c.drawString(MARGIN, H - 26, "ACE CONSULTANCY")
 
     c.setFont(FONT, 9)
     c.setFillColor(HexColor('#aabbcc'))
@@ -266,7 +266,7 @@ def _draw_footer(c, W):
 
     c.setFont(FONT_BOLD, 8)
     c.setFillColor(PRIMARY)
-    c.drawCentredString(W / 2, 34, "VAMSHI EDUCARE  ·  Career Guidance Center")
+    c.drawCentredString(W / 2, 34, "ACE CONSULTANCY  ·  Career Guidance Center")
 
     c.setFont(FONT, 7.5)
     c.setFillColor(GREY_TEXT)

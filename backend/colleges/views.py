@@ -892,30 +892,51 @@ def submit_application(request):
         # Create a mutable copy of request data
         data = request.data.copy()
 
-        # Handle college_id to college conversion
+        # Handle college_id / college_name resolution (supports both local numeric IDs and external API colleges)
+        college_obj = None
         college_id = data.get('college_id') or data.get('college')
-        if college_id and not data.get('college'):
-            try:
-                college = College.objects.get(college_id=college_id)
-                data['college'] = college.college_id
-            except College.DoesNotExist:
-                pass
+        college_name = (data.get('college_name') or '').strip()
 
-        # Handle selected_course if present
-        selected_course_id = data.get('selected_course_id') or data.get('selected_course')
-        if selected_course_id and not data.get('selected_course'):
+        if college_id and str(college_id).isdigit():
             try:
-                selected_course = Course.objects.get(course_id=selected_course_id, is_active=True)
-                data['selected_course'] = selected_course.course_id
-                # Auto-populate other fields
-                data['course_name'] = selected_course.course_name
-                data['department_name'] = selected_course.get_course_code_display()
-                data['selected_category'] = selected_course.category
-                data['selected_degree_type'] = selected_course.degree_type
-                if not data.get('college'):
-                    data['college'] = selected_course.college.college_id
-            except Course.DoesNotExist:
+                college_obj = College.objects.get(college_id=int(college_id))
+            except College.DoesNotExist:
+                college_obj = None
+
+        if not college_obj and college_name:
+            college_obj = College.objects.filter(college_name__iexact=college_name[:200]).first()
+            if not college_obj:
+                college_obj = College.objects.create(
+                    college_name=college_name[:200],
+                    location_city=(data.get('college_city') or 'Tamil Nadu')[:100],
+                    location_state=(data.get('college_state') or 'Tamil Nadu')[:100],
+                )
+
+        if college_obj:
+            data['college'] = college_obj.college_id
+        elif 'college' in data and not str(data.get('college', '')).isdigit():
+            data.pop('college', None)
+
+        # Handle selected_course if it's a numeric local Course PK; otherwise rely on text fields
+        selected_course_id = data.get('selected_course_id') or data.get('selected_course')
+        if selected_course_id and str(selected_course_id).isdigit():
+            try:
+                qs = Course.objects.filter(course_id=int(selected_course_id), is_active=True)
+                if college_obj:
+                    qs = qs.filter(college=college_obj)
+                selected_course = qs.first()
+                if selected_course:
+                    data['selected_course'] = selected_course.course_id
+                    data['course_name'] = selected_course.course_name
+                    data['department_name'] = selected_course.get_course_code_display()
+                    data['selected_category'] = selected_course.category
+                    data['selected_degree_type'] = selected_course.degree_type
+                    if not data.get('college'):
+                        data['college'] = selected_course.college.college_id
+            except Exception:
                 pass
+        elif 'selected_course' in data:
+            data.pop('selected_course', None)
 
         # Use the serializer for proper validation and creation
         serializer = EnquiryFormCreateSerializer(data=data)

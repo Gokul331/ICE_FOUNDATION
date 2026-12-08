@@ -85,7 +85,15 @@ function SectionReveal({ children, className, delay = 0 }) {
 }
 
 // Mobile Filter Drawer Component
-function MobileFilterDrawer({ filters, setFilters, uniqueCities, uniqueCategories, isOpen, onClose }) {
+function MobileFilterDrawer({
+  filters,
+  setFilters,
+  uniqueCities,
+  uniqueCategories,
+  uniqueInstitutionTypes,
+  isOpen,
+  onClose,
+}) {
   const [localFilters, setLocalFilters] = useState(filters);
 
   useEffect(() => {
@@ -98,8 +106,9 @@ function MobileFilterDrawer({ filters, setFilters, uniqueCities, uniqueCategorie
   };
 
   const handleReset = () => {
-    setLocalFilters({ city: "All", category: "All" });
-    setFilters({ city: "All", category: "All" });
+    const resetState = { city: "All", category: "All", institutionType: "All" };
+    setLocalFilters(resetState);
+    setFilters(resetState);
     onClose();
   };
 
@@ -115,7 +124,7 @@ function MobileFilterDrawer({ filters, setFilters, uniqueCities, uniqueCategorie
 
         <div className="mobile-filter-content">
           <div className="mobile-filter-group">
-            <label>City</label>
+            <label>District</label>
             <select
               value={localFilters.city}
               onChange={(e) => setLocalFilters({ ...localFilters, city: e.target.value })}
@@ -127,13 +136,25 @@ function MobileFilterDrawer({ filters, setFilters, uniqueCities, uniqueCategorie
           </div>
 
           <div className="mobile-filter-group">
-            <label>Course Category</label>
+            <label>Programme Category</label>
             <select
               value={localFilters.category}
               onChange={(e) => setLocalFilters({ ...localFilters, category: e.target.value })}
             >
               {uniqueCategories.map(category => (
                 <option key={category} value={category}>{category}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="mobile-filter-group">
+            <label>Institution Type</label>
+            <select
+              value={localFilters.institutionType}
+              onChange={(e) => setLocalFilters({ ...localFilters, institutionType: e.target.value })}
+            >
+              {uniqueInstitutionTypes.map(type => (
+                <option key={type} value={type}>{type === "All" ? "All Types" : type}</option>
               ))}
             </select>
           </div>
@@ -152,16 +173,17 @@ function Colleges() {
   const navigate = useNavigate();
   const [colleges, setColleges] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [filters, setFilters] = useState({ city: "All", category: "All" });
+  const [filters, setFilters] = useState({ city: "All", category: "All", institutionType: "All" });
   const [sortBy, setSortBy] = useState("popularity");
   const [viewMode, setViewMode] = useState("grid");
+  const [visibleCount, setVisibleCount] = useState(24);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
 
-  // Priority order for cities (popularity based)
-  const cityPriorityOrder = ["TRICHY", "Perambalur", "Coimbatore"];
+  // Priority order for Tamil Nadu districts
+  const cityPriorityOrder = ["Chennai", "Coimbatore", "Tiruchirappalli", "Madurai", "Salem", "Perambalur"];
 
   // Check screen size for responsive design
   useEffect(() => {
@@ -217,6 +239,14 @@ function Colleges() {
     return ["All", ...Array.from(categories).sort()];
   }, [colleges]);
 
+  const uniqueInstitutionTypes = useMemo(() => {
+    const types = new Set();
+    colleges.forEach(college => {
+      if (college.institution_type) types.add(college.institution_type);
+    });
+    return ["All", ...Array.from(types).sort()];
+  }, [colleges]);
+
   const getLogoLetters = (name) => {
     if (!name) return "CL";
     return name.split(" ").map(w => w[0]).join("").substring(0, 2).toUpperCase();
@@ -226,10 +256,18 @@ function Colleges() {
     const collegeData = {
       college_id: college.college_id || college.id,
       college_name: college.college_name || college.name,
+      location_city: college.location_city,
+      location_state: college.location_state,
+      university: college.university,
+      institution_type: college.institution_type,
     };
     // Direct navigation to application form without login check
     navigate("/application-form", { state: { college: collegeData, quotaType: "management" } });
   };
+
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [searchQuery, filters, sortBy]);
 
   useEffect(() => {
     const fetchColleges = async () => {
@@ -252,6 +290,8 @@ function Colleges() {
     let filtered = colleges.filter(college => {
       const name = college.college_name || college.name || "";
       const city = college.location_city || "";
+      const university = college.university || "";
+      const aicteId = college.aicte_id || "";
 
       // Check if college matches selected category
       let matchesCategory = filters.category === "All";
@@ -270,13 +310,17 @@ function Colleges() {
         }
       }
 
+      const q = searchQuery.toLowerCase();
       const matchesSearch = searchQuery === "" ||
-        name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        city.toLowerCase().includes(searchQuery.toLowerCase());
+        name.toLowerCase().includes(q) ||
+        city.toLowerCase().includes(q) ||
+        university.toLowerCase().includes(q) ||
+        aicteId.toLowerCase().includes(q);
 
       const matchesCity = filters.city === "All" || city === filters.city;
+      const matchesType = filters.institutionType === "All" || college.institution_type === filters.institutionType;
 
-      return matchesSearch && matchesCity && matchesCategory;
+      return matchesSearch && matchesCity && matchesCategory && matchesType;
     });
 
     // Sorting logic with popularity-based default
@@ -290,12 +334,11 @@ function Colleges() {
         case "name":
           return nameA.localeCompare(nameB);
 
-        case "rating":
-          return (b.rating || 0) - (a.rating || 0);
+        case "courses":
+          return (b.courses_count || 0) - (a.courses_count || 0);
 
         case "popularity":
         default:
-          // Popularity-based sorting: Priority cities first (Trichy, Perambalur, Coimbatore)
           const getCityPriority = (city) => {
             const index = cityPriorityOrder.indexOf(city);
             return index === -1 ? 999 : index;
@@ -308,7 +351,10 @@ function Colleges() {
             return priorityA - priorityB;
           }
 
-          // If same priority, sort by name
+          if ((b.courses_count || 0) !== (a.courses_count || 0)) {
+            return (b.courses_count || 0) - (a.courses_count || 0);
+          }
+
           return nameA.localeCompare(nameB);
       }
     });
@@ -317,7 +363,10 @@ function Colleges() {
   }, [colleges, searchQuery, filters, sortBy]);
 
   // Count active filters
-  const activeFilterCount = (filters.city !== "All" ? 1 : 0) + (filters.category !== "All" ? 1 : 0);
+  const activeFilterCount =
+    (filters.city !== "All" ? 1 : 0) +
+    (filters.category !== "All" ? 1 : 0) +
+    (filters.institutionType !== "All" ? 1 : 0);
 
   // Get display categories for the select dropdown
   const categoryOptions = useMemo(() => {
@@ -345,15 +394,15 @@ function Colleges() {
               <span className="label-dot" />
               Institutions Directory
             </div>
-            <h1>Explore Top <span className="title-highlight">Colleges</span></h1>
-            <p>Discover India's premier educational institutions tailored to your career aspirations.</p>
+            <h1>Explore Tamil Nadu <span className="title-highlight">Colleges</span></h1>
+            <p>Browse {colleges.length ? colleges.length.toLocaleString() : "1,270+"} institutions across Tamil Nadu with affiliated university, programme, and intake details.</p>
 
             <div className="hero-search-box">
               <div className="search-input-wrapper">
                 <FaSearch className="search-icon" />
                 <input
                   type="text"
-                  placeholder="Search by college name or city..."
+                  placeholder="Search by college name, district, university, or AICTE ID..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -391,7 +440,7 @@ function Colleges() {
                     >
                       {uniqueCities.map(city => (
                         <option key={city} value={city}>
-                          {city === "All" ? "All Cities" : city}
+                          {city === "All" ? "All Districts" : city}
                         </option>
                       ))}
                     </select>
@@ -412,6 +461,21 @@ function Colleges() {
                     </select>
                     <FaChevronDown className="select-icon" />
                   </div>
+
+                  <div className="filter-select-wrapper">
+                    <select
+                      className="filter-select"
+                      value={filters.institutionType}
+                      onChange={(e) => setFilters({ ...filters, institutionType: e.target.value })}
+                    >
+                      {uniqueInstitutionTypes.map(type => (
+                        <option key={type} value={type}>
+                          {type === "All" ? "All Institution Types" : type}
+                        </option>
+                      ))}
+                    </select>
+                    <FaChevronDown className="select-icon" />
+                  </div>
                 </div>
 
                 <div className="sort-view-controls">
@@ -420,7 +484,7 @@ function Colleges() {
                     <select className="sort-select" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
                       <option value="popularity">Sort: Popularity</option>
                       <option value="name">Sort: Name A-Z</option>
-                      <option value="rating">Sort: Rating</option>
+                      <option value="courses">Sort: Most Courses</option>
                     </select>
                   </div>
                   <div className="view-toggle">
@@ -454,7 +518,7 @@ function Colleges() {
                     <select className="sort-select" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
                       <option value="popularity">Popularity</option>
                       <option value="name">Name A-Z</option>
-                      <option value="rating">Rating</option>
+                      <option value="courses">Most Courses</option>
                     </select>
                   </div>
                   <div className="view-toggle">
@@ -479,7 +543,7 @@ function Colleges() {
             <div className="filter-chips-container">
               {filters.city !== "All" && (
                 <span className="filter-chip-active">
-                  City: {filters.city}
+                  District: {filters.city}
                   <button onClick={() => setFilters({ ...filters, city: "All" })}>×</button>
                 </span>
               )}
@@ -489,9 +553,15 @@ function Colleges() {
                   <button onClick={() => setFilters({ ...filters, category: "All" })}>×</button>
                 </span>
               )}
+              {filters.institutionType !== "All" && (
+                <span className="filter-chip-active">
+                  Type: {filters.institutionType}
+                  <button onClick={() => setFilters({ ...filters, institutionType: "All" })}>×</button>
+                </span>
+              )}
               <button
                 className="clear-all-filters"
-                onClick={() => setFilters({ city: "All", category: "All" })}
+                onClick={() => setFilters({ city: "All", category: "All", institutionType: "All" })}
               >
                 Clear all
               </button>
@@ -508,6 +578,7 @@ function Colleges() {
         setFilters={setFilters}
         uniqueCities={uniqueCities}
         uniqueCategories={uniqueCategories}
+        uniqueInstitutionTypes={uniqueInstitutionTypes}
       />
 
       {/* ── RESULTS ── */}
@@ -525,11 +596,12 @@ function Colleges() {
           ) : (
             <>
               <div className="results-count">
-                Showing <strong>{filteredAndSortedColleges.length}</strong> institutions found
+                Showing <strong>{Math.min(visibleCount, filteredAndSortedColleges.length)}</strong> of{" "}
+                <strong>{filteredAndSortedColleges.length}</strong> institutions found
               </div>
 
               <div className={`colleges-${viewMode}`}>
-                {filteredAndSortedColleges.map((college, i) => (
+                {filteredAndSortedColleges.slice(0, visibleCount).map((college, i) => (
                   <SectionReveal key={college.college_id || college.id} className="college-card-wrapper" delay={i % 6 * 0.05}>
                     <div className="college-card-premium card-3d">
                       <CollegeImageDisplay college={college} getLogoLetters={getLogoLetters} />
@@ -541,35 +613,46 @@ function Colleges() {
                           </div>
                           <div className="card-loc">
                             <FaMapMarkerAlt />
-                            {college.location_city || "City"}, {college.location_state || "State"}
+                            {college.location_city || "District"}, {college.location_state || "Tamil Nadu"}
                           </div>
                         </div>
 
                         <h3 className="card-name">{college.college_name || college.name}</h3>
 
+                        {college.university && (
+                          <p style={{ fontSize: "0.82rem", color: "#475569", margin: "0 0 10px", lineHeight: 1.35 }}>
+                            {college.university}
+                          </p>
+                        )}
+
                         <div className="card-stats">
                           <div className="c-stat">
-                            <span className="c-stat-label">Short Name</span>
-                            <span className="c-stat-val">{college.short_name || "-"}</span>
+                            <span className="c-stat-label">Type</span>
+                            <span className="c-stat-val" style={{ fontSize: "0.78rem" }}>
+                              {college.institution_type || college.short_name || "-"}
+                            </span>
                           </div>
                           <div className="c-stat">
                             <span className="c-stat-label">Courses</span>
                             <span className="c-stat-val">
-                              {college.courses_offered_display?.length ||
-                                college.courses_offered?.length || 0}
+                              {college.courses_count || college.courses_offered_display?.length || 0}
                             </span>
                           </div>
                         </div>
 
-                        {/* Display course categories as chips */}
-                        {college.courses_offered_display && college.courses_offered_display.length > 0 && (
+                        {/* Display course categories & institution tags as chips */}
+                        {((college.courses_offered_display && college.courses_offered_display.length > 0) ||
+                          college.women === "Y" ||
+                          college.minority === "Y") && (
                           <div className="course-categories">
-                            {college.courses_offered_display.slice(0, 3).map((course, idx) => (
+                            {college.courses_offered_display?.slice(0, 3).map((course, idx) => (
                               <span key={idx} className="course-chip">{course}</span>
                             ))}
-                            {college.courses_offered_display.length > 3 && (
+                            {college.courses_offered_display?.length > 3 && (
                               <span className="course-chip-more">+{college.courses_offered_display.length - 3}</span>
                             )}
+                            {college.women === "Y" && <span className="course-chip">Women&apos;s</span>}
+                            {college.minority === "Y" && <span className="course-chip">Minority</span>}
                           </div>
                         )}
 
@@ -587,12 +670,24 @@ function Colleges() {
                 ))}
               </div>
 
+              {visibleCount < filteredAndSortedColleges.length && (
+                <div style={{ display: "flex", justifyContent: "center", marginTop: "32px" }}>
+                  <button
+                    className="btn-dark"
+                    onClick={() => setVisibleCount((prev) => prev + 24)}
+                    style={{ padding: "12px 28px", borderRadius: "999px", cursor: "pointer" }}
+                  >
+                    Load More Colleges ({filteredAndSortedColleges.length - visibleCount} remaining)
+                  </button>
+                </div>
+              )}
+
               {filteredAndSortedColleges.length === 0 && (
                 <div className="no-results">
                   <p>No colleges found matching your criteria.</p>
                   <button onClick={() => {
                     setSearchQuery("");
-                    setFilters({ city: "All", category: "All" });
+                    setFilters({ city: "All", category: "All", institutionType: "All" });
                   }} className="btn-dark">Clear all filters</button>
                 </div>
               )}

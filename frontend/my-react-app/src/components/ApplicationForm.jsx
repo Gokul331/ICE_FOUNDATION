@@ -57,21 +57,21 @@ const SuccessIconWithBurst = () => {
 };
 
 // ---- Course ID helpers ----
-// The backend returns the course identifier as either `id` or `course_id`
-// depending on which endpoint is used. These helpers resolve it safely
-// and reject the literal strings "undefined" / "null" / "NaN".
+// Course identifiers may be numeric (backend) or string IDs (Tamil Nadu API).
+// These helpers resolve them safely and reject "undefined" / "null" / "NaN".
 const resolveCourseId = (course) => {
   if (!course) return null;
   const raw = course.id ?? course.course_id ?? null;
-  if (raw === null || raw === undefined) return null;
-  const num = Number(raw);
-  return Number.isFinite(num) ? num : null;
+  if (raw === null || raw === undefined || raw === '') return null;
+  const str = String(raw).trim();
+  if (!str || str === 'undefined' || str === 'null' || str === 'NaN') return null;
+  return str;
 };
 
 const isValidCourseValue = (value) => {
   if (value === '' || value === null || value === undefined) return false;
-  if (value === 'undefined' || value === 'null' || value === 'NaN') return false;
-  return Number.isFinite(Number(value));
+  const str = String(value).trim();
+  return str !== '' && str !== 'undefined' && str !== 'null' && str !== 'NaN';
 };
 
 function ApplicationForm() {
@@ -81,23 +81,28 @@ function ApplicationForm() {
 
   // Hierarchical selection states
   const [colleges, setColleges] = useState([]);
-  const [selectedCollege, setSelectedCollege] = useState(passedCollege?.college_id || '');
+  const [collegeSearch, setCollegeSearch] = useState('');
+  const [selectedCollege, setSelectedCollege] = useState(
+    passedCollege?.college_id ? String(passedCollege.college_id) : ''
+  );
   const [collegeName, setCollegeName] = useState(passedCollege?.college_name || '');
 
   const [categories, setCategories] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [selectedCategoryName, setSelectedCategoryName] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState(passedCourse?.category || '');
+  const [selectedCategoryName, setSelectedCategoryName] = useState(passedCourse?.category_display || '');
 
   const [degreeTypes, setDegreeTypes] = useState([]);
-  const [selectedDegreeType, setSelectedDegreeType] = useState('');
-  const [selectedDegreeTypeName, setSelectedDegreeTypeName] = useState('');
+  const [selectedDegreeType, setSelectedDegreeType] = useState(passedCourse?.degree_type || '');
+  const [selectedDegreeTypeName, setSelectedDegreeTypeName] = useState(passedCourse?.degree_type_display || '');
 
   const [courses, setCourses] = useState([]);
   const [selectedCourse, setSelectedCourse] = useState(
-    passedCourse?.course_id ? String(passedCourse.course_id) : ''
+    passedCourse ? (resolveCourseId(passedCourse) || '') : ''
   );
   const [selectedCourseName, setSelectedCourseName] = useState(passedCourse?.course_name || '');
-  const [selectedDepartment, setSelectedDepartment] = useState(passedCourse?.course_code || '');
+  const [selectedDepartment, setSelectedDepartment] = useState(
+    passedCourse?.course_code_display || passedCourse?.course_code || ''
+  );
 
   const [loadingFields, setLoadingFields] = useState({
     categories: false,
@@ -360,7 +365,10 @@ function ApplicationForm() {
       try {
         const data = await getColleges();
         const collegesArray = Array.isArray(data) ? data : data.results || [];
-        setColleges(collegesArray);
+        const sorted = [...collegesArray].sort((a, b) =>
+          (a.college_name || '').localeCompare(b.college_name || '')
+        );
+        setColleges(sorted);
       } catch (err) {
         console.error('Error fetching colleges:', err);
       }
@@ -492,14 +500,14 @@ function ApplicationForm() {
   }, [selectedDegreeType, degreeTypes]);
 
   const handleCollegeChange = (e) => {
-    const collegeId = parseInt(e.target.value, 10);
+    const collegeId = e.target.value;
     setSelectedCollege(collegeId);
-    const college = colleges.find(c => c.college_id === collegeId);
+    const college = colleges.find(c => String(c.college_id) === String(collegeId));
     setCollegeName(college?.college_name || '');
     setSelectedCategory('');
     setSelectedDegreeType('');
     setSelectedCourse('');
-    setCurrentStep(2);
+    setCurrentStep(collegeId ? 2 : 1);
   };
 
   const handleCategoryChange = (e) => {
@@ -600,21 +608,15 @@ function ApplicationForm() {
     setLoading(true);
     setError(null);
 
-    // Numeric guards — prevent NaN / invalid IDs from ever reaching the API.
-    const parsedCollegeId = parseInt(selectedCollege, 10);
-    const parsedCourseId = parseInt(selectedCourse, 10);
-
-    if (Number.isNaN(parsedCollegeId)) {
-      setError('Please select a valid college before submitting');
+    if (!selectedCollege || !isValidCourseValue(selectedCourse)) {
+      setError('Please select a valid college and course before submitting');
       setLoading(false);
       return;
     }
 
-    if (Number.isNaN(parsedCourseId)) {
-      setError('Please select a valid course before submitting');
-      setLoading(false);
-      return;
-    }
+    const selectedCollegeObj = colleges.find(
+      c => String(c.college_id) === String(selectedCollege)
+    );
 
     const submitData = {
       first_name: formData.first_name,
@@ -633,9 +635,12 @@ function ApplicationForm() {
       pincode: formData.pincode,
       course_name: selectedCourseName,
       department_name: selectedDepartment,
-      college_id: parsedCollegeId,
-      college: parsedCollegeId,
-      selected_course_id: parsedCourseId,
+      college_id: String(selectedCollege),
+      college_name: collegeName || selectedCollegeObj?.college_name || '',
+      college_city: selectedCollegeObj?.location_city || '',
+      college_state: selectedCollegeObj?.location_state || 'Tamil Nadu',
+      college: String(selectedCollege),
+      selected_course_id: String(selectedCourse),
       selected_category: selectedCategory,
       selected_degree_type: selectedDegreeType,
       gender: formData.gender,
@@ -791,7 +796,7 @@ function ApplicationForm() {
             <button className="success-modal-close" onClick={handleCloseModal}>×</button>
             <SuccessIconWithBurst />
             <h3>Application Submitted Successfully!</h3>
-            <p>We will reach you soon. Thank you for choosing <span className='brand-name-modern'>Vamshi Educare</span></p>
+            <p>We will reach you soon. Thank you for choosing <span className='brand-name-modern'>Ace Consultancy</span></p>
             <p className="redirect-note">
               Redirecting to <strong>Home Page</strong> in <span className="countdown">{countdown}</span> second{countdown !== 1 ? 's' : ''}...
             </p>
@@ -805,7 +810,7 @@ function ApplicationForm() {
             <div className="logo-section">
               <img src="/Logo.png" alt="Logo" className="logo-modern" />
               <div className="brand-section">
-                <span className="brand-name-modern">VAMSHI EDUCARE</span>
+                <span className="brand-name-modern">ACE CONSULTANCY</span>
                 <span className="brand-tagline">Career Guidance Center</span>
               </div>
             </div>
@@ -832,13 +837,30 @@ function ApplicationForm() {
               <div className="form-grid-2">
                 <div className="input-group">
                   <label>Select College *</label>
+                  <input
+                    type="text"
+                    placeholder="Filter colleges by name or district..."
+                    value={collegeSearch}
+                    onChange={(e) => setCollegeSearch(e.target.value)}
+                    style={{ marginBottom: '8px' }}
+                  />
                   <select value={selectedCollege} onChange={handleCollegeChange}>
                     <option value="">-- Choose College --</option>
-                    {colleges.map((college, index) => (
-                      <option key={`college-${college.college_id}-${index}`} value={college.college_id}>
-                        {college.location_city} - {college.college_name}
-                      </option>
-                    ))}
+                    {colleges
+                      .filter((college) => {
+                        if (!collegeSearch.trim()) return true;
+                        const q = collegeSearch.toLowerCase();
+                        return (
+                          String(college.college_id) === String(selectedCollege) ||
+                          college.college_name?.toLowerCase().includes(q) ||
+                          college.location_city?.toLowerCase().includes(q)
+                        );
+                      })
+                      .map((college, index) => (
+                        <option key={`college-${college.college_id}-${index}`} value={college.college_id}>
+                          {college.location_city} - {college.college_name}
+                        </option>
+                      ))}
                   </select>
                 </div>
 

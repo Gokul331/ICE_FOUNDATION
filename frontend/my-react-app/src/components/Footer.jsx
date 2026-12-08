@@ -63,7 +63,7 @@ const Footer = () => {
           {/* Brand Column */}
           <div className="footer-brand-col">
             <Link to="/" className="footer-logo">
-              <span className="footer-logo-main">VAMSHI EDUCARE</span>
+              <span className="footer-logo-main">ACE CONSULTANCY</span>
             </Link>
             <p className="footer-description">
               Empowering students to achieve their academic dreams through personalized guidance,
@@ -133,7 +133,7 @@ const Footer = () => {
           viewport={{ once: true }}
           transition={{ delay: 0.2, duration: 0.5 }}
         >
-          <p>&copy; {currentYear} VAMSHI EDUCARE. All rights reserved.</p>
+          <p>&copy; {currentYear} ACE CONSULTANCY. All rights reserved.</p>
           <div className="footer-bottom-links">
             <a href="/privacy-policy">Privacy Policy</a>
             <a href="/terms-of-service">Terms of Service</a>

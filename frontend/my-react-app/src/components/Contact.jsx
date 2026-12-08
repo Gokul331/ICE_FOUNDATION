@@ -151,7 +151,7 @@ const Contact = () => {
 
   const faqs = [
     { q: "How soon will I hear back?", a: "We aim to respond to all enquiries within 24 hours on business days." },
-    { q: "Is the initial consultation free?", a: "Yes! Your first 30-minute session with an VAMSHI Educare advisor is completely free." },
+    { q: "Is the initial consultation free?", a: "Yes! Your first 30-minute session with an Ace Consultancy advisor is completely free." },
     { q: "Can I visit the office directly?", a: "Absolutely. Walk-ins are welcome during office hours at our Mannargudi locations." },
     { q: "Do you offer online counselling?", a: "Yes, we offer full online counselling via video call for students across Tamil Nadu." }
   ];
@@ -382,7 +382,7 @@ const Contact = () => {
                 </div>
                 <div className="map-card-footer">
                   <p>
-                    VAMSHI EDUCARE CAREER GUIDANCE CENTER<br />
+                    ACE CONSULTANCY CAREER GUIDANCE CENTER<br />
                     Mannargudi, Tamil Nadu - 614001
                   </p>
                   <a

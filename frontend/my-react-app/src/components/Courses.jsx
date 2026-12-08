@@ -32,6 +32,7 @@ function Courses() {
   const [filters, setFilters] = useState({ degreeType: "All", category: "All" });
   const [sortBy, setSortBy] = useState("name");
   const [viewMode, setViewMode] = useState("grid");
+  const [visibleCount, setVisibleCount] = useState(24);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -45,6 +46,21 @@ function Courses() {
     return ["All", ...Array.from(categories).sort()];
   }, [courses]);
 
+  // Get unique degree types dynamically from API courses
+  const uniqueDegreeTypes = useMemo(() => {
+    const map = new Map();
+    courses.forEach(course => {
+      if (course.degree_type && !map.has(course.degree_type)) {
+        map.set(course.degree_type, course.degree_type_display || course.degree_type.toUpperCase());
+      }
+    });
+    return Array.from(map.entries()).map(([code, name]) => ({ code, name }));
+  }, [courses]);
+
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [searchQuery, filters, sortBy]);
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -56,10 +72,12 @@ function Courses() {
 
         const collegeMap = {};
         collegesArray.forEach(c => {
-          collegeMap[c.college_id] = {
+          collegeMap[String(c.college_id)] = {
             name: c.college_name,
             city: c.location_city,
             state: c.location_state,
+            university: c.university,
+            institution_type: c.institution_type,
             banner: c.banner_image
           };
         });
@@ -82,10 +100,14 @@ function Courses() {
   };
 
   const handleApplyNow = (course) => {
-    const college = collegesMap[course.college];
+    const college = collegesMap[String(course.college)];
     const collegeData = {
       college_id: course.college,
-      college_name: college?.name || "Institution",
+      college_name: college?.name || course.college_details?.college_name || "Institution",
+      location_city: college?.city || course.college_details?.location_city,
+      location_state: college?.state || course.college_details?.location_state,
+      university: college?.university,
+      institution_type: college?.institution_type,
     };
     navigate("/application-form", { state: { college: collegeData, course } });
   };
@@ -105,13 +127,17 @@ function Courses() {
     let filtered = courses.filter(c => {
       const name = c.course_name || "";
       const code = c.course_code || "";
-      const college = collegesMap[c.college]?.name || "";
+      const collegeInfo = collegesMap[String(c.college)];
+      const college = collegeInfo?.name || "";
+      const city = collegeInfo?.city || "";
       const category = c.category_display || c.category || "";
 
+      const q = searchQuery.toLowerCase();
       const matchesSearch = searchQuery === "" ||
-        name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        college.toLowerCase().includes(searchQuery.toLowerCase());
+        name.toLowerCase().includes(q) ||
+        code.toLowerCase().includes(q) ||
+        college.toLowerCase().includes(q) ||
+        city.toLowerCase().includes(q);
 
       const matchesDegreeType = filters.degreeType === "All" ||
         (c.degree_type && c.degree_type.toLowerCase() === filters.degreeType.toLowerCase());
@@ -181,11 +207,9 @@ function Courses() {
                 onChange={(e) => setFilters({ ...filters, degreeType: e.target.value })}
               >
                 <option value="All">All Degree Types</option>
-                <option value="ug">UG</option>
-                <option value="pg">PG</option>
-                <option value="diploma">Diploma</option>
-                <option value="phd">PhD</option>
-                <option value="integrated">Integrated</option>
+                {uniqueDegreeTypes.map(deg => (
+                  <option key={deg.code} value={deg.code}>{deg.name}</option>
+                ))}
               </select>
 
               <select
@@ -232,17 +256,21 @@ function Courses() {
           ) : (
             <>
               <div className="results-count">
-                Found <strong>{filteredAndSortedCourses.length}</strong> programs matching your criteria
+                Showing <strong>{Math.min(visibleCount, filteredAndSortedCourses.length)}</strong> of{" "}
+                <strong>{filteredAndSortedCourses.length}</strong> programmes matching your criteria
               </div>
 
               <div className={`courses-${viewMode}`}>
-                {filteredAndSortedCourses.map((course, i) => (
+                {filteredAndSortedCourses.slice(0, visibleCount).map((course, i) => (
                   <SectionReveal key={course.course_id || i} className="course-card-wrapper" delay={i % 6 * 0.05}>
                     <div className="course-card-premium">
                       <div className="course-card-top">
-                        <div className="course-badge">{getDegreeTypeDisplay(course.degree_type)}</div>
+                        <div className="course-badge">{course.degree_type_display || getDegreeTypeDisplay(course.degree_type)}</div>
                         <h3 className="course-name">{course.course_name}</h3>
-                        <p className="course-clg">{collegesMap[course.college]?.name || "Institution"}</p>
+                        <p className="course-clg">
+                          {collegesMap[String(course.college)]?.name || "Institution"}
+                          {collegesMap[String(course.college)]?.city ? ` · ${collegesMap[String(course.college)].city}` : ""}
+                        </p>
                       </div>
 
                       <div className="course-card-meta">
@@ -252,20 +280,18 @@ function Courses() {
                         </div>
                         <div className="c-meta-item">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-                          {course.degree_type?.toUpperCase() || "UG"}
+                          {course.availability || "FULL TIME"}
                         </div>
                       </div>
 
                       <div className="course-card-fees">
                         <div className="fee-box">
-                          <span className="fee-label">Course Code</span>
-                          <span className="fee-val">{course.course_code || "-"}</span>
+                          <span className="fee-label">Intake</span>
+                          <span className="fee-val">{course.intake || "-"}</span>
                         </div>
                         <div className="fee-box">
-                          <span className="fee-label">Status</span>
-                          <span className={`status-badge ${course.is_active ? 'active' : 'inactive'}`}>
-                            {course.is_active ? "Active" : "Inactive"}
-                          </span>
+                          <span className="fee-label">Shift</span>
+                          <span className="fee-val">{course.shift || "1st Shift"}</span>
                         </div>
                       </div>
 
@@ -277,6 +303,18 @@ function Courses() {
                   </SectionReveal>
                 ))}
               </div>
+
+              {visibleCount < filteredAndSortedCourses.length && (
+                <div style={{ display: "flex", justifyContent: "center", marginTop: "32px" }}>
+                  <button
+                    className="btn-dark"
+                    onClick={() => setVisibleCount((prev) => prev + 24)}
+                    style={{ padding: "12px 28px", borderRadius: "999px", cursor: "pointer" }}
+                  >
+                    Load More Programmes ({filteredAndSortedCourses.length - visibleCount} remaining)
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>

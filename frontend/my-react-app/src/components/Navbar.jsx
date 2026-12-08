@@ -157,7 +157,7 @@ function Navbar() {
             <img src="/Logo.png" alt="Logo" />
           </motion.div>
           <div className="nb-logo-text">
-            <span className="nb-logo-brand">VAMSHI EDUCARE</span>
+            <span className="nb-logo-brand">ACE CONSULTANCY</span>
             <span className="nb-logo-sub">CAREER GUIDANCE CENTER</span>
           </div>
         </Link>
@@ -227,7 +227,7 @@ function Navbar() {
                   <img src="/Logo.png" alt="Logo" />
                 </div>
                 <div>
-                  <span className="nb-mob-brand">VAMSHI EDUCARE</span>
+                  <span className="nb-mob-brand">ACE CONSULTANCY</span>
                   <small className="nb-mob-sub">CAREER GUIDANCE CENTER</small>
                 </div>
               </div>

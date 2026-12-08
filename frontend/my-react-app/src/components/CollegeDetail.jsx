@@ -120,6 +120,7 @@ function CollegeDetail() {
         setLoading(true);
         setCoursesLoading(true);
         setCoursesError(null);
+        setActiveCategory(null);
 
         // Fetch college details
         try {
@@ -172,19 +173,19 @@ function CollegeDetail() {
 
   // Set active category when courses change
   useEffect(() => {
-    if (courses.length > 0 && !activeCategory) {
+    if (courses.length > 0) {
       const grouped = {};
       courses.forEach(course => {
-        const cat = course.category || course.program_category;
-        if (cat && !grouped[cat]) grouped[cat] = [];
-        if (cat) grouped[cat].push(course);
+        const cat = course.category_display || course.category || course.program_category || "General";
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(course);
       });
       const categories = Object.keys(grouped);
-      if (categories.length > 0) {
+      if (categories.length > 0 && (!activeCategory || !grouped[activeCategory])) {
         setActiveCategory(categories[0]);
       }
     }
-  }, [courses]);
+  }, [courses, activeCategory]);
 
   const handleApplyNow = (course) => {
     navigate("/application-form", { state: { college, course } });
@@ -192,17 +193,21 @@ function CollegeDetail() {
 
   const getDurationText = (degreeType) => {
     switch (degreeType?.toLowerCase()) {
-      case 'ug': return '4 Years';
+      case 'ug': return '3 - 4 Years';
       case 'pg': return '2 Years';
       case 'diploma': return '3 Years';
+      case 'post_diploma': return '1 - 2 Years';
+      case 'pg_diploma': return '1 - 2 Years';
+      case 'pg_certificate': return '1 Year';
+      case 'integrated': return '5 Years';
       default: return 'Full Time';
     }
   };
 
-  // Group courses by category
+  // Group courses by category display name
   const groupedCourses = {};
   courses.forEach(course => {
-    const category = course.category || course.program_category || "general";
+    const category = course.category_display || course.category || course.program_category || "General";
     if (!groupedCourses[category]) groupedCourses[category] = [];
     groupedCourses[category].push(course);
   });
@@ -274,27 +279,35 @@ function CollegeDetail() {
             <div className="hero-main">
               <div className="institution-badge">
                 <BuildingIcon />
-                <span>Institution</span>
+                <span>{displayCollege.institution_type || "Institution"}</span>
               </div>
               <h1>{displayCollege.college_name}</h1>
               <div className="hero-location">
                 <LocationIcon />
-                <span>{displayCollege.location_city}, {displayCollege.location_state} - {displayCollege.location_pincode}</span>
+                <span>
+                  {displayCollege.location_city}, {displayCollege.location_state}
+                  {displayCollege.location_pincode ? ` - ${displayCollege.location_pincode}` : ""}
+                </span>
               </div>
               <div className="hero-stats">
                 <div className="stat-item">
-                  <span className="stat-value">{displayCollege.short_name || "N/A"}</span>
-                  <span className="stat-label">Short Name</span>
+                  <span className="stat-value">{displayCollege.aicte_id || displayCollege.short_name || "N/A"}</span>
+                  <span className="stat-label">AICTE ID</span>
                 </div>
                 <div className="stat-divider" />
                 <div className="stat-item">
                   <span className="stat-value">{categories.length}</span>
-                  <span className="stat-label">Programs</span>
+                  <span className="stat-label">Programmes</span>
                 </div>
                 <div className="stat-divider" />
                 <div className="stat-item">
-                  <span className="stat-value">{courses.length}+</span>
+                  <span className="stat-value">{courses.length}</span>
                   <span className="stat-label">Courses</span>
+                </div>
+                <div className="stat-divider" />
+                <div className="stat-item">
+                  <span className="stat-value">{displayCollege.total_intake || "N/A"}</span>
+                  <span className="stat-label">Total Intake</span>
                 </div>
               </div>
             </div>
@@ -353,22 +366,38 @@ function CollegeDetail() {
 
               <div className="info-grid">
                 <div className="info-row">
-                  <div className="info-label">Location</div>
+                  <div className="info-label">District &amp; State</div>
                   <div className="info-value">
                     {displayCollege.location_city}, {displayCollege.location_state}
                   </div>
                 </div>
                 <div className="info-row">
-                  <div className="info-label">Pincode</div>
-                  <div className="info-value">{displayCollege.location_pincode || "N/A"}</div>
+                  <div className="info-label">Affiliated University</div>
+                  <div className="info-value">{displayCollege.university || "N/A"}</div>
                 </div>
                 <div className="info-row">
-                  <div className="info-label">College Short Name</div>
-                  <div className="info-value">{displayCollege.short_name || "N/A"}</div>
+                  <div className="info-label">Institution Type</div>
+                  <div className="info-value">{displayCollege.institution_type || "N/A"}</div>
+                </div>
+                <div className="info-row">
+                  <div className="info-label">AICTE ID</div>
+                  <div className="info-value">{displayCollege.aicte_id || "N/A"}</div>
+                </div>
+                <div className="info-row">
+                  <div className="info-label">Women&apos;s Institution</div>
+                  <div className="info-value">{displayCollege.women === "Y" ? "Yes" : "No"}</div>
+                </div>
+                <div className="info-row">
+                  <div className="info-label">Minority Institution</div>
+                  <div className="info-value">{displayCollege.minority === "Y" ? "Yes" : "No"}</div>
                 </div>
                 <div className="info-row">
                   <div className="info-label">Total Courses</div>
                   <div className="info-value">{courses.length}</div>
+                </div>
+                <div className="info-row">
+                  <div className="info-label">Total Intake</div>
+                  <div className="info-value">{displayCollege.total_intake || "N/A"}</div>
                 </div>
               </div>
 
@@ -436,20 +465,22 @@ function CollegeDetail() {
                   {currentCourses.map((course, index) => (
                     <div key={course.id || course.course_id || index} className="course-card">
                       <div className="course-header">
-                        <span className="course-code">{course.course_code || "N/A"}</span>
+                        <span className="course-code">
+                          {course.intake ? `Intake: ${course.intake}` : (course.course_code || "N/A")}
+                        </span>
                         <span className="degree-badge">
-                          {course.degree_type?.toUpperCase() || "COURSE"}
+                          {course.degree_type_display || course.degree_type?.toUpperCase() || "COURSE"}
                         </span>
                       </div>
                       <h3 className="course-name">{course.course_name}</h3>
                       <div className="course-meta">
                         <div className="meta-item">
                           <ClockIcon />
-                          <span>{getDurationText(course.degree_type)}</span>
+                          <span>{course.shift || getDurationText(course.degree_type)}</span>
                         </div>
                         <div className="meta-item">
                           <CalendarIcon />
-                          <span>Full Time</span>
+                          <span>{course.availability || "FULL TIME"}</span>
                         </div>
                       </div>
                       <button className="apply-course-btn" onClick={() => handleApplyNow(course)}>

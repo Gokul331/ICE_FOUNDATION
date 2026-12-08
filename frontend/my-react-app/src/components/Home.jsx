@@ -46,6 +46,7 @@ function SectionReveal({ children, className, delay = 0 }) {
 function Home() {
   const location = useLocation();
   const [colleges, setColleges] = useState([]);
+  const [stats, setStats] = useState({ totalColleges: 0, totalDistricts: 0, totalCourses: 0 });
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -94,17 +95,17 @@ function Home() {
       image: img1,
 
       lines: ["Bridge the gap to", "your dream", "college journey"],
-      desc: "Personalized guidance, scholarship support, and admissions strategy from experts who know what top colleges want.",
-      primaryLabel: "Explore Our Branches",
+      desc: "Personalized guidance, scholarship support, and admissions strategy from experts who know what Tamil Nadu colleges offer.",
+      primaryLabel: "Explore Colleges",
       primaryTo: "/colleges",
 
     },
     {
       image: img2,
-      lines: ["Discover the", "right library", "for your future"],
-      desc: "Explore thousands of resources, scholarship opportunities and academic support to help you succeed in your higher education journey.",
-      primaryLabel: "Explore Infrastructure",
-      primaryTo: "/infrastructure",
+      lines: ["Discover the", "right institution", "for your future"],
+      desc: "Explore 1,200+ AICTE-approved institutions across Tamil Nadu with detailed programme and intake information.",
+      primaryLabel: "Explore Institutions",
+      primaryTo: "/colleges",
 
     },
     {
@@ -144,8 +145,18 @@ function Home() {
         setLoading(true);
         const data = await getColleges();
         const arr = Array.isArray(data) ? data : data.results || [];
+        const districts = new Set(arr.map((c) => c.location_city).filter(Boolean));
+        const totalCourses = arr.reduce((sum, c) => sum + (c.courses_count || 0), 0);
+        setStats({
+          totalColleges: arr.length,
+          totalDistricts: districts.size,
+          totalCourses,
+        });
+        const sortedForShowcase = [...arr]
+          .sort((a, b) => (b.courses_count || 0) - (a.courses_count || 0))
+          .slice(0, 12);
         setColleges(
-          arr.slice(0, 12).map((c) => ({
+          sortedForShowcase.map((c) => ({
             ...c,
             displayImage: c.cover_image || c.college_images?.[0] || c.logo_url || null,
           }))
@@ -282,7 +293,11 @@ function Home() {
             </div>
 
             <div className="hero-trust">
-              {[["10+", "Branches"], ["5k–25k", "Scholarships"], ["95%", "Success Rate"]].map(
+              {[
+                [`${stats.totalColleges || "1,278"}+`, "TN Colleges"],
+                [`${stats.totalDistricts || "32"}`, "Districts"],
+                [`${stats.totalCourses || "9,200"}+`, "Programmes"],
+              ].map(
                 ([num, label], i) => (
                   <div key={i} className="trust-item">
                     <span className="trust-num">{num}</span>
@@ -366,7 +381,7 @@ function Home() {
         <div className="marquee-wrapper">
           {[0, 1].map((copy) => (
             <div key={copy} className="marquee-track" aria-hidden={copy === 1}>
-              {["Engineering", "Medical", "Nursing", "Allied Health Science", "Arts & Science", "Polytechnic", "Law", "Architecture", "MBA", "Pharmacy"].map((item, i) => (
+              {["Engineering & Technology", "Computer Applications", "Management", "AI & Data Science", "Hotel Management & Catering", "Design", "Applied Arts & Crafts", "Logistics", "Planning", "Travel & Tourism"].map((item, i) => (
                 <span key={i} className="marquee-item">
                   <span className="marquee-dot">◆</span>
                   {item}
@@ -376,6 +391,110 @@ function Home() {
           ))}
         </div>
       </section>
+
+      {/* ── FEATURED TAMIL NADU COLLEGES ── */}
+      {colleges.length > 0 && (
+        <section className="colleges-horizontal-section">
+          <div className="colleges-horizontal-container">
+            <SectionReveal className="section-header-centered">
+              <motion.div className="section-label-premium" variants={fadeUp}>
+                <span className="label-dot" />
+                Tamil Nadu Institutions
+              </motion.div>
+              <motion.h2 className="section-title-premium" variants={fadeUp}>
+                Featured <span className="title-highlight">Colleges</span>
+              </motion.h2>
+              <motion.p className="section-subtitle-premium" variants={fadeUp}>
+                Explore top AICTE-listed institutions across Tamil Nadu with verified programme and intake data.
+              </motion.p>
+            </SectionReveal>
+
+            {showLeftArrow && (
+              <button
+                className="horizontal-scroll-arrow left"
+                onClick={() => scrollColleges(-1)}
+                aria-label="Scroll colleges left"
+              >
+                ‹
+              </button>
+            )}
+            {showRightArrow && (
+              <button
+                className="horizontal-scroll-arrow right"
+                onClick={() => scrollColleges(1)}
+                aria-label="Scroll colleges right"
+              >
+                ›
+              </button>
+            )}
+
+            <div className="horizontal-scroll-wrapper" ref={scrollContainerRef}>
+              <div className="horizontal-scroll-track">
+                {colleges.map((college) => (
+                  <Link
+                    key={college.college_id}
+                    to={`/colleges/${college.college_id}`}
+                    className="horizontal-college-card"
+                    style={{ minWidth: "340px", maxWidth: "340px", flexShrink: 0 }}
+                  >
+                    <div className="horizontal-card-inner">
+                      <div className="horizontal-card-image">
+                        <span className="horizontal-badge">{college.institution_type || "Institution"}</span>
+                        <div
+                          style={{
+                            width: "100%",
+                            textAlign: "center",
+                            fontSize: "2.4rem",
+                            fontWeight: 900,
+                            color: "#1a2a6c",
+                            letterSpacing: "0.06em",
+                          }}
+                        >
+                          {college.short_name}
+                        </div>
+                      </div>
+                      <div className="horizontal-card-content">
+                        <h3 className="horizontal-college-title" style={{ fontSize: "1.08rem", minHeight: "3em" }}>
+                          {college.college_name}
+                        </h3>
+                        <div className="horizontal-college-location">
+                          <span>📍</span>
+                          <span>{college.location_city}, {college.location_state}</span>
+                        </div>
+                        <div className="horizontal-college-stats">
+                          <div className="stat-item">
+                            <span>{college.courses_count || 0}</span>
+                            <span>Courses</span>
+                          </div>
+                          <div className="stat-item">
+                            <span>{college.total_intake || "-"}</span>
+                            <span>Intake</span>
+                          </div>
+                          <div className="stat-item">
+                            <span>{college.courses_offered_display?.length || 0}</span>
+                            <span>Streams</span>
+                          </div>
+                        </div>
+                        <div className="horizontal-card-separator" />
+                        <div className="horizontal-card-action">
+                          <span>View Institution</span>
+                          <span className="arrow-icon">→</span>
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div className="scroll-progress-indicator">
+              <div className="scroll-progress-bar">
+                <div className="scroll-progress-fill" style={{ width: `${Math.max(12, scrollProgress)}%` }} />
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
 
 
@@ -496,7 +615,7 @@ function Home() {
               Start Your <span className="success-highlight">Success Story</span> Today
             </h2>
             <p className="success-cta-sub">
-              Join <strong>1000+ students</strong> who have achieved their educational dreams with VAMSHI EDUCARE.
+              Join <strong>1000+ students</strong> who have achieved their educational dreams with ACE CONSULTANCY.
               Expert guidance for every step of your admission journey.
             </p>
           </motion.div>
@@ -594,7 +713,12 @@ function Home() {
             viewport={{ once: true }}
             transition={{ delay: 0.7, duration: 0.5 }}
           >
-            {[["1000+", "Students Helped"], ["10+", "Branches"], ["95%", "Success Rate"], ["24/7", "Support"]].map(([num, label], i) => (
+            {[
+              ["1000+", "Students Helped"],
+              [`${stats.totalColleges || "1,278"}+`, "TN Colleges"],
+              [`${stats.totalDistricts || "32"}`, "Districts"],
+              ["24/7", "Support"],
+            ].map(([num, label], i) => (
               <div key={i} className="success-stat">
                 <span className="success-stat-num">{num}</span>
                 <span className="success-stat-label">{label}</span>
@@ -632,7 +756,7 @@ function Home() {
               <div className="popup-banner">
                 <img
                   src={welcomeBanner}
-                  alt="Welcome to VAMSHI EDUCARE"
+                  alt="Welcome to ACE CONSULTANCY"
                   className="popup-banner-img"
                 />
               </div>

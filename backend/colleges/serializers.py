@@ -561,14 +561,14 @@ class EnquiryFormListSerializer(serializers.ModelSerializer):
 
 class EnquiryFormCreateSerializer(serializers.ModelSerializer):
     """Serializer for creating new enquiry forms with hierarchical selection"""
-    
+    selected_category = serializers.CharField(max_length=50, required=False, allow_blank=True, allow_null=True)
+    selected_degree_type = serializers.CharField(max_length=20, required=False, allow_blank=True, allow_null=True)
+
     class Meta:
         model = EnquiryForm
         fields = '__all__'
         read_only_fields = [
-            'application_id', 'submitted_at', 'updated_at', 
-            'course_name', 'department_name', 'user', 'selected_category', 
-            'selected_degree_type', 'college'
+            'application_id', 'submitted_at', 'updated_at', 'user'
         ]
     
     def validate_selected_course(self, value):
@@ -637,7 +637,7 @@ class EnquiryFormCreateSerializer(serializers.ModelSerializer):
             f"Course:         {context['course_name']}\n"
             f"Community:      {context['quota_type']}\n\n"
             f"Our team will review your application and contact you shortly.\n\n"
-            f"Best regards,\nVAMSHI EDUCARE Team"
+            f"Best regards,\nACE CONSULTANCY Team"
         )
     
         # Create email using Django's EmailMultiAlternatives

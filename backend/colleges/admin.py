@@ -882,6 +882,6 @@ class UserEnquiryInline(admin.TabularInline):
 
 
 # ==================== CUSTOM ADMIN SITE SETTINGS ====================
-admin.site.site_header = "Vamshi EduCare Administration"
-admin.site.site_title = "Vamshi EduCare Admin Portal"
-admin.site.index_title = "Welcome to Vamshi EduCare Admin Dashboard"
+admin.site.site_header = "Ace Consultancy Administration"
+admin.site.site_title = "Ace Consultancy Admin Portal"
+admin.site.index_title = "Welcome to Ace Consultancy Admin Dashboard"
