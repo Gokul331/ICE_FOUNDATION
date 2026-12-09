@@ -29,3 +29,14 @@ frontend/my-react-app/node_modules/
 
 # macOS
 .DS_Store
+
+# Allow the committed env template
+!.env.example
+
+# Student data exported by the old Django backend - never commit
+saved_applications/
+*.sqlite3
+
+# Supabase local CLI state
+supabase/.temp/
+supabase/.branches/

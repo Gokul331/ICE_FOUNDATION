@@ -1,27 +1,10 @@
 import axios from "axios";
+import { supabase, isSupabaseConfigured } from "./supabase";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://10.121.75.244:8000";
+// Public AICTE-based college list. Only used as a FALLBACK when Supabase is not
+// configured, is unreachable, or the colleges table is still empty.
 export const TAMIL_NADU_COLLEGES_API_URL =
   "https://indian-colleges-list.vercel.app/api/institutions/states/Tamil%20Nadu";
-
-const API = axios.create({
-  baseURL: `${API_URL}/api`,
-});
-
-// No authentication interceptor - public access only
-API.interceptors.request.use(
-  (config) => config,
-  (error) => Promise.reject(error)
-);
-
-// Response interceptor for error handling
-API.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    console.error("API Error:", error.response?.data || error.message);
-    return Promise.reject(error);
-  }
-);
 
 // ==================== TAMIL NADU COLLEGES API NORMALIZATION & CACHE ====================
 
@@ -268,41 +251,33 @@ const transformInstitutionsPayload = (payload) => {
   };
 };
 
+const fetchFromSupabase = async () => {
+  const { data, error } = await supabase.rpc("get_institutions", { p_state: "Tamil Nadu" });
+  if (error) throw error;
+  return { source: "supabase", state: "Tamil Nadu", data: Array.isArray(data) ? data : [] };
+};
+
 export const loadInstitutionsData = async () => {
   if (!institutionsCachePromise) {
-    institutionsCachePromise = axios
-      .get(TAMIL_NADU_COLLEGES_API_URL)
-      .then((res) => transformInstitutionsPayload(res.data))
-      .catch((error) => {
-        institutionsCachePromise = null;
-        console.error("Error fetching Tamil Nadu institutions API:", error);
-        throw error;
-      });
+    institutionsCachePromise = (async () => {
+      if (isSupabaseConfigured) {
+        try {
+          const payload = await fetchFromSupabase();
+          if (payload.data.length > 0) return transformInstitutionsPayload(payload);
+          console.warn("Supabase colleges table is empty - using the public college API instead.");
+        } catch (error) {
+          console.error("Supabase college fetch failed - using the public college API instead:", error);
+        }
+      }
+      const res = await axios.get(TAMIL_NADU_COLLEGES_API_URL);
+      return transformInstitutionsPayload(res.data);
+    })().catch((error) => {
+      institutionsCachePromise = null;
+      console.error("Error loading institutions:", error);
+      throw error;
+    });
   }
   return institutionsCachePromise;
-};
-
-// ==================== PUBLIC ENDPOINTS ====================
-
-// Password reset
-export const requestPasswordReset = async (email) => {
-  try {
-    const response = await API.post("password-reset/", { email });
-    return response.data;
-  } catch (error) {
-    console.error("Error requesting password reset:", error);
-    throw error;
-  }
-};
-
-export const confirmPasswordReset = async (resetData) => {
-  try {
-    const response = await API.post("password-reset-confirm/", resetData);
-    return response.data;
-  } catch (error) {
-    console.error("Error confirming password reset:", error);
-    throw error;
-  }
 };
 
 // ==================== TAMIL NADU COLLEGES & COURSES ENDPOINTS ====================
@@ -366,57 +341,6 @@ export const getCollegeCourses = async (collegeId) => {
   return coursesByCollegeId.get(String(collegeId)) || [];
 };
 
-export const getCollegeFees = async (collegeId, params = {}) => {
-  try {
-    const response = await API.get(`colleges/${collegeId}/fees/`, { params });
-    return response.data;
-  } catch (error) {
-    console.error(`Error fetching fees for college ${collegeId}:`, error);
-    return [];
-  }
-};
-
-// Hostels
-export const getCollegeHostels = async (collegeId) => {
-  try {
-    const response = await API.get(`colleges/${collegeId}/hostels/`);
-    return response.data;
-  } catch (error) {
-    console.log(`No hostels found for college ${collegeId}`);
-    return [];
-  }
-};
-
-export const getHostelDetail = async (hostelId) => {
-  try {
-    const response = await API.get(`hostels/${hostelId}/`);
-    return response.data;
-  } catch (error) {
-    console.error(`Error fetching hostel ${hostelId}:`, error);
-    throw error;
-  }
-};
-
-export const getAvailableHostels = async (params = {}) => {
-  try {
-    const response = await API.get("hostels/", { params });
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching available hostels:", error);
-    throw error;
-  }
-};
-
-export const getHostelByRoomType = async (collegeId, roomType) => {
-  try {
-    const response = await API.get(`colleges/${collegeId}/hostels/${roomType}/`);
-    return response.data;
-  } catch (error) {
-    console.error(`Error fetching hostel with room type ${roomType}:`, error);
-    throw error;
-  }
-};
-
 export const suggestColleges = async (params = {}) => {
   try {
     const { colleges } = await loadInstitutionsData();
@@ -471,69 +395,6 @@ export const getCourseDetail = async (id) => {
   const course = coursesById.get(String(id));
   if (course) return course;
   throw new Error(`Course with ID ${id} not found`);
-};
-
-export const getCourseFees = async (courseId) => {
-  try {
-    const response = await API.get(`courses/${courseId}/fees/`);
-    return response.data;
-  } catch (error) {
-    console.error(`Error fetching fees for course ${courseId}:`, error);
-    return [];
-  }
-};
-
-// Fees
-export const getFilteredFees = async (params = {}) => {
-  try {
-    const response = await API.get("fees/filter/", { params });
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching filtered fees:", error);
-    throw error;
-  }
-};
-
-export const getFeeDetail = async (feeId) => {
-  try {
-    const response = await API.get(`fees/${feeId}/`);
-    return response.data;
-  } catch (error) {
-    console.error(`Error fetching fee ${feeId}:`, error);
-    throw error;
-  }
-};
-
-export const getFeeStatistics = async (params = {}) => {
-  try {
-    const response = await API.get("fees/statistics/", { params });
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching fee statistics:", error);
-    throw error;
-  }
-};
-
-export const getFeeComparison = async (collegeIds, params = {}) => {
-  try {
-    const queryParams = { ...params, college_ids: collegeIds };
-    const response = await API.get("fees/comparison/", { params: queryParams });
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching fee comparison:", error);
-    throw error;
-  }
-};
-
-// Timeline Events
-export const getTimelineEvents = async (params) => {
-  try {
-    const response = await API.get("timeline/", { params });
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching timeline events:", error);
-    throw error;
-  }
 };
 
 // ==================== HIERARCHICAL SELECTION ENDPOINTS ====================
@@ -721,85 +582,38 @@ export const getApplicationFormData = async () => {
   return { colleges, categories };
 };
 
-// Submit application - NO AUTHENTICATION REQUIRED
+// ==================== APPLICATION FORM (Supabase) ====================
+
+// Students submit through the validated Postgres function submit_application().
+// Raised validation messages (SQLSTATE P0001) are safe to show to the student;
+// anything else is replaced with a generic message.
 export const submitApplication = async (formData) => {
-  try {
-    const response = await API.post("/submit-application/", formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
-    return response.data;
-  } catch (error) {
+  if (!isSupabaseConfigured) {
+    return {
+      success: false,
+      error: "The application service is not configured. Please contact the consultancy.",
+    };
+  }
+  const { data, error } = await supabase.rpc("submit_application", { p: formData });
+  if (error) {
     console.error("Error submitting application:", error);
-    console.error("Error response:", error.response?.data);
-    throw error;
+    return {
+      success: false,
+      error: error.code === "P0001" ? error.message : "Could not submit your application. Please try again.",
+    };
   }
+  return { success: true, message: "Application submitted successfully", application_id: data };
 };
 
-export const submitApplicationV2 = async (formData) => {
-  try {
-    const response = await API.post("/submit-application-v2/", formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
-    return response.data;
-  } catch (error) {
-    console.error("Error submitting application V2:", error);
-    console.error("Error response:", error.response?.data);
-    throw error;
-  }
+// Submitted applications are private. They are no longer readable from the
+// browser; staff review them in the Supabase dashboard. These stubs keep the
+// existing "My Applications" pages from crashing.
+export const getMyApplications = async () => [];
+
+export const getApplicationDetail = async () => {
+  throw new Error("Viewing a submitted application online is not available.");
 };
 
-export const submitScholarshipApplication = async (formData) => {
-  try {
-    const response = await API.post("/submit-scholarship-application/", formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
-    return response.data;
-  } catch (error) {
-    console.error("Error submitting scholarship application:", error);
-    console.error("Error response:", error.response?.data);
-    throw error;
-  }
+export const downloadApplicationPDF = async () => {
+  throw new Error("Application PDF download is not available.");
 };
-
-// Get applications (public)
-export const getMyApplications = async () => {
-  try {
-    const response = await API.get("/my-applications/");
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching applications:", error);
-    throw error;
-  }
-};
-
-// Download application PDF
-export const downloadApplicationPDF = async (applicationId) => {
-  try {
-    const response = await API.get(`/download-application-pdf/${applicationId}/`, {
-      responseType: "blob",
-    });
-    return response.data;
-  } catch (error) {
-    console.error("Error downloading PDF:", error);
-    throw error;
-  }
-};
-
-// Get single application details
-export const getApplicationDetail = async (applicationId) => {
-  try {
-    const response = await API.get(`/my-applications/${applicationId}/`);
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching application detail:", error);
-    throw error;
-  }
-};
-
-export default API;

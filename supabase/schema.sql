@@ -1,0 +1,342 @@
+-- ============================================================================
+-- ICE Foundation / college consultancy: Supabase schema
+-- Run this whole file once in: Supabase Dashboard -> SQL Editor -> New query.
+-- It is safe to re-run (uses IF NOT EXISTS / CREATE OR REPLACE).
+--
+-- Security model
+--   * The public (anon key in the browser) can READ colleges, programmes and
+--     scholarships.
+--   * The public can NOT read or write the applications table directly.
+--     Students submit through the validated function submit_application().
+--   * Staff view and export applications in the Supabase dashboard
+--     (Table Editor), which uses the service role and bypasses RLS.
+-- ============================================================================
+
+-- ---------------------------------------------------------------------------
+-- 1. Colleges and their programmes (imported from the public AICTE-based API)
+-- ---------------------------------------------------------------------------
+create table if not exists public.colleges (
+  id               bigint generated always as identity primary key,
+  aicte_id         text unique not null,
+  other_id         text,
+  name             text not null,
+  address          text,
+  district         text,
+  state            text not null default 'Tamil Nadu',
+  institution_type text,
+  university       text,
+  women_only       boolean not null default false,
+  minority         boolean not null default false,
+  -- your own fields (not in the public API); edit them in the Table Editor
+  is_active        boolean not null default true,
+  is_featured      boolean not null default false,
+  fees_range       text,
+  website          text,
+  logo_url         text,
+  notes            text,
+  created_at       timestamptz not null default now()
+);
+
+create table if not exists public.college_programmes (
+  id           bigint generated always as identity primary key,
+  college_id   bigint not null references public.colleges(id) on delete cascade,
+  programme    text,   -- e.g. ENGINEERING AND TECHNOLOGY, MANAGEMENT
+  level        text,   -- UNDER GRADUATE / POST GRADUATE / DIPLOMA ...
+  course       text not null,
+  course_type  text,
+  shift        text,
+  availability text,
+  intake       integer
+);
+
+create index if not exists colleges_district_idx on public.colleges (district);
+create index if not exists programmes_college_idx on public.college_programmes (college_id);
+create index if not exists programmes_level_course_idx on public.college_programmes (level, course);
+
+-- ---------------------------------------------------------------------------
+-- 2. Scholarships (shown on the site; add rows in the Table Editor)
+-- ---------------------------------------------------------------------------
+create table if not exists public.scholarships (
+  id          bigint generated always as identity primary key,
+  title       text not null,
+  eligibility text,
+  amount      text,
+  deadline    date,
+  description text,
+  college_id  bigint references public.colleges(id) on delete set null,
+  is_active   boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- 3. Student applications
+--    College/course details are stored as text on purpose: an application stays
+--    correct even if you re-import the college list later.
+-- ---------------------------------------------------------------------------
+create table if not exists public.applications (
+  id             bigint generated always as identity primary key,
+  application_id text unique not null,
+  status         text not null default 'new',   -- new / contacted / admitted / rejected
+  staff_notes    text,
+  created_at     timestamptz not null default now(),
+
+  -- bio-data
+  first_name     text not null,
+  last_name      text,
+  gender         text,
+  date_of_birth  date,
+  mobile_number  text not null,
+  email_id       text not null,
+  blood_group    text,
+  community      text,
+  aadhar_number  text,          -- sensitive: never exposed publicly (see RLS below)
+
+  -- parents
+  father_name    text,
+  father_mobile  text,
+  mother_name    text,
+  mother_mobile  text,
+
+  -- address
+  address_line1  text,
+  address_line2  text,
+  city           text,
+  pincode        text,
+
+  -- education
+  tenth_marks_percentage    numeric(5,2),
+  twelfth_marks_percentage  numeric(5,2),
+  has_diploma               boolean not null default false,
+  diploma_marks_percentage  numeric(5,2),
+  has_ug                    boolean not null default false,
+  ug_marks_percentage       numeric(5,2),
+
+  reference_name text,
+
+  -- chosen college / course (denormalised text)
+  college_aicte_id    text,
+  college_name        text not null,
+  college_city        text,
+  college_state       text,
+  selected_course_id  text,
+  course_name         text not null,
+  department_name     text,
+  selected_category   text,
+  selected_degree_type text,
+
+  constraint applications_mobile_chk check (mobile_number ~ '^[0-9]{10}$'),
+  constraint applications_marks_chk check (
+    (tenth_marks_percentage   is null or tenth_marks_percentage   between 0 and 100) and
+    (twelfth_marks_percentage is null or twelfth_marks_percentage between 0 and 100) and
+    (diploma_marks_percentage is null or diploma_marks_percentage between 0 and 100) and
+    (ug_marks_percentage      is null or ug_marks_percentage      between 0 and 100)
+  )
+);
+
+create index if not exists applications_created_idx on public.applications (created_at desc);
+create index if not exists applications_contact_idx on public.applications (mobile_number, created_at desc);
+
+-- ---------------------------------------------------------------------------
+-- 4. Row Level Security
+-- ---------------------------------------------------------------------------
+alter table public.colleges            enable row level security;
+alter table public.college_programmes  enable row level security;
+alter table public.scholarships        enable row level security;
+alter table public.applications        enable row level security;
+
+drop policy if exists "public read active colleges" on public.colleges;
+create policy "public read active colleges"
+  on public.colleges for select
+  using (is_active);
+
+drop policy if exists "public read programmes of active colleges" on public.college_programmes;
+create policy "public read programmes of active colleges"
+  on public.college_programmes for select
+  using (exists (select 1 from public.colleges c where c.id = college_id and c.is_active));
+
+drop policy if exists "public read active scholarships" on public.scholarships;
+create policy "public read active scholarships"
+  on public.scholarships for select
+  using (is_active);
+
+-- applications: NO policies on purpose = nobody using the anon/authenticated
+-- keys can select, insert, update or delete. Belt and braces:
+revoke all on public.applications from anon, authenticated;
+revoke all on public.colleges, public.college_programmes, public.scholarships from anon, authenticated;
+grant select on public.colleges, public.college_programmes, public.scholarships to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 5. get_institutions(): one call returns every college with its programmes,
+--    in the same shape as the public college-list API the frontend already
+--    understands. (A single JSON value is not subject to the 1000-row API cap.)
+-- ---------------------------------------------------------------------------
+create or replace function public.get_institutions(p_state text default 'Tamil Nadu')
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  select coalesce(jsonb_agg(
+    jsonb_build_object(
+      'aicte_id',         c.aicte_id,
+      'other_id',         c.other_id,
+      'institute_name',   c.name,
+      'address',          c.address,
+      'district',         c.district,
+      'state',            c.state,
+      'institution_type', c.institution_type,
+      'university',       coalesce(c.university, ''),
+      'women',            case when c.women_only then 'Y' else 'N' end,
+      'minority',         case when c.minority   then 'Y' else 'N' end,
+      'programmes', coalesce((
+        select jsonb_agg(
+                 jsonb_build_object(
+                   'programme',    p.programme,
+                   'level',        p.level,
+                   'course',       p.course,
+                   'course_type',  p.course_type,
+                   'shift',        p.shift,
+                   'availability', p.availability,
+                   'intake',       p.intake
+                 ) order by p.id)
+        from public.college_programmes p
+        where p.college_id = c.id
+      ), '[]'::jsonb)
+    ) order by c.id
+  ), '[]'::jsonb)
+  from public.colleges c
+  where c.state = p_state;   -- RLS already hides inactive colleges
+$$;
+
+revoke execute on function public.get_institutions(text) from public;
+grant  execute on function public.get_institutions(text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 6. submit_application(): the ONLY way the public can create an application.
+--    Validates every field on the server (the browser checks can be bypassed),
+--    blocks quick duplicates, and returns the generated application id.
+--    Error messages raised here are shown to the student by the frontend.
+-- ---------------------------------------------------------------------------
+create or replace function public.submit_application(p jsonb)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_first    text := nullif(btrim(p->>'first_name'), '');
+  v_last     text := nullif(btrim(p->>'last_name'), '');
+  v_mobile   text := nullif(btrim(p->>'mobile_number'), '');
+  v_email    text := nullif(btrim(p->>'email_id'), '');
+  v_dob_txt  text := nullif(btrim(p->>'date_of_birth'), '');
+  v_dob      date;
+  v_gender   text := lower(nullif(btrim(p->>'gender'), ''));
+  v_comm     text := upper(nullif(btrim(p->>'community'), ''));
+  v_blood    text := upper(nullif(btrim(p->>'blood_group'), ''));
+  v_aadhar   text := nullif(regexp_replace(coalesce(p->>'aadhar_number', ''), '\s', '', 'g'), '');
+  v_fmobile  text := nullif(btrim(p->>'father_mobile'), '');
+  v_mmobile  text := nullif(btrim(p->>'mother_mobile'), '');
+  v_pincode  text := nullif(btrim(p->>'pincode'), '');
+  v_college  text := nullif(btrim(p->>'college_name'), '');
+  v_course   text := nullif(btrim(p->>'course_name'), '');
+  v_aicte    text := nullif(btrim(coalesce(p->>'college_id', p->>'college')), '');
+  v_tenth    numeric;
+  v_twelfth  numeric;
+  v_app_id   text;
+  v_t        text;
+begin
+  -- required fields
+  if v_first   is null or length(v_first) > 100 then raise exception 'Please enter a valid first name.'; end if;
+  if v_last    is not null and length(v_last) > 100 then raise exception 'Last name is too long.'; end if;
+  if v_mobile  is null or v_mobile !~ '^[0-9]{10}$' then raise exception 'Mobile number must be 10 digits.'; end if;
+  if v_email   is null or length(v_email) > 254
+     or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Please enter a valid email address.'; end if;
+  if v_college is null or length(v_college) > 200 then raise exception 'Please select a college.'; end if;
+  if v_course  is null or length(v_course)  > 255 then raise exception 'Please select a course.'; end if;
+
+  -- date of birth
+  if v_dob_txt is null or v_dob_txt !~ '^\d{4}-\d{2}-\d{2}$' then
+    raise exception 'Please enter a valid date of birth.';
+  end if;
+  begin
+    v_dob := v_dob_txt::date;
+  exception when others then
+    raise exception 'Please enter a valid date of birth.';
+  end;
+  if v_dob > current_date - interval '14 years' or v_dob < current_date - interval '45 years' then
+    raise exception 'Date of birth is out of the accepted range.';
+  end if;
+
+  -- optional / enumerated fields
+  if v_gender is not null and v_gender not in ('male', 'female', 'other') then raise exception 'Invalid gender.'; end if;
+  if v_comm   is not null and v_comm not in ('OC','BC','MBC','SC','ST','SCA','BCM','DNC') then raise exception 'Invalid community.'; end if;
+  if v_blood  is not null and v_blood not in ('A+','A-','B+','B-','AB+','AB-','O+','O-') then raise exception 'Invalid blood group.'; end if;
+  if v_aadhar is not null and v_aadhar !~ '^[0-9]{12}$' then raise exception 'Aadhar number must be 12 digits.'; end if;
+  if v_fmobile is not null and v_fmobile !~ '^[0-9]{10}$' then raise exception 'Father''s mobile number must be 10 digits.'; end if;
+  if v_mmobile is not null and v_mmobile !~ '^[0-9]{10}$' then raise exception 'Mother''s mobile number must be 10 digits.'; end if;
+  if v_pincode is not null and v_pincode !~ '^[0-9]{6}$' then raise exception 'Pincode must be 6 digits.'; end if;
+
+  -- marks (0-100, up to 2 decimals)
+  v_t := nullif(btrim(p->>'tenth_marks_percentage'), '');
+  if v_t is not null then
+    if v_t !~ '^\d{1,3}(\.\d{1,2})?$' or v_t::numeric > 100 then raise exception '10th percentage must be between 0 and 100.'; end if;
+    v_tenth := v_t::numeric;
+  end if;
+  v_t := nullif(btrim(p->>'twelfth_marks_percentage'), '');
+  if v_t is not null then
+    if v_t !~ '^\d{1,3}(\.\d{1,2})?$' or v_t::numeric > 100 then raise exception '12th percentage must be between 0 and 100.'; end if;
+    v_twelfth := v_t::numeric;
+  end if;
+
+  -- free-text length caps
+  if length(coalesce(p->>'father_name', ''))    > 100 or length(coalesce(p->>'mother_name', ''))    > 100
+     or length(coalesce(p->>'address_line1', '')) > 500 or length(coalesce(p->>'address_line2', '')) > 500
+     or length(coalesce(p->>'city', ''))         > 100 or length(coalesce(p->>'reference_name', '')) > 200 then
+    raise exception 'One of the fields is too long.';
+  end if;
+
+  -- simple duplicate guard (double-click / refresh)
+  if exists (
+    select 1 from public.applications a
+    where a.mobile_number = v_mobile
+      and a.course_name = v_course
+      and a.college_name = v_college
+      and a.created_at > now() - interval '5 minutes'
+  ) then
+    raise exception 'This application was just submitted. Please wait a few minutes before trying again.';
+  end if;
+
+  v_app_id := 'APP-' || to_char(timezone('Asia/Kolkata', now()), 'YYYYMMDD')
+              || '-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+
+  insert into public.applications (
+    application_id, first_name, last_name, gender, date_of_birth, mobile_number, email_id,
+    blood_group, community, aadhar_number,
+    father_name, father_mobile, mother_name, mother_mobile,
+    address_line1, address_line2, city, pincode,
+    tenth_marks_percentage, twelfth_marks_percentage,
+    reference_name,
+    college_aicte_id, college_name, college_city, college_state,
+    selected_course_id, course_name, department_name, selected_category, selected_degree_type
+  ) values (
+    v_app_id, v_first, v_last, v_gender, v_dob, v_mobile, v_email,
+    v_blood, v_comm, v_aadhar,
+    left(nullif(btrim(p->>'father_name'), ''), 100), v_fmobile, left(nullif(btrim(p->>'mother_name'), ''), 100), v_mmobile,
+    left(nullif(btrim(p->>'address_line1'), ''), 500), left(nullif(btrim(p->>'address_line2'), ''), 500),
+    left(nullif(btrim(p->>'city'), ''), 100), v_pincode,
+    v_tenth, v_twelfth,
+    left(nullif(btrim(p->>'reference_name'), ''), 200),
+    v_aicte, v_college, left(nullif(btrim(p->>'college_city'), ''), 100), left(nullif(btrim(p->>'college_state'), ''), 100),
+    left(nullif(btrim(p->>'selected_course_id'), ''), 100), v_course,
+    left(nullif(btrim(p->>'department_name'), ''), 255),
+    left(nullif(btrim(p->>'selected_category'), ''), 100),
+    left(nullif(btrim(p->>'selected_degree_type'), ''), 50)
+  );
+
+  return v_app_id;
+end;
+$$;
+
+revoke execute on function public.submit_application(jsonb) from public;
+grant  execute on function public.submit_application(jsonb) to anon, authenticated;
