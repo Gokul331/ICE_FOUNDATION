@@ -34,14 +34,16 @@ Afterwards run this in the SQL Editor to spot duplicate spellings:
 `select distinct course from college_programmes order by 1;`
 
 ## 3. Connect the frontend
-Copy `frontend/my-react-app/.env.example` to `.env` and fill in:
+Copy `frontend/.env.example` to `frontend/.env` and fill in:
 
 ```
 VITE_SUPABASE_URL=https://YOUR-REF.supabase.co
 VITE_SUPABASE_ANON_KEY=your anon / publishable key
 ```
-Add the same two variables in **Vercel -> Project -> Settings -> Environment
-Variables**, then redeploy. Run locally with `npm run dev`.
+Vite loads these variables from `frontend/.env` for the app in
+`frontend/my-react-app`. Add the same two variables in **Vercel -> Project ->
+Settings -> Environment Variables**, then redeploy. Run locally with
+`npm run dev` from `frontend/my-react-app`.
 
 ## 4. Test
 1. Open `/colleges` and `/application-form`: colleges and courses should load.
