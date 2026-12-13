@@ -2,19 +2,22 @@
 
 :root {
   /* ── Modern Palette ── */
+  --brand-blue: #2459dc;
+  --brand-blue-dark: #1744b8;
+  --brand-gold: #f0c629;
   --bg: #ffffff;
   --bg-alt: #f8fafc;
   --surface: #ffffff;
-  --surface-soft: #f9f1d4;
+  --surface-soft: #f3f6fd;
   --text: #1a1a2e;
-  --text-muted: #5f6a7b;
+  --text-muted: #596579;
   
-  --primary: #0E3A8A; /* Deep Royal Blue */
-  --primary-dark: #6c7ea4;
+  --primary: var(--brand-blue);
+  --primary-dark: var(--brand-blue-dark);
   --primary-soft: #E5EEFF;
   
-  --accent: #DAA520; /* Gold */
-  --accent-soft: #F9E8A6;
+  --accent: var(--brand-gold);
+  --accent-soft: #fff3b7;
   
   --success: #10b981;
   --error: #ef4444;

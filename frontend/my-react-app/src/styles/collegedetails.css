@@ -5,16 +5,16 @@
 
 /* Root Variables - Blue & Gold Theme */
 :root {
-  --primary: #1a3a5c;
-  --primary-dark: #0a1a2e;
-  --primary-light: #2a4a6e;
+  --primary: #2459dc;
+  --primary-dark: #122e78;
+  --primary-light: #4b78e8;
   --primary-soft: #e8edf2;
   --primary-bright: #2563eb;
-  --gold: #c5a028;
-  --gold-light: #d4af37;
-  --gold-dark: #a07818;
-  --gold-soft: #fdf8e7;
-  --gold-glow: rgba(197, 160, 40, 0.15);
+  --gold: #d8b319;
+  --gold-light: #f0c629;
+  --gold-dark: #a88705;
+  --gold-soft: #fff9db;
+  --gold-glow: rgba(240, 198, 41, 0.18);
   --text: #1a1a2e;
   --text-light: #2d3a4a;
   --text-muted: #6b7a8a;

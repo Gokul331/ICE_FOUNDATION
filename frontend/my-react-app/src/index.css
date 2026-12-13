@@ -7,16 +7,19 @@
 :root {
   color-scheme: light;
   font-family: 'Outfit', Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --brand-blue: #2459dc;
+  --brand-blue-dark: #1744b8;
+  --brand-gold: #f0c629;
   --bg: #ffffff;
   --bg-alt: #f8fafc;
   --surface: #ffffff;
-  --surface-soft: #f1f5f9;
-  --text: #020617;
-  --text-muted: #64748b;
-  --accent: #DAA520;
-  --accent-transparent: #DAA520eb;
-  --primary: #0E3A8A;
-  --primary-dark: #0B2B69;
+  --surface-soft: #f3f6fd;
+  --text: #111827;
+  --text-muted: #596579;
+  --accent: var(--brand-gold);
+  --accent-transparent: #f0c629eb;
+  --primary: var(--brand-blue);
+  --primary-dark: var(--brand-blue-dark);
   --border: rgba(0, 0, 0, 0.08);
   --glass-border: rgba(255, 255, 255, 0.6);
   --glass-bg: rgba(255, 255, 255, 0.85);
@@ -27,9 +30,9 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--bg);
-  background-image: 
-    radial-gradient(circle at 15% 50%, rgba(218, 165, 32, 0.05), transparent 25%),
-    radial-gradient(circle at 85% 30%, rgba(14, 58, 138, 0.05), transparent 25%);
+  background-image:
+    radial-gradient(circle at 15% 50%, rgba(240, 198, 41, 0.035), transparent 25%),
+    radial-gradient(circle at 85% 30%, rgba(36, 89, 220, 0.035), transparent 25%);
   color: var(--text);
   overflow-x: hidden;
 }

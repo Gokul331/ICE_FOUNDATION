@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,137418,t=>{"use strict";var e=t.i(271645),c=t.i(287378);t.s(["PageAnalytics",0,()=>((0,e.useEffect)(()=>{(0,c.H)(),(0,c.f)()},[]),null)])}]);

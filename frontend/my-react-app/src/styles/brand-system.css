@@ -1,0 +1,332 @@
+:root {
+  --brand-blue: #2459dc;
+  --brand-blue-dark: #1744b8;
+  --brand-gold: #f0c629;
+  --page-canvas: #f6f8fc;
+  --page-border: #e6eaf2;
+  --page-shadow: 0 16px 42px rgba(20, 43, 91, 0.08);
+}
+
+body {
+  background: var(--page-canvas);
+}
+
+:is(
+  .about-page-premium .about-hero-premium,
+  .colleges-page .colleges-hero,
+  .courses-page .courses-hero,
+  .contact-page-premium .contact-hero-premium,
+  .myapps-page-premium .myapps-hero,
+  .college-detail-page .detail-hero,
+  .app-detail-page-premium .detail-hero
+) {
+  position: relative;
+  width: min(1320px, calc(100% - 64px));
+  margin: 92px auto 28px;
+  padding: clamp(42px, 6vw, 68px) 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(120deg, var(--brand-blue), var(--brand-blue-dark));
+  box-shadow: 0 24px 60px rgba(20, 54, 140, 0.14);
+}
+
+:is(
+  .about-hero-content h1,
+  .courses-hero h1,
+  .colleges-hero-content h1,
+  .contact-hero-content h1,
+  .myapps-hero-content h1
+) {
+  color: #fff;
+}
+
+:is(
+  .about-hero-content p,
+  .courses-hero p,
+  .colleges-hero-content p,
+  .contact-hero-content p,
+  .myapps-hero-content p
+) {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+:is(
+  .about-hero-premium .section-label-premium,
+  .courses-hero .section-label-premium,
+  .colleges-hero .section-label-premium,
+  .contact-hero-premium .section-label-premium,
+  .myapps-hero .section-label-premium
+) {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+:is(
+  .about-hero-premium .title-highlight,
+  .courses-hero .title-highlight,
+  .colleges-hero .title-highlight,
+  .contact-hero-premium .title-highlight,
+  .myapps-hero .title-highlight,
+  .app-detail-page-premium .detail-hero .title-highlight
+) {
+  background: none;
+  color: var(--brand-gold);
+  -webkit-text-fill-color: currentColor;
+}
+
+.label-dot {
+  background: var(--brand-gold);
+  box-shadow: none;
+}
+
+:is(
+  .about-values-section,
+  .focus-areas-section,
+  .contact-main-section,
+  .myapps-content,
+  .overview-section,
+  .courses-section,
+  .gallery-section,
+  .detail-body-section,
+  .results-section
+) {
+  background: var(--page-canvas);
+}
+
+:is(
+  .value-card-modern,
+  .focus-card,
+  .info-card-premium,
+  .premium-form-card,
+  .map-card-premium,
+  .course-card-premium,
+  .college-card-premium,
+  .overview-card,
+  .course-card,
+  .timeline-card,
+  .detail-card-premium,
+  .sidebar-premium-card,
+  .stat-card-premium,
+  .app-card-premium
+) {
+  border: 1px solid var(--page-border);
+  border-radius: 18px;
+  box-shadow: var(--page-shadow);
+}
+
+:is(
+  .value-card-modern,
+  .focus-card,
+  .info-card-premium,
+  .premium-form-card,
+  .map-card-premium,
+  .course-card-premium,
+  .college-card-premium,
+  .app-card-premium
+):hover {
+  border-color: rgba(36, 89, 220, 0.32);
+  box-shadow: 0 22px 48px rgba(20, 43, 91, 0.12);
+}
+
+:is(
+  .btn-premium-action,
+  .btn-view-details,
+  .btn-apply-now,
+  .btn-apply-card,
+  .btn-cta-premium,
+  .btn-action-premium.primary,
+  .apply-primary-btn,
+  .apply-course-btn,
+  .submit-btn-modern,
+  .btn-view,
+  .btn-dark
+) {
+  border-radius: 9px;
+  background: var(--brand-blue);
+  color: #fff;
+  box-shadow: none;
+}
+
+:is(
+  .btn-premium-action,
+  .btn-view-details,
+  .btn-apply-now,
+  .btn-apply-card,
+  .btn-action-premium.primary,
+  .apply-primary-btn,
+  .apply-course-btn,
+  .submit-btn-modern,
+  .btn-view,
+  .btn-dark
+):hover {
+  background: var(--brand-blue-dark);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(36, 89, 220, 0.2);
+}
+
+:is(
+  .input-group-premium input,
+  .input-group-premium select,
+  .input-group-premium textarea,
+  .form-modern input,
+  .form-modern select,
+  .form-modern textarea,
+  .sticky-search-box,
+  .search-box-premium,
+  .filter-select,
+  .sort-select
+) {
+  border-color: var(--page-border);
+  border-radius: 9px;
+}
+
+:is(
+  .input-group-premium input,
+  .input-group-premium select,
+  .input-group-premium textarea,
+  .form-modern input,
+  .form-modern select,
+  .form-modern textarea,
+  .sticky-search-box,
+  .search-box-premium,
+  .filter-select,
+  .sort-select
+):focus,
+.sticky-search-box:focus-within,
+.search-box-premium:focus-within {
+  border-color: var(--brand-blue);
+  box-shadow: 0 0 0 3px rgba(36, 89, 220, 0.12);
+}
+
+.filters-sticky-bar {
+  top: 72px;
+  border-bottom-color: var(--page-border);
+  box-shadow: 0 8px 20px rgba(20, 43, 91, 0.04);
+}
+
+.app-shell-modern {
+  min-height: calc(100vh - 72px);
+  padding: 104px 20px 64px;
+  align-items: flex-start;
+  background: var(--page-canvas);
+}
+
+.form-container-modern {
+  border: 1px solid var(--page-border);
+  border-radius: 18px;
+  box-shadow: var(--page-shadow);
+}
+
+.form-header-modern {
+  background: linear-gradient(120deg, var(--brand-blue), var(--brand-blue-dark));
+}
+
+.form-header-modern h1 {
+  color: #fff;
+}
+
+.form-header-modern .brand-name-modern {
+  color: #fff;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+.myapps-hero {
+  background: linear-gradient(120deg, var(--brand-blue), var(--brand-blue-dark));
+}
+
+.detail-hero {
+  background: linear-gradient(120deg, var(--brand-blue), var(--brand-blue-dark));
+}
+
+.college-detail-page .detail-hero::before {
+  background: linear-gradient(120deg, var(--brand-blue), var(--brand-blue-dark));
+}
+
+.college-detail-page .detail-hero::after {
+  height: 2px;
+  background: var(--brand-gold);
+}
+
+.app-detail-page-premium .detail-hero {
+  border-bottom: 0;
+}
+
+.app-detail-page-premium .header-text-box h1,
+.app-detail-page-premium .header-text-box p {
+  color: #fff;
+}
+
+.app-detail-page-premium .btn-back-dashboard {
+  margin-bottom: 24px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.app-detail-page-premium .btn-back-dashboard:hover {
+  background: #fff;
+  color: var(--brand-blue);
+}
+
+.myapps-content,
+.detail-body-section {
+  padding-top: 24px;
+}
+
+.value-card-modern:hover,
+.focus-card:hover,
+.info-card-premium:hover,
+.course-card-premium:hover,
+.college-card-premium:hover,
+.app-card-premium:hover {
+  transform: translateY(-4px);
+}
+
+.cta-premium-inner {
+  background: linear-gradient(120deg, #102d78, var(--brand-blue));
+  border-radius: 18px;
+}
+
+.success-cta-section {
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.btn-cta-premium {
+  background: var(--brand-gold);
+  color: #14213d;
+}
+
+.btn-cta-premium:hover {
+  background: #ffda47;
+  color: #14213d;
+}
+
+@media (max-width: 768px) {
+  :is(
+    .about-page-premium .about-hero-premium,
+    .colleges-page .colleges-hero,
+    .courses-page .courses-hero,
+    .contact-page-premium .contact-hero-premium,
+    .myapps-page-premium .myapps-hero,
+    .college-detail-page .detail-hero,
+    .app-detail-page-premium .detail-hero
+  ) {
+    width: calc(100% - 32px);
+    margin-top: 84px;
+    margin-bottom: 20px;
+    padding: 38px 0;
+    border-radius: 14px;
+  }
+
+  .app-shell-modern {
+    padding: 92px 12px 40px;
+  }
+
+  .success-cta-section {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

@@ -151,8 +151,8 @@ const Contact = () => {
 
   const faqs = [
     { q: "How soon will I hear back?", a: "We aim to respond to all enquiries within 24 hours on business days." },
-    { q: "Is the initial consultation free?", a: "Yes! Your first 30-minute session with an Ace Consultancy advisor is completely free." },
-    { q: "Can I visit the office directly?", a: "Absolutely. Walk-ins are welcome during office hours at our Mannargudi locations." },
+    { q: "Is the initial consultation free?", a: "Yes! Your first 30-minute session with an LevelUp Consultancy advisor is completely free." },
+    { q: "Can I visit the office directly?", a: "Absolutely. Walk-ins are welcome during office hours at our Puduchatram locations." },
     { q: "Do you offer online counselling?", a: "Yes, we offer full online counselling via video call for students across Tamil Nadu." }
   ];
 
@@ -179,9 +179,9 @@ const Contact = () => {
         <div className="container">
           <div className="info-cards-grid">
             {[
-              { icon: "📞", label: "Call Us", val: "+91 8925262724", sub: "Available 24/7 for queries" },
-              { icon: "✉️", label: "Email Us", val: "hello@vamshieducare.in", sub: "Quick response within 24h" },
-              { icon: "📍", label: "Visit Us", val: "Mannargudi, Tamil Nadu", sub: "Walk-in consultations welcome" }
+              { icon: "📞", label: "Call Us", val: "+91 9003324560", sub: "Available 24/7 for queries" },
+              { icon: "✉️", label: "Email Us", val: "hello@levelup.in", sub: "Quick response within 24h" },
+              { icon: "📍", label: "Visit Us", val: "Namakkal, Tamil Nadu", sub: "Walk-in consultations welcome" }
             ].map((item, i) => (
               <SectionReveal key={i} className="info-card-premium" delay={i * 0.1}>
                 <div className="info-card-icon">{item.icon}</div>
@@ -377,16 +377,16 @@ const Contact = () => {
                       <div className="pulse" />
                       <div className="dot" />
                     </div>
-                    <span>Mannargudi Office</span>
+                    <span>Puduchatram Office</span>
                   </div>
                 </div>
                 <div className="map-card-footer">
                   <p>
-                    ACE CONSULTANCY CAREER GUIDANCE CENTER<br />
-                    Mannargudi, Tamil Nadu - 614001
+                    LevelUp Education Consultancy<br />
+                    Namakkal, Tamil Nadu - 637018
                   </p>
                   <a
-                    href="https://www.google.com/maps/place/Mannargudi,+Tamil+Nadu"
+                    href="https://www.google.com/maps/place/Puduchatram,+Tamil+Nadu"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-outline-premium"

@@ -10,6 +10,8 @@ import {
   getCategoryDegreeTypes,
   getDegreeCourses,
 } from '../services/api';
+import Navbar from './Navbar';
+import Footer from './Footer';
 
 // Success Icon Component
 const SuccessIconWithBurst = () => {
@@ -788,6 +790,8 @@ function ApplicationForm() {
   };
 
   return (
+    <>
+    <Navbar />
     <main className="app-shell-modern">
       {/* Success Modal */}
       {showSuccessModal && (
@@ -796,7 +800,7 @@ function ApplicationForm() {
             <button className="success-modal-close" onClick={handleCloseModal}>×</button>
             <SuccessIconWithBurst />
             <h3>Application Submitted Successfully!</h3>
-            <p>We will reach you soon. Thank you for choosing <span className='brand-name-modern'>Ace Consultancy</span></p>
+            <p>We will reach you soon. Thank you for choosing <span className='brand-name-modern'>LevelUp</span></p>
             <p className="redirect-note">
               Redirecting to <strong>Home Page</strong> in <span className="countdown">{countdown}</span> second{countdown !== 1 ? 's' : ''}...
             </p>
@@ -808,10 +812,10 @@ function ApplicationForm() {
         <div className="form-container-modern">
           <div className="form-header-modern">
             <div className="logo-section">
-              <img src="/Logo.png" alt="Logo" className="logo-modern" />
+              <img src="/Logo.png" alt="LevelUp" className="logo-modern" />
               <div className="brand-section">
-                <span className="brand-name-modern">ACE CONSULTANCY</span>
-                <span className="brand-tagline">Career Guidance Center</span>
+                <span className="brand-name-modern">LevelUp</span>
+                <span className="brand-tagline">Education Consultancy</span>
               </div>
             </div>
             <h1>Scholarship Form</h1>
@@ -1034,6 +1038,8 @@ function ApplicationForm() {
         </div>
       )}
     </main>
+    <Footer />
+    </>
   );
 }
 

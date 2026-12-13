@@ -10,10 +10,10 @@
 }
 
 :root {
-  --primary: #1e4a6b;
-  --primary-dark: #0f3b55;
-  --primary-light: #2c6e8f;
-  --primary-glow: rgba(30, 74, 107, 0.2);
+  --primary: #2459dc;
+  --primary-dark: #1744b8;
+  --primary-light: #4b78e8;
+  --primary-glow: rgba(36, 89, 220, 0.2);
   --bg: #f8fafc;
   --bg-alt: #f1f5f9;
   --bg-elevated: #ffffff;

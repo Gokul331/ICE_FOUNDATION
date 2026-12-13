@@ -56,7 +56,7 @@ function About() {
             <SectionReveal className="story-content" delay={0.1}>
               <h2>Who <span className="title-highlight">We Are</span></h2>
               <p>
-                <strong>ACE CONSULTANCY </strong> is a MICRO, SMALL and MEDIUM ENTERPRISES (MSME), Government of India-registered concern specializing in admission services for engineering and medical programs, including MBBS, primarily in Tamil Nadu. As an MSME-registered entity, we benefit from government initiatives, ensuring credibility and access to resources that enhance our service quality.
+                <strong>LevelUp Education Consultancy</strong> supports students exploring higher education options across Tamil Nadu. We offer practical guidance on choosing colleges and courses, preparing documents, and navigating the admission process.
               </p>
               <p>
                 We guide students aspiring for engineering and medical courses by providing tailored admission assistance, including counseling on college selection, documentation, and logistical support. Leveraging our local expertise and networks, we help students navigate competitive exams and gain entry to reputable institutions.
@@ -163,7 +163,7 @@ function About() {
         <div className="container">
           <SectionReveal className="cta-premium-inner">
             <h2>Start Your Success Story Today</h2>
-            <p>Join 1000+ students who have achieved their educational dreams with ACE CONSULTANCY.</p>
+            <p>Join 1000+ students who have taken their next step with LevelUp.</p>
             
             <div className="cta-contact-grid">
               <div className="cta-contact-item">

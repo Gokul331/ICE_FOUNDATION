@@ -5,12 +5,7 @@ import { getColleges } from "../services/api";
 import "../styles/home.css";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
-import img1 from "/5.jpeg";
-import img2 from "/2.jpg";
-import img3 from "/3.jpg";
-import img4 from "/1.jpg";
-import welcomeBanner from "/Banner.jpeg"; // Add your banner image
-import { FaExternalLinkSquareAlt, FaCheckCircle, FaTimes } from "react-icons/fa";
+import { FaArrowRight } from "react-icons/fa";
 
 /* ── animation helpers ── */
 const fadeUp = {
@@ -50,29 +45,12 @@ function Home() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [showPopup, setShowPopup] = useState(false);
   const scrollContainerRef = useRef(null);
   const [showLeftArrow, setShowLeftArrow] = useState(false);
   const [showRightArrow, setShowRightArrow] = useState(true);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [alertMessage, setAlertMessage] = useState({ show: false, message: "", type: "" });
-
-  // Show popup EVERY TIME the page loads (including reloads)
-  useEffect(() => {
-    // Small delay for better UX
-    const timer = setTimeout(() => {
-      setShowPopup(true);
-    }, 500); // Reduced delay to 500ms for quicker appearance
-
-    return () => clearTimeout(timer);
-  }, []); // Empty dependency array means this runs on every mount/reload
-
-  // Handle popup close
-  const handleClosePopup = () => {
-    setShowPopup(false);
-  };
 
   useEffect(() => {
     if (location.state?.success) {
@@ -89,49 +67,6 @@ function Home() {
       });
     }
   }, [location.state]);
-
-  const heroSlides = [
-    {
-      image: img1,
-
-      lines: ["Bridge the gap to", "your dream", "college journey"],
-      desc: "Personalized guidance, scholarship support, and admissions strategy from experts who know what Tamil Nadu colleges offer.",
-      primaryLabel: "Explore Colleges",
-      primaryTo: "/colleges",
-
-    },
-    {
-      image: img2,
-      lines: ["Discover the", "right institution", "for your future"],
-      desc: "Explore 1,200+ AICTE-approved institutions across Tamil Nadu with detailed programme and intake information.",
-      primaryLabel: "Explore Institutions",
-      primaryTo: "/colleges",
-
-    },
-    {
-      image: img3,
-      lines: ["Hands-on learning", "in cutting-edge", "laboratories"],
-      desc: "Colleges equipped with state-of-the-art labs for Engineering, Medical, and Allied Sciences to ignite your passion for research.",
-      primaryLabel: "Explore Courses",
-      primaryTo: "/courses",
-
-    },
-    {
-      image: img4,
-      lines: ["Your dream campus", "is just one step", "away"],
-      desc: "From application to admission, our expert counselors walk you through every stage of your college journey with confidence.",
-      primaryLabel: "Call Assistance",
-      primaryTo: "/contact",
-
-    },
-  ];
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
-    }, 6000);
-    return () => clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     const handleScroll = () => setShowScrollTop(window.scrollY > 500);
@@ -237,143 +172,90 @@ function Home() {
 
       {/* ── HERO ── */}
       <section className="hero-split">
-        {/* Background images */}
-        <div className="hero-background">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentSlide}
-              className="hero-bg-image-wrapper"
-              initial={{ opacity: 0, scale: 1.05 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 1.5, ease: [0.4, 0, 0.2, 1] }}
-            >
-              <img
-                src={heroSlides[currentSlide].image}
-                alt="Hero Slide"
-                className="hero-full-img"
-              />
-            </motion.div>
-          </AnimatePresence>
-          <div className="hero-bg-overlay" />
-          <div className="hero-bg-gradient" />
-        </div>
-
-        {/* Slide content — animates on slide change */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`content-${currentSlide}`}
-            className="hero-split-left"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="hero-badge floating-3d">
-              <span className="badge-pulse" />
-              Admission {new Date().getFullYear()} - {new Date().getFullYear() + 1} Open
-            </div>
-
-            <h1 className="hero-title">
-              <span className="line-1">{heroSlides[currentSlide].lines[0]}</span>
-              <span className="line-2">{heroSlides[currentSlide].lines[1]}</span>
-              <span className="line-3">{heroSlides[currentSlide].lines[2]}</span>
-            </h1>
-
-            <p className="hero-desc">{heroSlides[currentSlide].desc}</p>
-
-            <div className="hero-buttons">
-              <Link
-                to={heroSlides[currentSlide].primaryTo}
-                className="btn-dark"
-              >
-                {heroSlides[currentSlide].primaryLabel} <FaExternalLinkSquareAlt style={{ marginLeft: "6px", fontSize: "0.9em" }} />
-              </Link>
-
-            </div>
-
-            <div className="hero-trust">
-              {[
-                [`${stats.totalColleges || "1,278"}+`, "TN Colleges"],
-                [`${stats.totalDistricts || "32"}`, "Districts"],
-                [`${stats.totalCourses || "9,200"}+`, "Programmes"],
-              ].map(
-                ([num, label], i) => (
-                  <div key={i} className="trust-item">
-                    <span className="trust-num">{num}</span>
-                    <span className="trust-label">{label}</span>
-                  </div>
-                )
-              )}
-            </div>
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Slide controls */}
-        <div className="hero-navigation-center-bottom">
-          <div className="hero-nav-container">
-            <button
-              className="hero-nav-arrow"
-              onClick={() => setCurrentSlide((p) => (p - 1 + heroSlides.length) % heroSlides.length)}
-              aria-label="Previous slide"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-
-            <div className="hero-nav-dots">
-              {heroSlides.map((_, i) => (
-                <button
-                  key={i}
-                  className={`hero-nav-dot${i === currentSlide ? " active" : ""}`}
-                  onClick={() => setCurrentSlide(i)}
-                />
-              ))}
-            </div>
-
-            <button
-              className="hero-nav-arrow"
-              onClick={() => setCurrentSlide((p) => (p + 1) % heroSlides.length)}
-              aria-label="Next slide"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        {/* Right visual cards */}
         <motion.div
-          className="hero-split-right"
-          initial={{ opacity: 0, x: 60 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          className="hero-split-left"
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="hero-visual">
-            {[
-              { icon: "🎓", text: "Universities", cls: "card-1" },
-              { icon: "💰", text: "Scholarships", cls: "card-2" },
-              { icon: "📚", text: "Courses", cls: "card-3" },
-              { icon: "🏆", text: "Expert Guide", cls: "card-4" },
-            ].map((c, i) => (
-              <motion.div
-                key={i}
-                className={`visual-card ${c.cls}`}
-                initial={{ opacity: 0, scale: 0.7 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.6 + i * 0.15, type: "spring", stiffness: 260, damping: 20 }}
-                whileHover={{ scale: 1.05, boxShadow: "0 20px 40px rgba(37,86,105,0.15)" }}
-              >
-                <div className="vc-icon">{c.icon}</div>
-                <div className="vc-text">{c.text}</div>
-              </motion.div>
-            ))}
-            <div className="visual-bg-circle-1" />
-            <div className="visual-bg-circle-2" />
+          <div className="hero-badge">
+            <span className="badge-pulse" />
+            Your next step starts here
+          </div>
+          <h1 className="hero-title">
+            <span>Educational</span>
+            <span>consultant</span>
+          </h1>
+          <p className="hero-desc">
+            Clear, practical guidance for students choosing a college, course, and career path.
+            We help make every next step feel simpler.
+          </p>
+          <div className="hero-buttons">
+            <Link to="/contact" className="btn-dark">
+              Book a consultation <FaArrowRight aria-hidden="true" />
+            </Link>
+            <Link to="/courses" className="btn-outline">
+              Explore courses
+            </Link>
+          </div>
+          <div className="hero-trust">
+            <span className="hero-trust-mark">1000+</span>
+            <span>students guided toward a brighter future</span>
           </div>
         </motion.div>
+
+        <motion.div
+          className="hero-split-right"
+          initial={{ opacity: 0, x: 28 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.75, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="hero-brand-composition">
+            <div className="hero-brand-frame" />
+            <div className="hero-brand-plaque">
+              <img src="/Logo.png" alt="LevelUp" />
+            </div>
+            <div className="hero-brand-caption">
+              
+              <strong>Guidance for what’s next.</strong>
+            </div>
+            <div className="hero-brand-stamp" aria-hidden="true">LEVEL UP<br />YOUR FUTURE</div>
+          </div>
+        </motion.div>
+      </section>
+
+      <section className="help-section" id="services">
+        <div className="help-copy">
+          <span className="help-kicker">How we help</span>
+          <h2>Find your next <span>level.</span></h2>
+          <p>Personal, practical support for students and families making important education decisions.</p>
+          <div className="help-list">
+            {[
+              ["For students", "Find courses and colleges that fit your goals."],
+              ["For families", "Get clear answers and trusted admission guidance."],
+              ["Ongoing support", "Move through applications with confidence."],
+            ].map(([title, detail]) => (
+              <Link to="/contact" className="help-row" key={title}>
+                <span className="help-row-copy">
+                  <strong>{title}</strong>
+                  <small>{detail}</small>
+                </span>
+                <span className="help-row-action">Enquire <FaArrowRight aria-hidden="true" /></span>
+              </Link>
+            ))}
+          </div>
+        </div>
+        <div className="help-visual" aria-label="LevelUp education guidance">
+          <div className="help-visual-frame" />
+          <div className="help-visual-card">
+            <img src="/Logo.png" alt="LevelUp" />
+            <span>EDUCATION · GUIDANCE · GROWTH</span>
+          </div>
+          <div className="help-note">
+            <span className="help-note-dot" />
+            One step at a time, all the way forward.
+          </div>
+        </div>
       </section>
 
       {/* ── MARQUEE ── */}
@@ -446,7 +328,7 @@ function Home() {
                             textAlign: "center",
                             fontSize: "2.4rem",
                             fontWeight: 900,
-                            color: "#1a2a6c",
+                            color: "#2459dc",
                             letterSpacing: "0.06em",
                           }}
                         >
@@ -615,7 +497,7 @@ function Home() {
               Start Your <span className="success-highlight">Success Story</span> Today
             </h2>
             <p className="success-cta-sub">
-              Join <strong>1000+ students</strong> who have achieved their educational dreams with ACE CONSULTANCY.
+              Join <strong>1000+ students</strong> who have taken their next step with LevelUp.
               Expert guidance for every step of your admission journey.
             </p>
           </motion.div>
@@ -628,7 +510,7 @@ function Home() {
                 label: "Call Us",
                 lines: ["+91 89252 62724 ", "+91 93607 05445"],
                 sub: "Available 24/7 for your queries",
-                color: "#0E3A8A",
+                color: "#2459dc",
                 action: "tel:+918925262724",
                 actionLabel: "Call Now",
               },
@@ -646,7 +528,7 @@ function Home() {
                 label: "Visit Us",
                 lines: ["Thiruvarur, Tamil Nadu"],
                 sub: "Walk-in consultations welcome",
-                color: "#DAA520",
+                color: "#d8b319",
                 action: "/contact",
                 actionLabel: "Get Directions",
                 internal: true,
@@ -729,43 +611,6 @@ function Home() {
       </section>
 
       <Footer />
-
-      {/* ── WELCOME POPUP WITH BANNER - SHOWS EVERY TIME ── */}
-      <AnimatePresence>
-        {showPopup && (
-          <motion.div
-            className="popup-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={handleClosePopup}
-          >
-            <motion.div
-              className="popup-container"
-              initial={{ scale: 0.8, opacity: 0, y: 50 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.8, opacity: 0, y: 50 }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button className="popup-close" onClick={handleClosePopup}>
-                <FaTimes />
-              </button>
-
-              {/* Banner Image Section */}
-              <div className="popup-banner">
-                <img
-                  src={welcomeBanner}
-                  alt="Welcome to ACE CONSULTANCY"
-                  className="popup-banner-img"
-                />
-              </div>
-
-
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* ── Scroll to Top ── */}
       <AnimatePresence>

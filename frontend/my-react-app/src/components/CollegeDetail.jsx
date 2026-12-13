@@ -314,7 +314,7 @@ function CollegeDetail() {
             <div className="hero-action">
               <div className="admission-status">
                 <span className="status-dot" />
-                Admission {new Date().getFullYear()} - {new Date().getFullYear() + 1} Open
+                Admission 2027 - 2028 Open
               </div>
               <button className="apply-primary-btn" onClick={() => courses.length > 0 && handleApplyNow(courses[0])}>
                 Apply Now

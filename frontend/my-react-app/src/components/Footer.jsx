@@ -63,11 +63,13 @@ const Footer = () => {
           {/* Brand Column */}
           <div className="footer-brand-col">
             <Link to="/" className="footer-logo">
-              <span className="footer-logo-main">ACE CONSULTANCY</span>
+              <span className="footer-logo-main">
+                <img src="/Logo.png" alt="LevelUp" />
+              </span>
             </Link>
             <p className="footer-description">
-              Empowering students to achieve their academic dreams through personalized guidance,
-              scholarship support, and expert admission strategies.
+              Clear, practical education guidance to help students find the right college,
+              course, and next step.
             </p>
             <div className="footer-social">
               <a href="#" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
@@ -108,19 +110,19 @@ const Footer = () => {
             <div className="footer-contact-info">
               <p>
                 <LocationIcon />
-                <span>Thiruvarur, Tamil Nadu</span>
+                <span>Namakkal, Tamil Nadu</span>
               </p>
               <p>
                 <MailIcon />
-                <a href="mailto:info@vamshieducare.in">info@vamshieducare.in</a>
+                <a href="mailto:info@levelup.in">info@levelup.in</a>
               </p>
               <p>
                 <PhoneIcon />
-                <a href="tel:+918925262724">+91 89252 62724</a>
+                <a href="tel:+919003324560">+91 90033 24560</a>
               </p>
               <p>
                 <PhoneIcon />
-                <a href="tel:+919360705445">+91 93607 05445</a>
+                <a href="tel:+918778635855">+91 87786 35855</a>
               </p>
             </div>
           </div>
@@ -133,7 +135,7 @@ const Footer = () => {
           viewport={{ once: true }}
           transition={{ delay: 0.2, duration: 0.5 }}
         >
-          <p>&copy; {currentYear} ACE CONSULTANCY. All rights reserved.</p>
+          <p>&copy; {currentYear} LevelUp. All rights reserved.</p>
           <div className="footer-bottom-links">
             <a href="/privacy-policy">Privacy Policy</a>
             <a href="/terms-of-service">Terms of Service</a>
