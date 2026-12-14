@@ -36,15 +36,15 @@ function About() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="about-hero-premium">
+      <section className="about-hero-premium about-story-hero">
         <div className="container">
           <SectionReveal className="about-hero-content">
             <div className="section-label-premium">
               <span className="label-dot" />
-              About Us
+              The LevelUp Story
             </div>
-            <h1>Bridging Dreams to <br /><span className="title-highlight">Distinguished Careers</span></h1>
-            <p>Empowering students with expert guidance for engineering and medical admissions across Tamil Nadu since 2024.</p>
+            <h1>Our <span className="title-highlight">Story</span></h1>
+            <p>Helping students turn important education choices into confident next steps across Tamil Nadu.</p>
           </SectionReveal>
         </div>
       </section>
@@ -66,14 +66,19 @@ function About() {
               </p>
             </SectionReveal>
             <SectionReveal className="story-visual" delay={0.3}>
-              <div className="story-image-wrapper card-3d">
-                <img 
-                  src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&q=80" 
-                  alt="Team collaboration" 
+              <div className="story-image-wrapper story-image-collage card-3d">
+                <img
+                  className="story-campus-image"
+                  src="/5.jpeg"
+                  alt="University campus building in Tamil Nadu"
+                  loading="lazy"
                 />
+                <div className="story-lab-image">
+                  <img src="/2.jpg" alt="Academic researchers collaborating in a laboratory" loading="lazy" />
+                </div>
                 <div className="story-badge">
-                  <span>Govt. Registered</span>
-                  <strong>MSME</strong>
+                  <span>Education guidance</span>
+                  <strong>Since 2024</strong>
                 </div>
               </div>
             </SectionReveal>
@@ -84,6 +89,11 @@ function About() {
       {/* Vision & Mission Section */}
       <section className="about-values-section premium-3d-wrap">
         <div className="container">
+          <SectionReveal className="about-values-heading">
+            <div className="section-label-premium"><span className="label-dot" /> What guides us</div>
+            <h2>Our purpose, <span className="title-highlight">in every step.</span></h2>
+            <p>Our values shape how we guide students, support families, and work with institutions.</p>
+          </SectionReveal>
           <div className="values-grid">
             <SectionReveal className="value-card-modern card-3d" delay={0.1}>
               <div className="value-header">

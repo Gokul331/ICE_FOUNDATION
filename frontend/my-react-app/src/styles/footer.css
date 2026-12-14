@@ -4,7 +4,7 @@
    ============================================ */
 
 :root {
-  --footer-primary: #0b2a5b;
+  --footer-primary: #0C2A5B;
   --footer-gold: #f0c629;
   --footer-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -69,17 +69,18 @@
   letter-spacing: 0.1em;
   font-weight: 800;
   text-transform: uppercase;
-  background: linear-gradient(135deg, var(--footer-gold) 0%, var(--footer-gold) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  background: transparent;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: inherit;
   display: inline-block;
 }
 
 .footer-logo-main img {
   display: block;
-  width: 148px;
+  width: 160px;
   height: auto;
+  border-radius: 0;
 }
 
 .footer-description {
@@ -291,13 +292,14 @@
   }
 
   .footer-premium-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 40px;
     margin-bottom: 48px;
   }
 
-  .footer-brand-col {
-    grid-column: span 1;
+  .footer-brand-col,
+  .footer-contact-col {
+    grid-column: 1 / -1;
   }
 
   .footer-logo-main {

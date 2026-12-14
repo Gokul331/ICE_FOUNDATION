@@ -10,8 +10,8 @@ import '../styles/navbar.css';
 
 /* ── animation variants ──────────────────────────────── */
 const navVariants = {
-  top: { backgroundColor: '#0b2a5b', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' },
-  scrolled: { backgroundColor: '#0b2a5b', boxShadow: '0 8px 32px rgba(0,0,0,0.10)' },
+  top: { backgroundColor: '#0C2A5B', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' },
+  scrolled: { backgroundColor: '#0C2A5B', boxShadow: '0 8px 32px rgba(0,0,0,0.10)' },
 };
 
 const dropdownVariants = {
@@ -153,7 +153,7 @@ function Navbar() {
             whileHover={{ scale: 1.04 }}
             transition={{ type: 'spring', stiffness: 300, damping: 20 }}
           >
-            <img src="/Logo.png" alt="LevelUp" />
+            <img src="/levelup-logo-horizontal.png" alt="LevelUp logo" />
           </motion.div>
         </Link>
 
@@ -219,7 +219,7 @@ function Navbar() {
             <div className="nb-mob-header">
               <div className="nb-mob-logo">
                 <div className="nb-mob-logo-icon">
-                  <img src="/Logo.png" alt="LevelUp" />
+                  <img src="/levelup-logo-horizontal.png" alt="LevelUp logo" />
                 </div>
               </div>
               <motion.button className="nb-mob-close" onClick={closeMobile} whileTap={{ scale: 0.9 }} aria-label="Close menu">

@@ -166,12 +166,19 @@ function Home() {
     { number: "04", title: "Admission Success", desc: "Get your admit confirmation and secure your seat in your chosen branch." },
   ];
 
+  const homeBenefits = [
+    { number: "01", title: "Personal guidance", desc: "Advice shaped around your goals." },
+    { number: "02", title: "College discovery", desc: "Explore courses and institutions." },
+    { number: "03", title: "Application support", desc: "Help through every admission step." },
+    { number: "04", title: "Student-first care", desc: "Clear answers for you and your family." },
+  ];
+
   return (
     <div className="home-container">
       <Navbar />
 
       {/* ── HERO ── */}
-      <section className="hero-split">
+      <section className="hero-split hero-photo">
         <motion.div
           className="hero-split-left"
           initial={{ opacity: 0, y: 24 }}
@@ -183,12 +190,11 @@ function Home() {
             Your next step starts here
           </div>
           <h1 className="hero-title">
-            <span>Educational</span>
-            <span>consultant</span>
+            <span>Start Your</span>
+            <span className="title-highlight">Bright Future</span>
           </h1>
           <p className="hero-desc">
-            Clear, practical guidance for students choosing a college, course, and career path.
-            We help make every next step feel simpler.
+            Find the right college, course, and career path with clear guidance from your first question to admission.
           </p>
           <div className="hero-buttons">
             <Link to="/contact" className="btn-dark">
@@ -203,32 +209,27 @@ function Home() {
             <span>students guided toward a brighter future</span>
           </div>
         </motion.div>
+      </section>
 
-        <motion.div
-          className="hero-split-right"
-          initial={{ opacity: 0, x: 28 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.75, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="hero-brand-composition">
-            <div className="hero-brand-frame" />
-            <div className="hero-brand-plaque">
-              <img src="/Logo.png" alt="LevelUp" />
-            </div>
-            <div className="hero-brand-caption">
-              
-              <strong>Guidance for what’s next.</strong>
-            </div>
-            <div className="hero-brand-stamp" aria-hidden="true">LEVEL UP<br />YOUR FUTURE</div>
-          </div>
-        </motion.div>
+      <section className="home-benefit-section" aria-label="How LevelUp supports students">
+        <div className="home-benefit-grid">
+          {homeBenefits.map((benefit) => (
+            <article className="home-benefit-card" key={benefit.number}>
+              <span className="home-benefit-number">{benefit.number}</span>
+              <div>
+                <h2>{benefit.title}</h2>
+                <p>{benefit.desc}</p>
+              </div>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="help-section" id="services">
         <div className="help-copy">
           <span className="help-kicker">How we help</span>
-          <h2>Find your next <span>level.</span></h2>
-          <p>Personal, practical support for students and families making important education decisions.</p>
+          <h2>Your education journey, <span>made clearer.</span></h2>
+          <p>From comparing colleges to preparing applications, LevelUp helps students and families move forward with confidence.</p>
           <div className="help-list">
             {[
               ["For students", "Find courses and colleges that fit your goals."],
@@ -244,12 +245,21 @@ function Home() {
               </Link>
             ))}
           </div>
+          <Link to="/about" className="help-about-link">
+            Get to know LevelUp <FaArrowRight aria-hidden="true" />
+          </Link>
         </div>
         <div className="help-visual" aria-label="LevelUp education guidance">
           <div className="help-visual-frame" />
           <div className="help-visual-card">
-            <img src="/Logo.png" alt="LevelUp" />
-            <span>EDUCATION · GUIDANCE · GROWTH</span>
+            <img className="help-visual-campus" src="/5.jpeg" alt="University campus in Tamil Nadu" loading="lazy" />
+            <div className="help-visual-overlay">
+              <span>EDUCATION · GUIDANCE · GROWTH</span>
+              <strong>Helping you find your next step.</strong>
+            </div>
+            <div className="help-visual-secondary">
+              <img src="/2.jpg" alt="Researchers working together in a laboratory" loading="lazy" />
+            </div>
           </div>
           <div className="help-note">
             <span className="help-note-dot" />

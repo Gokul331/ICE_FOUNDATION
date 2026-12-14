@@ -977,7 +977,7 @@
 /* ── MARQUEE ── */
 .marquee-section {
   background: var(--primary-dark);
-  padding: 24px 0;
+  padding: 16px 0;
   overflow: hidden;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
@@ -1023,7 +1023,7 @@
 
 /* ── COLLEGES HORIZONTAL ── */
 .colleges-horizontal-section {
-  padding: 80px 0;
+  padding: 56px 0;
   background: var(--bg-alt);
 }
 
@@ -1297,7 +1297,7 @@
 
 /* ── SERVICES ── */
 .services-section {
-  padding: 80px 0;
+  padding: 56px 0;
   background: var(--bg);
   position: relative;
 }
@@ -1395,7 +1395,7 @@
 
 /* ── PROCESS ── */
 .process-section {
-  padding: 80px 0;
+  padding: 56px 0;
   background: var(--bg-alt);
 }
 
@@ -2114,6 +2114,285 @@
   }
 }
 
+/* Education-focused landing page */
+.home-container .hero-split.hero-photo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 500px;
+  margin: 0;
+  padding: clamp(56px, 6vw, 78px) max(24px, calc((100% - 1180px) / 2));
+  overflow: hidden;
+  border-radius: 0;
+  background:
+    linear-gradient(90deg, rgba(12, 42, 91, 0.94) 0%, rgba(12, 42, 91, 0.82) 48%, rgba(12, 42, 91, 0.38) 100%),
+    url('/5.jpeg') center 52% / cover no-repeat;
+  box-shadow: none;
+}
+
+.hero-split.hero-photo .hero-split-left {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 700px);
+  max-width: 700px;
+  flex: 0 1 700px;
+}
+
+.hero-split.hero-photo .hero-title {
+  margin-bottom: 20px;
+  font-size: clamp(3rem, 6.5vw, 5.4rem);
+  line-height: 0.98;
+}
+
+.home-container .hero-title .title-highlight {
+  border: 0;
+  background: none;
+  color: var(--brand-gold);
+  -webkit-text-fill-color: currentColor;
+}
+
+.hero-split.hero-photo .hero-desc {
+  max-width: 560px;
+  font-size: clamp(1rem, 1.4vw, 1.12rem);
+}
+
+.hero-split.hero-photo .hero-trust {
+  margin-top: 6px;
+}
+
+.home-benefit-section {
+  position: relative;
+  z-index: 2;
+  width: min(1200px, calc(100% - 48px));
+  margin: -48px auto 0;
+  padding-bottom: 8px;
+}
+
+.home-benefit-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.home-benefit-card {
+  display: flex;
+  min-height: 122px;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 18px;
+  border: 1px solid #e6ebf2;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(12, 42, 91, 0.1);
+}
+
+.home-benefit-number {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--brand-blue-dark);
+  color: var(--brand-gold);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.home-benefit-card h2 {
+  margin: 1px 0 5px;
+  color: var(--brand-blue-dark);
+  font-size: 0.96rem;
+  letter-spacing: -0.02em;
+}
+
+.home-benefit-card p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.help-section {
+  padding-top: 66px;
+}
+
+.help-about-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 20px;
+  color: var(--brand-blue-dark);
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.help-about-link:hover {
+  color: var(--brand-blue);
+}
+
+.help-about-link svg {
+  font-size: 0.8rem;
+  transition: transform 180ms ease;
+}
+
+.help-about-link:hover svg {
+  transform: translateX(4px);
+}
+
+.help-visual-card {
+  position: relative;
+  display: block;
+  min-height: 330px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: var(--brand-blue-dark);
+}
+
+.help-visual-card::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(12, 42, 91, 0.04) 24%, rgba(12, 42, 91, 0.9) 100%);
+  content: "";
+}
+
+.help-visual-card > .help-visual-campus {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.help-visual-overlay {
+  position: absolute;
+  z-index: 2;
+  right: 160px;
+  bottom: 24px;
+  left: 22px;
+  display: grid;
+  gap: 8px;
+  color: #fff;
+}
+
+.help-visual-overlay > span {
+  color: var(--brand-gold);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.help-visual-overlay > strong {
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  line-height: 1.25;
+}
+
+.help-visual-secondary {
+  position: absolute;
+  z-index: 3;
+  right: 16px;
+  bottom: 16px;
+  width: 132px;
+  height: 104px;
+  overflow: hidden;
+  border: 4px solid #fff;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+}
+
+.help-visual-secondary img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 900px) {
+  .home-benefit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .home-container .hero-split.hero-photo {
+    min-height: 480px;
+    padding: 52px 24px 70px;
+    background-position: 58% center;
+  }
+
+  .hero-split.hero-photo .hero-split-left {
+    flex: 0 1 auto;
+  }
+
+  .hero-split.hero-photo .hero-title {
+    font-size: clamp(2.7rem, 12vw, 4rem);
+  }
+
+  .home-benefit-section {
+    width: calc(100% - 28px);
+    margin-top: -52px;
+    padding-bottom: 0;
+  }
+
+  .home-benefit-grid {
+    gap: 9px;
+  }
+
+  .home-benefit-card {
+    min-height: 106px;
+    gap: 9px;
+    padding: 14px 11px;
+    border-radius: 11px;
+  }
+
+  .home-benefit-number {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+    border-radius: 9px;
+    font-size: 0.66rem;
+  }
+
+  .home-benefit-card h2 {
+    font-size: 0.82rem;
+  }
+
+  .home-benefit-card p {
+    font-size: 0.7rem;
+  }
+
+  .help-section {
+    padding-top: 48px;
+  }
+
+  .help-visual-card {
+    min-height: 250px;
+  }
+
+  .help-visual-overlay {
+    right: 126px;
+    bottom: 18px;
+    left: 16px;
+  }
+
+  .help-visual-overlay > span {
+    font-size: 0.52rem;
+  }
+
+  .help-visual-secondary {
+    right: 12px;
+    bottom: 12px;
+    width: 104px;
+    height: 82px;
+    border-width: 3px;
+  }
+}
+
 /* LevelUp landing page */
 .home-container {
   padding-top: 76px;
@@ -2281,8 +2560,8 @@
 .hero-brand-plaque img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 50%;
+  object-fit: contain;
+  object-position: center;
 }
 
 .hero-brand-caption {
@@ -2331,7 +2610,7 @@
   gap: clamp(48px, 9vw, 120px);
   width: min(1180px, calc(100% - 64px));
   margin: 0 auto;
-  padding: 76px 0;
+  padding: 52px 0;
 }
 
 .help-copy {
@@ -2444,8 +2723,8 @@
 .help-visual-card img {
   width: 100%;
   height: 205px;
-  object-fit: cover;
-  object-position: center 50%;
+  object-fit: contain;
+  object-position: center;
 }
 
 .help-visual-card > span {
@@ -2545,7 +2824,7 @@
     grid-template-columns: 1fr;
     gap: 34px;
     width: min(100% - 40px, 720px);
-    padding: 56px 0;
+    padding: 42px 0;
   }
 
   .help-visual {
@@ -2606,7 +2885,7 @@
 
   .help-section {
     width: calc(100% - 40px);
-    padding: 46px 0;
+    padding: 34px 0;
   }
 
   .help-row {
@@ -2623,5 +2902,17 @@
 
   .help-visual-card img {
     height: 165px;
+  }
+}
+
+.home-container .success-cta-section {
+  margin: 16px 24px 32px;
+  padding: 56px 24px;
+}
+
+@media (max-width: 768px) {
+  .home-container .success-cta-section {
+    margin: 10px 8px 20px;
+    padding: 36px 12px;
   }
 }

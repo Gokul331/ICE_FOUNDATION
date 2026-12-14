@@ -812,7 +812,7 @@ function ApplicationForm() {
         <div className="form-container-modern">
           <div className="form-header-modern">
             <div className="logo-section">
-              <img src="/Logo.png" alt="LevelUp" className="logo-modern" />
+              <img src="/levelup-logo-horizontal.png" alt="LevelUp logo" className="logo-modern" />
               <div className="brand-section">
                 <span className="brand-name-modern">LevelUp</span>
                 <span className="brand-tagline">Education Consultancy</span>

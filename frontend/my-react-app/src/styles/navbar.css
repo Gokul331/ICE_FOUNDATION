@@ -4,7 +4,7 @@
 
 :root {
   --nb-primary: #2459dc;
-  --nb-primary-dark: #1744b8;
+  --nb-primary-dark: #0C2A5B;
   --nb-accent: #f0c629;
   --nb-accent-light: rgba(240, 198, 41, 0.12);
   --nb-accent-glow: rgba(240, 198, 41, 0.24);
@@ -38,7 +38,7 @@
   gap: 1.5rem;
   padding: 0 5%;
   height: var(--nb-height);
-  background: #0b2a5b;
+  background: #0C2A5B;
   border-bottom: 1px solid var(--nb-border);
   transition: all var(--nb-transition);
   font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -46,7 +46,7 @@
 
 /* Scrolled state - keep white background */
 .nb-root.scrolled {
-  background: #0b2a5b;
+  background: #0C2A5B;
   box-shadow: var(--nb-shadow-md);
   border-bottom-color: transparent;
 }
@@ -171,7 +171,7 @@
   display: inline-flex;
   align-items: center;
   padding: 0.6rem 1.6rem;
-  background: linear-gradient(135deg, #2459dc, #1744b8);
+  background: linear-gradient(135deg, #2459dc, #0C2A5B);
   color: #fff;
   text-decoration: none;
   border-radius: var(--nb-radius-sm);
@@ -186,7 +186,7 @@
 }
 
 .nb-cta:hover {
-  background: linear-gradient(135deg, #1744b8, #102d78);
+  background: var(--nb-primary-dark);
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(243, 169, 0, 0.35);
 }
@@ -796,7 +796,7 @@
   display: block;
   width: 100%;
   padding: 14px;
-  background: linear-gradient(135deg, #2459dc, #1744b8);
+  background: linear-gradient(135deg, #2459dc, #0C2A5B);
   color: #fff;
   text-align: center;
   border-radius: var(--nb-radius-md);
@@ -1257,8 +1257,9 @@
 }
 
 .nb-logo-icon {
-  width: 148px;
-  height: 48px;
+  width: 164px;
+  height: auto;
+  aspect-ratio: 1035 / 408;
   position: relative;
   overflow: hidden;
   border-radius: 0;
@@ -1271,8 +1272,8 @@
   width: 100%;
   height: 100%;
   border-radius: 0;
-  object-fit: cover;
-  object-position: center 50%;
+  object-fit: contain;
+  object-position: center;
 }
 
 .nb-links {
@@ -1324,10 +1325,12 @@
 }
 
 .nb-mob-logo-icon {
-  width: 140px;
-  height: 48px;
+  width: 136px;
+  height: auto;
+  aspect-ratio: 1035 / 408;
   position: relative;
   overflow: hidden;
+  border-radius: 0;
 }
 
 .nb-mob-header {
@@ -1341,7 +1344,7 @@
 
   .nb-logo-icon,
   .nb-mob-logo-icon {
-    width: 132px;
-    height: 44px;
+    width: 136px;
+    height: auto;
   }
 }

@@ -64,7 +64,7 @@ const Footer = () => {
           <div className="footer-brand-col">
             <Link to="/" className="footer-logo">
               <span className="footer-logo-main">
-                <img src="/Logo.png" alt="LevelUp" />
+                <img src="/levelup-logo-horizontal.png" alt="LevelUp logo" />
               </span>
             </Link>
             <p className="footer-description">

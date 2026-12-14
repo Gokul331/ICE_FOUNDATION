@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { FiArrowUpRight, FiMail, FiMapPin, FiPhone } from "react-icons/fi";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import "../styles/contact.css";
@@ -161,36 +162,24 @@ const Contact = () => {
       <Navbar user={user} onLogout={handleLogout} />
 
       {/* ── HERO ── */}
-      <section className="contact-hero-premium">
+      <section className="contact-hero-premium contact-hero-photo">
         <div className="container">
           <SectionReveal className="contact-hero-content">
             <div className="section-label-premium">
               <span className="label-dot" />
-              Contact Us
+              Contact LevelUp
             </div>
-            <h1>Let's Start Your <br /><span className="title-highlight">Success Story</span></h1>
-            <p>Have questions about colleges, admissions, or scholarships? Our expert team is ready to guide you through every step.</p>
+            <h1>Get in touch.<br /><span className="title-highlight">Let’s plan your next step.</span></h1>
+            <p>Questions about colleges, admissions, or scholarships? Our team is here to make your next step feel clear.</p>
+            <div className="contact-hero-actions">
+              <a href="#contact-form" className="contact-hero-primary">
+                Send us a message <FiArrowUpRight aria-hidden="true" />
+              </a>
+              <a href="tel:+919003324560" className="contact-hero-secondary">
+                <FiPhone aria-hidden="true" /> +91 90033 24560
+              </a>
+            </div>
           </SectionReveal>
-        </div>
-      </section>
-
-      {/* ── INFO GRID ── */}
-      <section className="contact-info-section">
-        <div className="container">
-          <div className="info-cards-grid">
-            {[
-              { icon: "📞", label: "Call Us", val: "+91 9003324560", sub: "Available 24/7 for queries" },
-              { icon: "✉️", label: "Email Us", val: "hello@levelup.in", sub: "Quick response within 24h" },
-              { icon: "📍", label: "Visit Us", val: "Namakkal, Tamil Nadu", sub: "Walk-in consultations welcome" }
-            ].map((item, i) => (
-              <SectionReveal key={i} className="info-card-premium" delay={i * 0.1}>
-                <div className="info-card-icon">{item.icon}</div>
-                <h3>{item.label}</h3>
-                <p className="info-val">{item.val}</p>
-                <p className="info-sub">{item.sub}</p>
-              </SectionReveal>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -198,10 +187,102 @@ const Contact = () => {
       <section className="contact-main-section">
         <div className="container">
           <div className="contact-split-layout">
+            {/* Contact details and common questions */}
+            <div className="contact-support-side">
+              <SectionReveal className="contact-intro">
+                <span className="contact-eyebrow">We’re ready to help</span>
+                <h2>Get in touch</h2>
+                <p>Talk with our team about courses, college choices, and the admissions journey ahead.</p>
+              </SectionReveal>
 
-            {/* Form Side */}
-            <SectionReveal className="contact-form-side">
-              <div className="premium-form-card">
+              <SectionReveal className="contact-method-grid" delay={0.1}>
+                <a className="contact-method-card" href="tel:+919003324560">
+                  <span className="contact-method-icon"><FiPhone aria-hidden="true" /></span>
+                  <span className="contact-method-copy">
+                    <strong>Call our team</strong>
+                    <span>+91 90033 24560</span>
+                    <small>Speak with an advisor</small>
+                  </span>
+                  <FiArrowUpRight className="contact-method-arrow" aria-hidden="true" />
+                </a>
+                <a className="contact-method-card" href="tel:+918778635855">
+                  <span className="contact-method-icon"><FiPhone aria-hidden="true" /></span>
+                  <span className="contact-method-copy">
+                    <strong>Alternate number</strong>
+                    <span>+91 87786 35855</span>
+                    <small>We’re happy to help</small>
+                  </span>
+                  <FiArrowUpRight className="contact-method-arrow" aria-hidden="true" />
+                </a>
+                <a className="contact-method-card" href="mailto:info@levelup.in">
+                  <span className="contact-method-icon"><FiMail aria-hidden="true" /></span>
+                  <span className="contact-method-copy">
+                    <strong>Email us</strong>
+                    <span>info@levelup.in</span>
+                    <small>Send us your questions</small>
+                  </span>
+                  <FiArrowUpRight className="contact-method-arrow" aria-hidden="true" />
+                </a>
+                <a
+                  className="contact-method-card"
+                  href="https://www.google.com/maps/place/Puduchatram,+Tamil+Nadu"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="contact-method-icon"><FiMapPin aria-hidden="true" /></span>
+                  <span className="contact-method-copy">
+                    <strong>Visit our office</strong>
+                    <span>Namakkal, Tamil Nadu</span>
+                    <small>Get directions</small>
+                  </span>
+                  <FiArrowUpRight className="contact-method-arrow" aria-hidden="true" />
+                </a>
+              </SectionReveal>
+
+              <SectionReveal className="faq-box-premium" delay={0.2}>
+                <div className="support-header">
+                  <h3>Quick answers</h3>
+                  <p>Common questions from students and parents.</p>
+                </div>
+                <div className="faq-list">
+                  {faqs.map((faq, i) => (
+                    <div
+                      key={i}
+                      className={`faq-item-premium ${activeFaq === i ? "active" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        className="faq-q-box"
+                        aria-expanded={activeFaq === i}
+                        onClick={() => setActiveFaq(activeFaq === i ? null : i)}
+                      >
+                        <span>{faq.q}</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                      </button>
+                      <AnimatePresence>
+                        {activeFaq === i && (
+                          <motion.div
+                            className="faq-a-box"
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.3 }}
+                          >
+                            <p>{faq.a}</p>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  ))}
+                </div>
+              </SectionReveal>
+            </div>
+
+            {/* Contact form */}
+            <SectionReveal className="contact-form-side" delay={0.1}>
+              <div className="premium-form-card" id="contact-form">
                 <AnimatePresence mode="wait">
                   {formState === "success" ? (
                     <motion.div
@@ -231,8 +312,9 @@ const Contact = () => {
 
                       <div className="form-row-dual">
                         <div className="input-group-premium">
-                          <label>Full Name *</label>
+                          <label htmlFor="contact-name">Full Name *</label>
                           <input
+                            id="contact-name"
                             type="text"
                             placeholder="Enter your name"
                             value={formData.name}
@@ -245,8 +327,9 @@ const Contact = () => {
                           )}
                         </div>
                         <div className="input-group-premium">
-                          <label>Phone Number *</label>
+                          <label htmlFor="contact-phone">Phone Number *</label>
                           <input
+                            id="contact-phone"
                             type="tel"
                             placeholder="9876543210"
                             maxLength={10}
@@ -260,8 +343,9 @@ const Contact = () => {
                       </div>
 
                       <div className="input-group-premium">
-                        <label>Email Address *</label>
+                        <label htmlFor="contact-email">Email Address *</label>
                         <input
+                          id="contact-email"
                           type="email"
                           placeholder="name@example.com"
                           value={formData.email}
@@ -273,8 +357,9 @@ const Contact = () => {
                       </div>
 
                       <div className="input-group-premium">
-                        <label>Subject *</label>
+                        <label htmlFor="contact-subject">Subject *</label>
                         <select
+                          id="contact-subject"
                           value={formData.subject}
                           onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                           className={formData.subject === "" && formState !== "idle" ? "error" : ""}
@@ -291,8 +376,9 @@ const Contact = () => {
                       </div>
 
                       <div className="input-group-premium">
-                        <label>Message *</label>
+                        <label htmlFor="contact-message">Message *</label>
                         <textarea
+                          id="contact-message"
                           placeholder="How can we help you today?"
                           rows="4"
                           value={formData.message}
@@ -331,73 +417,42 @@ const Contact = () => {
                 </AnimatePresence>
               </div>
             </SectionReveal>
-
-            {/* Support Side */}
-            <div className="contact-support-side">
-              <SectionReveal className="faq-box-premium" delay={0.2}>
-                <div className="support-header">
-                  <h3>Quick Answers</h3>
-                  <p>Common questions from students & parents.</p>
-                </div>
-                <div className="faq-list">
-                  {faqs.map((faq, i) => (
-                    <div
-                      key={i}
-                      className={`faq-item-premium ${activeFaq === i ? "active" : ""}`}
-                      onClick={() => setActiveFaq(activeFaq === i ? null : i)}
-                    >
-                      <div className="faq-q-box">
-                        <span>{faq.q}</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <polyline points="6 9 12 15 18 9" />
-                        </svg>
-                      </div>
-                      <AnimatePresence>
-                        {activeFaq === i && (
-                          <motion.div
-                            className="faq-a-box"
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.3 }}
-                          >
-                            <p>{faq.a}</p>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  ))}
-                </div>
-              </SectionReveal>
-
-              <SectionReveal className="map-card-premium" delay={0.3}>
-                <div className="map-placeholder">
-                  <div className="map-overlay">
-                    <div className="pin-pulse-box">
-                      <div className="pulse" />
-                      <div className="dot" />
-                    </div>
-                    <span>Puduchatram Office</span>
-                  </div>
-                </div>
-                <div className="map-card-footer">
-                  <p>
-                    LevelUp Education Consultancy<br />
-                    Namakkal, Tamil Nadu - 637018
-                  </p>
-                  <a
-                    href="https://www.google.com/maps/place/Puduchatram,+Tamil+Nadu"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-outline-premium"
-                  >
-                    Get Directions
-                  </a>
-                </div>
-              </SectionReveal>
-            </div>
-
           </div>
+        </div>
+      </section>
+
+      <section className="contact-location-section">
+        <div className="container">
+          <SectionReveal className="contact-location-heading">
+            <span className="contact-eyebrow">Find LevelUp</span>
+            <h2>Visit our office</h2>
+            <p>We’re based in Namakkal, Tamil Nadu. Come by to talk through your next step.</p>
+          </SectionReveal>
+          <SectionReveal className="contact-location-card" delay={0.1}>
+            <div className="map-placeholder">
+              <iframe
+                title="Map showing Puduchatram, Tamil Nadu"
+                src="https://maps.google.com/maps?q=Puduchatram%2C%20Tamil%20Nadu&z=13&output=embed"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
+            <div className="map-card-footer">
+              <span className="contact-method-icon"><FiMapPin aria-hidden="true" /></span>
+              <p>
+                <strong>LevelUp Education Consultancy</strong>
+                <span>Namakkal, Tamil Nadu - 637018</span>
+              </p>
+              <a
+                href="https://www.google.com/maps/place/Puduchatram,+Tamil+Nadu"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-outline-premium"
+              >
+                Get directions <FiArrowUpRight aria-hidden="true" />
+              </a>
+            </div>
+          </SectionReveal>
         </div>
       </section>
 
