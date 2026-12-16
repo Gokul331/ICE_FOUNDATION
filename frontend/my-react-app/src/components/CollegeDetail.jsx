@@ -266,6 +266,14 @@ function CollegeDetail() {
     location_state: "N/A",
     location_pincode: "N/A",
   };
+  const campusImage =
+    displayCollege.banner_image ||
+    (Array.isArray(displayCollege.college_images) && displayCollege.college_images[0]) ||
+    (Array.isArray(displayCollege.campus_images) && displayCollege.campus_images[0]) ||
+    "/5.jpeg";
+  const programmeNames = Array.isArray(displayCollege.courses_offered_display)
+    ? displayCollege.courses_offered_display
+    : [];
 
   return (
     <div className="college-detail-page">
@@ -275,13 +283,42 @@ function CollegeDetail() {
       <section className="detail-hero">
         <div className="hero-glow" />
         <div className="container">
+          <div className="college-profile-cover">
+            <img
+              src={campusImage}
+              alt={`${displayCollege.college_name} campus`}
+              onError={(event) => {
+                if (!event.currentTarget.src.endsWith("/5.jpeg")) {
+                  event.currentTarget.src = "/5.jpeg";
+                }
+              }}
+            />
+            <div className="college-cover-overlay" />
+            <div className="college-cover-top">
+              <Link to="/colleges" className="college-back-link">
+                <span aria-hidden="true">←</span> All colleges
+              </Link>
+              <span className="college-cover-tag">Campus profile</span>
+            </div>
+            <div className="college-cover-caption">
+              <span>Discover your next step</span>
+              <strong>{displayCollege.location_city}, {displayCollege.location_state}</strong>
+            </div>
+          </div>
           <div className="hero-wrapper">
             <div className="hero-main">
-              <div className="institution-badge">
-                <BuildingIcon />
-                <span>{displayCollege.institution_type || "Institution"}</span>
+              <div className="college-profile-heading">
+                <div className="college-profile-monogram" aria-hidden="true">
+                  {displayCollege.short_name?.slice(0, 2) || "CL"}
+                </div>
+                <div className="college-profile-copy">
+                  <div className="institution-badge">
+                    <BuildingIcon />
+                    <span>{displayCollege.institution_type || "Institution"}</span>
+                  </div>
+                  <h1>{displayCollege.college_name}</h1>
+                </div>
               </div>
-              <h1>{displayCollege.college_name}</h1>
               <div className="hero-location">
                 <LocationIcon />
                 <span>
@@ -291,8 +328,8 @@ function CollegeDetail() {
               </div>
               <div className="hero-stats">
                 <div className="stat-item">
-                  <span className="stat-value">{displayCollege.aicte_id || displayCollege.short_name || "N/A"}</span>
-                  <span className="stat-label">AICTE ID</span>
+                  <span className="stat-value">{displayCollege.short_name || displayCollege.aicte_id || "N/A"}</span>
+                  <span className="stat-label">Code</span>
                 </div>
                 <div className="stat-divider" />
                 <div className="stat-item">
@@ -307,19 +344,29 @@ function CollegeDetail() {
                 <div className="stat-divider" />
                 <div className="stat-item">
                   <span className="stat-value">{displayCollege.total_intake || "N/A"}</span>
-                  <span className="stat-label">Total Intake</span>
+                  <span className="stat-label">Intake</span>
                 </div>
               </div>
             </div>
             <div className="hero-action">
               <div className="admission-status">
                 <span className="status-dot" />
-                Admission 2027 - 2028 Open
+                Personalized admission guidance
               </div>
-              <button className="apply-primary-btn" onClick={() => courses.length > 0 && handleApplyNow(courses[0])}>
-                Apply Now
+              <button
+                className="apply-primary-btn"
+                onClick={() => courses.length > 0 && handleApplyNow(courses[0])}
+                disabled={courses.length === 0}
+              >
+                {courses.length > 0 ? "Apply Now" : "No courses listed"}
                 <ChevronRightIcon />
               </button>
+              <button className="college-explore-courses" onClick={() => setActiveTab("courses")}>
+                Explore courses
+              </button>
+              <Link to="/contact" className="college-contact-link">
+                Contact admissions
+              </Link>
             </div>
           </div>
         </div>
@@ -355,53 +402,85 @@ function CollegeDetail() {
       {activeTab === 'overview' && (
         <section className="overview-section">
           <div className="container">
-            <div className="overview-card">
-              <div className="section-header">
-                <BookIcon />
-                <h2>About the Institution</h2>
-              </div>
-              <p className="overview-text">
-                {displayCollege.address || `${displayCollege.college_name} is located in ${displayCollege.location_city}, ${displayCollege.location_state}. The institution is committed to providing quality education and fostering academic excellence.`}
-              </p>
-
-              <div className="info-grid">
-                <div className="info-row">
-                  <div className="info-label">District &amp; State</div>
-                  <div className="info-value">
-                    {displayCollege.location_city}, {displayCollege.location_state}
+            <div className="college-overview-grid">
+              <div className="college-overview-main">
+                <article className="overview-card">
+                  <div className="section-header">
+                    <BookIcon />
+                    <h2>About the Institution</h2>
                   </div>
-                </div>
-                <div className="info-row">
-                  <div className="info-label">Affiliated University</div>
-                  <div className="info-value">{displayCollege.university || "N/A"}</div>
-                </div>
-                <div className="info-row">
-                  <div className="info-label">Institution Type</div>
-                  <div className="info-value">{displayCollege.institution_type || "N/A"}</div>
-                </div>
-                <div className="info-row">
-                  <div className="info-label">AICTE ID</div>
-                  <div className="info-value">{displayCollege.aicte_id || "N/A"}</div>
-                </div>
-                <div className="info-row">
-                  <div className="info-label">Women&apos;s Institution</div>
-                  <div className="info-value">{displayCollege.women === "Y" ? "Yes" : "No"}</div>
-                </div>
-                <div className="info-row">
-                  <div className="info-label">Minority Institution</div>
-                  <div className="info-value">{displayCollege.minority === "Y" ? "Yes" : "No"}</div>
-                </div>
-                <div className="info-row">
-                  <div className="info-label">Total Courses</div>
-                  <div className="info-value">{courses.length}</div>
-                </div>
-                <div className="info-row">
-                  <div className="info-label">Total Intake</div>
-                  <div className="info-value">{displayCollege.total_intake || "N/A"}</div>
-                </div>
+                  <p className="overview-text">
+                    {displayCollege.address || `${displayCollege.college_name} is located in ${displayCollege.location_city}, ${displayCollege.location_state}. The institution is committed to providing quality education and fostering academic excellence.`}
+                  </p>
+                  <div className="college-programme-block">
+                    <h3>Programmes offered</h3>
+                    {programmeNames.length > 0 ? (
+                      <div className="college-programme-tags">
+                        {programmeNames.map((programme) => (
+                          <span className="college-programme-tag" key={programme}>{programme}</span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="college-programme-empty">Programme categories are not listed yet.</p>
+                    )}
+                  </div>
+                </article>
               </div>
 
+              <aside className="college-profile-aside">
+                <section className="college-facts-card" aria-labelledby="college-facts-title">
+                  <div className="college-aside-heading">
+                    <span className="college-aside-icon" aria-hidden="true"><BuildingIcon /></span>
+                    <div>
+                      <span>At a glance</span>
+                      <h2 id="college-facts-title">Institution details</h2>
+                    </div>
+                  </div>
+                  <div className="college-facts-list">
+                    <div className="college-fact-row">
+                      <span>District &amp; State</span>
+                      <strong>{displayCollege.location_city}, {displayCollege.location_state}</strong>
+                    </div>
+                    <div className="college-fact-row">
+                      <span>Affiliated University</span>
+                      <strong>{displayCollege.university || "Not listed"}</strong>
+                    </div>
+                    <div className="college-fact-row">
+                      <span>Institution Type</span>
+                      <strong>{displayCollege.institution_type || "Not listed"}</strong>
+                    </div>
+                    <div className="college-fact-row">
+                      <span>AICTE ID</span>
+                      <strong>{displayCollege.aicte_id || "Not listed"}</strong>
+                    </div>
+                    <div className="college-fact-row">
+                      <span>Women&apos;s Institution</span>
+                      <strong>{displayCollege.women === "Y" ? "Yes" : "No"}</strong>
+                    </div>
+                    <div className="college-fact-row">
+                      <span>Minority Institution</span>
+                      <strong>{displayCollege.minority === "Y" ? "Yes" : "No"}</strong>
+                    </div>
+                    <div className="college-fact-row">
+                      <span>Total Courses</span>
+                      <strong>{courses.length}</strong>
+                    </div>
+                    <div className="college-fact-row">
+                      <span>Total Intake</span>
+                      <strong>{displayCollege.total_intake || "N/A"}</strong>
+                    </div>
+                  </div>
+                </section>
 
+                <section className="college-admission-card">
+                  <span className="college-admission-eyebrow">Need a hand?</span>
+                  <h2>Plan your next step with LevelUp.</h2>
+                  <p>Get help understanding courses and the application process.</p>
+                  <Link to="/contact" className="college-admission-link">
+                    Talk to admissions <ChevronRightIcon />
+                  </Link>
+                </section>
+              </aside>
             </div>
           </div>
         </section>

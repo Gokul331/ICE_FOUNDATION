@@ -8,19 +8,10 @@ import Footer from "./Footer";
 import { FaArrowRight } from "react-icons/fa";
 
 /* ── animation helpers ── */
-const fadeUp = {
-  hidden: { opacity: 0, y: 40 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
-};
-const fadeIn = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.5 } },
-};
 const stagger = (delay = 0) => ({
   hidden: {},
   visible: { transition: { staggerChildren: 0.1, delayChildren: delay } },
 });
-const cardHover = { y: -8, boxShadow: "0 20px 40px rgba(37,86,105,0.12)" };
 
 function SectionReveal({ children, className, delay = 0 }) {
   const ref = useRef(null);
@@ -137,7 +128,9 @@ function Home() {
   }, [colleges, loading]);
 
   const scrollColleges = (dir) => {
-    scrollContainerRef.current?.scrollBy({ left: dir * 380, behavior: "smooth" });
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    container.scrollBy({ left: dir * Math.max(container.clientWidth * 0.85, 280), behavior: "smooth" });
     requestAnimationFrame(checkScrollPosition);
   };
 
@@ -173,110 +166,97 @@ function Home() {
     { number: "04", title: "Student-first care", desc: "Clear answers for you and your family." },
   ];
 
+  const browseCategories = [
+    { icon: "🏛️", title: "Find colleges", desc: "Compare institutions across Tamil Nadu.", to: "/colleges" },
+    { icon: "📚", title: "Explore courses", desc: "Discover programs that fit your goals.", to: "/courses" },
+    { icon: "🧭", title: "Get guidance", desc: "Talk through your next education step.", to: "/contact" },
+    { icon: "📝", title: "Apply now", desc: "Start your application with our team.", to: "/application-form" },
+    { icon: "🎯", title: "Plan your future", desc: "Get support choosing a career path.", to: "/contact" },
+  ];
+
   return (
     <div className="home-container">
       <Navbar />
 
-      {/* ── HERO ── */}
-      <section className="hero-split hero-photo">
-        <motion.div
-          className="hero-split-left"
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="hero-badge">
-            <span className="badge-pulse" />
-            Your next step starts here
-          </div>
-          <h1 className="hero-title">
-            <span>Start Your</span>
-            <span className="title-highlight">Bright Future</span>
-          </h1>
-          <p className="hero-desc">
-            Find the right college, course, and career path with clear guidance from your first question to admission.
-          </p>
-          <div className="hero-buttons">
-            <Link to="/contact" className="btn-dark">
-              Book a consultation <FaArrowRight aria-hidden="true" />
-            </Link>
-            <Link to="/courses" className="btn-outline">
-              Explore courses
-            </Link>
-          </div>
-          <div className="hero-trust">
-            <span className="hero-trust-mark">1000+</span>
-            <span>students guided toward a brighter future</span>
-          </div>
-        </motion.div>
-      </section>
-
-      <section className="home-benefit-section" aria-label="How LevelUp supports students">
-        <div className="home-benefit-grid">
-          {homeBenefits.map((benefit) => (
-            <article className="home-benefit-card" key={benefit.number}>
-              <span className="home-benefit-number">{benefit.number}</span>
-              <div>
-                <h2>{benefit.title}</h2>
-                <p>{benefit.desc}</p>
+      <section className="home-hero-section" id="top">
+        <div className="home-content-width">
+          <div className="home-hero-grid">
+            <motion.div
+              className="home-hero-copy"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <span className="home-eyebrow"><span aria-hidden="true">✓</span> Your next step starts here</span>
+              <h1 className="home-hero-title">Start Your <span>Bright Future</span></h1>
+              <p className="home-hero-description">
+                Find the right college, course, and career path across Tamil Nadu with clear guidance from your first question to admission.
+              </p>
+              <div className="home-hero-actions">
+                <Link to="/contact" className="home-primary-button">
+                  Book a consultation <FaArrowRight aria-hidden="true" />
+                </Link>
+                <Link to="/courses" className="home-secondary-button">Explore courses</Link>
               </div>
-            </article>
-          ))}
-        </div>
-      </section>
+              <div className="home-hero-stats" aria-label="LevelUp at a glance">
+                {[
+                  ["1,000+", "Students guided"],
+                  [stats.totalColleges ? `${stats.totalColleges.toLocaleString()}+` : "1,278+", "TN colleges"],
+                  [`${stats.totalDistricts || "32"}`, "Districts covered"],
+                ].map(([value, label]) => (
+                  <div className="home-hero-stat" key={label}>
+                    <strong>{value}</strong>
+                    <span>{label}</span>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
 
-      <section className="help-section" id="services">
-        <div className="help-copy">
-          <span className="help-kicker">How we help</span>
-          <h2>Your education journey, <span>made clearer.</span></h2>
-          <p>From comparing colleges to preparing applications, LevelUp helps students and families move forward with confidence.</p>
-          <div className="help-list">
-            {[
-              ["For students", "Find courses and colleges that fit your goals."],
-              ["For families", "Get clear answers and trusted admission guidance."],
-              ["Ongoing support", "Move through applications with confidence."],
-            ].map(([title, detail]) => (
-              <Link to="/contact" className="help-row" key={title}>
-                <span className="help-row-copy">
-                  <strong>{title}</strong>
-                  <small>{detail}</small>
+            <div className="home-hero-visual">
+              <img
+                src="/5.jpeg"
+                alt="Modern university campus in Tamil Nadu"
+                fetchPriority="high"
+              />
+              <div className="home-hero-floating-card">
+                <span className="home-floating-mark" aria-hidden="true">✓</span>
+                <span>
+                  <small>College discovery</small>
+                  <strong>{stats.totalColleges ? `${stats.totalColleges.toLocaleString()}+` : "1,278+"} institutions</strong>
                 </span>
-                <span className="help-row-action">Enquire <FaArrowRight aria-hidden="true" /></span>
-              </Link>
+              </div>
+              <div className="home-hero-callout">
+                <span className="home-callout-icon" aria-hidden="true">★</span>
+                <div>
+                  <strong>100% free consultation</strong>
+                  <span>No registration fee · Guidance at every step</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="home-benefit-grid" aria-label="How LevelUp supports students">
+            {homeBenefits.map((benefit) => (
+              <article className="home-benefit-card" key={benefit.number}>
+                <span className="home-benefit-number">{benefit.number}</span>
+                <div>
+                  <h2>{benefit.title}</h2>
+                  <p>{benefit.desc}</p>
+                </div>
+              </article>
             ))}
           </div>
-          <Link to="/about" className="help-about-link">
-            Get to know LevelUp <FaArrowRight aria-hidden="true" />
-          </Link>
-        </div>
-        <div className="help-visual" aria-label="LevelUp education guidance">
-          <div className="help-visual-frame" />
-          <div className="help-visual-card">
-            <img className="help-visual-campus" src="/5.jpeg" alt="University campus in Tamil Nadu" loading="lazy" />
-            <div className="help-visual-overlay">
-              <span>EDUCATION · GUIDANCE · GROWTH</span>
-              <strong>Helping you find your next step.</strong>
-            </div>
-            <div className="help-visual-secondary">
-              <img src="/2.jpg" alt="Researchers working together in a laboratory" loading="lazy" />
-            </div>
-          </div>
-          <div className="help-note">
-            <span className="help-note-dot" />
-            One step at a time, all the way forward.
-          </div>
         </div>
       </section>
 
-      {/* ── MARQUEE ── */}
-      <section className="marquee-section">
+      <section className="marquee-section" aria-label="LevelUp education services">
         <div className="marquee-wrapper">
-          {[0, 1].map((copy) => (
-            <div key={copy} className="marquee-track" aria-hidden={copy === 1}>
-              {["Engineering & Technology", "Computer Applications", "Management", "AI & Data Science", "Hotel Management & Catering", "Design", "Applied Arts & Crafts", "Logistics", "Planning", "Travel & Tourism"].map((item, i) => (
-                <span key={i} className="marquee-item">
-                  <span className="marquee-dot">◆</span>
+          {[0, 1].map((track) => (
+            <div className="marquee-track" key={track} aria-hidden={track === 1 ? "true" : undefined}>
+              {["College Discovery", "Admission Guidance", "Career Counselling", "Tamil Nadu Institutions", "Course Selection"].map((item) => (
+                <span className="marquee-item" key={item}>
                   {item}
+                  <span className="marquee-dot" aria-hidden="true">✦</span>
                 </span>
               ))}
             </div>
@@ -286,145 +266,152 @@ function Home() {
 
       {/* ── FEATURED TAMIL NADU COLLEGES ── */}
       {colleges.length > 0 && (
-        <section className="colleges-horizontal-section">
-          <div className="colleges-horizontal-container">
-            <SectionReveal className="section-header-centered">
-              <motion.div className="section-label-premium" variants={fadeUp}>
-                <span className="label-dot" />
-                Tamil Nadu Institutions
-              </motion.div>
-              <motion.h2 className="section-title-premium" variants={fadeUp}>
-                Featured <span className="title-highlight">Colleges</span>
-              </motion.h2>
-              <motion.p className="section-subtitle-premium" variants={fadeUp}>
+        <section className="home-colleges-section" id="colleges">
+          <div className="home-content-width home-colleges-container">
+            <SectionReveal className="home-section-heading">
+              <span className="home-section-kicker">Tamil Nadu institutions</span>
+              <h2>Featured <span>Colleges</span></h2>
+              <p>
                 Explore top AICTE-listed institutions across Tamil Nadu with verified programme and intake data.
-              </motion.p>
+              </p>
             </SectionReveal>
 
             {showLeftArrow && (
               <button
-                className="horizontal-scroll-arrow left"
+                className="home-college-arrow home-college-arrow-left"
                 onClick={() => scrollColleges(-1)}
                 aria-label="Scroll colleges left"
               >
-                ‹
+                <span aria-hidden="true">‹</span>
               </button>
             )}
             {showRightArrow && (
               <button
-                className="horizontal-scroll-arrow right"
+                className="home-college-arrow home-college-arrow-right"
                 onClick={() => scrollColleges(1)}
                 aria-label="Scroll colleges right"
               >
-                ›
+                <span aria-hidden="true">›</span>
               </button>
             )}
 
-            <div className="horizontal-scroll-wrapper" ref={scrollContainerRef}>
-              <div className="horizontal-scroll-track">
+            <div className="home-colleges-scroller" ref={scrollContainerRef}>
+              <div className="home-colleges-track">
                 {colleges.map((college) => (
                   <Link
                     key={college.college_id}
                     to={`/colleges/${college.college_id}`}
-                    className="horizontal-college-card"
-                    style={{ minWidth: "340px", maxWidth: "340px", flexShrink: 0 }}
+                    className="home-college-card"
                   >
-                    <div className="horizontal-card-inner">
-                      <div className="horizontal-card-image">
-                        <span className="horizontal-badge">{college.institution_type || "Institution"}</span>
-                        <div
-                          style={{
-                            width: "100%",
-                            textAlign: "center",
-                            fontSize: "2.4rem",
-                            fontWeight: 900,
-                            color: "#2459dc",
-                            letterSpacing: "0.06em",
-                          }}
-                        >
-                          {college.short_name}
-                        </div>
+                    <div className="home-college-photo">
+                      <img
+                        src={college.displayImage || "/5.jpeg"}
+                        alt={`${college.college_name} campus`}
+                        loading="lazy"
+                        onError={(event) => {
+                          event.currentTarget.onerror = null;
+                          event.currentTarget.src = "/5.jpeg";
+                        }}
+                      />
+                      <div className="home-college-card-top">
+                        <span className="home-college-type">{college.institution_type || "Institution"}</span>
+                        <span className="home-college-abbreviation">{college.short_name}</span>
                       </div>
-                      <div className="horizontal-card-content">
-                        <h3 className="horizontal-college-title" style={{ fontSize: "1.08rem", minHeight: "3em" }}>
-                          {college.college_name}
-                        </h3>
-                        <div className="horizontal-college-location">
-                          <span>📍</span>
-                          <span>{college.location_city}, {college.location_state}</span>
-                        </div>
-                        <div className="horizontal-college-stats">
-                          <div className="stat-item">
-                            <span>{college.courses_count || 0}</span>
-                            <span>Courses</span>
-                          </div>
-                          <div className="stat-item">
-                            <span>{college.total_intake || "-"}</span>
-                            <span>Intake</span>
-                          </div>
-                          <div className="stat-item">
-                            <span>{college.courses_offered_display?.length || 0}</span>
-                            <span>Streams</span>
-                          </div>
-                        </div>
-                        <div className="horizontal-card-separator" />
-                        <div className="horizontal-card-action">
-                          <span>View Institution</span>
-                          <span className="arrow-icon">→</span>
-                        </div>
+                    </div>
+                    <div className="home-college-card-body">
+                      <h3>{college.college_name}</h3>
+                      <p className="home-college-location">
+                        <span aria-hidden="true">⌖</span>
+                        {college.location_city}, {college.location_state}
+                      </p>
+                      <div className="home-college-stats">
+                        <div><strong>{college.courses_count || 0}</strong><span>Courses</span></div>
+                        <div><strong>{college.total_intake || "-"}</strong><span>Intake</span></div>
+                        <div><strong>{college.courses_offered_display?.length || 0}</strong><span>Streams</span></div>
                       </div>
+                      <span className="home-college-card-action">View institution <FaArrowRight aria-hidden="true" /></span>
                     </div>
                   </Link>
                 ))}
               </div>
             </div>
 
-            <div className="scroll-progress-indicator">
-              <div className="scroll-progress-bar">
-                <div className="scroll-progress-fill" style={{ width: `${Math.max(12, scrollProgress)}%` }} />
+            <div className="home-college-controls">
+              <Link to="/colleges" className="home-view-all">View all colleges <FaArrowRight aria-hidden="true" /></Link>
+              <div className="home-scroll-progress" aria-hidden="true">
+                <div className="home-scroll-progress-fill" style={{ width: `${Math.max(12, scrollProgress)}%` }} />
               </div>
             </div>
           </div>
         </section>
       )}
 
+      <section className="home-help-section" id="how-we-help">
+        <div className="home-content-width home-help-grid">
+          <div className="home-help-copy">
+            <span className="home-section-kicker">How we help</span>
+            <h2>Your education journey, <span>made clearer.</span></h2>
+            <p className="home-help-intro">From comparing colleges to preparing applications, LevelUp helps students and families move forward with confidence.</p>
+            <div className="home-help-list">
+              {[
+                ["For students", "Find courses and colleges that fit your goals."],
+                ["For families", "Get clear answers and trusted admission guidance."],
+                ["Ongoing support", "Move through applications with confidence."],
+              ].map(([title, detail]) => (
+                <Link to="/contact" className="home-help-row" key={title}>
+                  <span>
+                    <strong>{title}</strong>
+                    <small>{detail}</small>
+                  </span>
+                  <span className="home-help-action">Enquire <FaArrowRight aria-hidden="true" /></span>
+                </Link>
+              ))}
+            </div>
+            <Link to="/about" className="home-about-link">
+              Get to know LevelUp <FaArrowRight aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="home-help-visual">
+            <img src="/5.jpeg" alt="University campus in Tamil Nadu" loading="lazy" />
+            <div className="home-help-overlay">
+              <span>Education · Guidance · Growth</span>
+              <strong>Helping you find your next step.</strong>
+            </div>
+            <div className="home-help-inset">
+              <img src="/2.jpg" alt="Researchers working together in a laboratory" loading="lazy" />
+            </div>
+            <span className="home-help-note">One step at a time</span>
+          </div>
+        </div>
+      </section>
+
 
 
       {/* ── WHAT WE DO SECTION ── */}
-      <section className="services-section premium-3d-wrap">
-        <div className="services-container">
-          <SectionReveal className="section-header-centered">
-            <motion.div className="section-label-premium" variants={fadeUp}>
-              <span className="label-dot" />
-              Our Expertise
-            </motion.div>
-            <motion.h2 className="section-title-premium" variants={fadeUp}>
-              What <span className="title-highlight">We Do</span>
-            </motion.h2>
-            <motion.p className="section-subtitle-premium" variants={fadeUp}>
+      <section className="home-services-section" id="services">
+        <div className="home-content-width">
+          <SectionReveal className="home-section-heading">
+            <span className="home-section-kicker">Our expertise</span>
+            <h2>What <span>We Do</span></h2>
+            <p>
               Providing comprehensive support for your educational journey with personalized solutions and expert advice.
-            </motion.p>
+            </p>
           </SectionReveal>
 
-          <div className="services-grid">
+          <div className="home-services-grid">
             {serviceItems.map((service, i) => (
               <motion.div
                 key={i}
-                className="service-card card-3d"
+                className={`home-service-card home-service-card-${i + 1}`}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1, duration: 0.5 }}
-                whileHover={{ y: -10 }}
+                whileHover={{ y: -5 }}
               >
-                <div className="service-icon-wrapper">
-                  <div className="service-icon-bg" />
-                  <span className="service-icon">{service.icon}</span>
-                  <h3 className="service-card-title">{service.title}</h3>
-                </div>
-
-                <p className="service-card-desc">{service.desc}</p>
-                <div className="service-card-line" />
+                <span className="home-service-icon" aria-hidden="true">{service.icon}</span>
+                <h3>{service.title}</h3>
+                <p>{service.desc}</p>
               </motion.div>
             ))}
           </div>
@@ -432,36 +419,26 @@ function Home() {
       </section>
 
       {/* ── ADMISSION PROCESS SECTION ── */}
-      <section className="process-section premium-3d-wrap">
-        <div className="process-container">
-          <SectionReveal className="section-header-centered">
-            <motion.div className="section-label-premium" variants={fadeUp}>
-              <span className="label-dot" />
-              How It Works
-            </motion.div>
-            <motion.h2 className="section-title-premium" variants={fadeUp}>
-              Admission <span className="title-highlight">Process</span>
-            </motion.h2>
+      <section className="home-process-section" id="process">
+        <div className="home-content-width">
+          <SectionReveal className="home-section-heading">
+            <span className="home-section-kicker">How it works</span>
+            <h2>Admission <span>Process</span></h2>
           </SectionReveal>
 
-          <div className="process-steps">
-            <div className="process-line-connector" />
+          <div className="home-process-grid">
             {processSteps.map((step, i) => (
               <motion.div
                 key={i}
-                className="process-step-item card-3d"
-                initial={{ opacity: 0, x: i % 2 === 0 ? -40 : 40 }}
-                whileInView={{ opacity: 1, x: 0 }}
+                className="home-process-card"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: i * 0.2, duration: 0.6 }}
+                transition={{ delay: i * 0.1, duration: 0.45 }}
               >
-                <div className="step-number-box">
-                  <span className="step-number">{step.number}</span>
-                </div>
-                <div className="step-content">
-                  <h3 className="step-title">{step.title}</h3>
-                  <p className="step-desc">{step.desc}</p>
-                </div>
+                <span className="home-process-number">STEP {step.number}</span>
+                <h3>{step.title}</h3>
+                <p>{step.desc}</p>
               </motion.div>
             ))}
           </div>
@@ -469,7 +446,7 @@ function Home() {
       </section>
 
       {/* ── SUCCESS STORY CTA ── */}
-      <section className="success-cta-section">
+      <section className="success-cta-section home-contact-section" id="contact">
         {/* Animated background orbs */}
         <div className="success-bg-orb orb-1" />
         <div className="success-bg-orb orb-2" />
@@ -607,7 +584,7 @@ function Home() {
           >
             {[
               ["1000+", "Students Helped"],
-              [`${stats.totalColleges || "1,278"}+`, "TN Colleges"],
+              [stats.totalColleges ? `${stats.totalColleges.toLocaleString()}+` : "1,278+", "TN Colleges"],
               [`${stats.totalDistricts || "32"}`, "Districts"],
               ["24/7", "Support"],
             ].map(([num, label], i) => (
