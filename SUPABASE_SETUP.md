@@ -45,22 +45,36 @@ Vite loads these variables from `frontend/.env` for the app in
 Settings -> Environment Variables**, then redeploy. Run locally with
 `npm run dev` from `frontend/my-react-app`.
 
-## 4. Test
+## 4. Enable secure application lookup
+In Supabase Dashboard -> **Authentication -> Providers -> Phone**, enable phone
+sign-in and configure an SMS provider. The **My Applications** page verifies
+ownership of the submitted mobile number with a one-time SMS code before it
+retrieves any records. It does not expose the applications table to the public
+key; the verified-user RPCs are defined in section 7 of `supabase/schema.sql`.
+
+If you already ran the schema, run the new section 7 SQL in the SQL Editor.
+Never enable direct `SELECT` access or an RLS policy on `applications` for
+`anon` or `authenticated`.
+
+## 5. Test
 1. Open `/colleges` and `/application-form`: colleges and courses should load.
    (In the browser Network tab you should see a `get_institutions` request to
    your `*.supabase.co` URL.)
 2. Submit a test application.
 3. Dashboard -> **Table Editor -> applications**: the row appears.
-4. Check privacy: in the browser console run
+4. Open `/my-applications`, enter that application's mobile number, verify the
+   SMS code, and confirm the application is listed. Open its details and verify
+   the application information is available only in the verified session.
+5. Check privacy: in the browser console run
    `fetch('https://YOUR-REF.supabase.co/rest/v1/applications', {headers:{apikey:'YOUR_ANON_KEY'}}).then(r=>r.status)`
    It must NOT return 200 with data (expect 401/403 or an empty/denied result).
 
-## 5. Add scholarships
+## 6. Add scholarships
 Table Editor -> `scholarships` -> insert rows (title, eligibility, amount,
 deadline, description). They are publicly readable. A scholarships page in the
 React app is not built yet.
 
-## 6. Emails (optional, replaces the Django/Resend emails)
+## 7. Emails (optional, replaces the Django/Resend emails)
 1. Install the Supabase CLI and log in: `supabase login`, `supabase link --project-ref YOUR-REF`.
 2. Set secrets:
    ```bash
@@ -76,7 +90,7 @@ React app is not built yet.
 This function is untested against your account. Submit a test application and
 check the function logs (Dashboard -> Edge Functions -> Logs).
 
-## 7. Clean up the repository (important)
+## 8. Clean up the repository (important)
 These were committed to git and should be removed from it:
 
 ```bash
@@ -89,9 +103,8 @@ git history. If the Django backend ever ran in production, rotate them. Once
 you no longer need Django, delete `backend/`.
 
 ## Known differences
-- **My Applications** page: applications are private now, so the page shows
-  nothing and the PDF download is disabled. Remove the footer link and routes,
-  or build a "track my application" lookup later.
+- **My Applications** page: requires Supabase Phone Auth and a configured SMS
+  provider. The browser never receives Aadhaar numbers or staff notes.
 - **PDF receipt** (ReportLab) is not ported.
 - **Aadhaar number** is still collected by the form and stored in
   `applications.aadhar_number`. It is not readable by the public, but consider

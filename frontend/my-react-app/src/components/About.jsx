@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import { campusImages } from "../data/campusImages";
 import "../styles/about.css";
 import { FaBullseye } from "react-icons/fa";
 import { FaHandshakeSimple } from "react-icons/fa6";
@@ -67,14 +68,19 @@ function About() {
             </SectionReveal>
             <SectionReveal className="story-visual" delay={0.3}>
               <div className="story-image-wrapper story-image-collage card-3d">
-                <img
+                <div
                   className="story-campus-image"
-                  src="/5.jpeg"
-                  alt="University campus building in Tamil Nadu"
-                  loading="lazy"
+                  role="img"
+                  aria-label="University campus building"
+                  style={{ backgroundImage: `url("${campusImages.campus}")` }}
                 />
                 <div className="story-lab-image">
-                  <img src="/2.jpg" alt="Academic researchers collaborating in a laboratory" loading="lazy" />
+                  <div
+                    className="story-lab-photo"
+                    role="img"
+                    aria-label="Academic lecture hall"
+                    style={{ backgroundImage: `url("${campusImages.academic}")` }}
+                  />
                 </div>
                 <div className="story-badge">
                   <span>Education guidance</span>

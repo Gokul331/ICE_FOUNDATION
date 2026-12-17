@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion, useInView, AnimatePresence } from "framer-motion";
 import { getColleges } from "../services/api";
+import { campusImages } from "../data/campusImages";
 import "../styles/home.css";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
@@ -141,9 +142,6 @@ function Home() {
     window.location.href = "/";
   };
 
-  const placeholder = (name) =>
-    `https://via.placeholder.com/400x300/f8fafc/255669?text=${encodeURIComponent(name || "College")}`;
-
   const serviceItems = [
     { icon: "🎓", title: "Admission Guidance", desc: "Expert guidance to navigate the complex admission process of our branch colleges and universities." },
     { icon: "🎯", title: "Career Counseling", desc: "Personalized counseling sessions to align your interests and strengths with the right career path." },
@@ -213,11 +211,17 @@ function Home() {
             </motion.div>
 
             <div className="home-hero-visual">
-              <img
-                src="/5.jpeg"
-                alt="Modern university campus in Tamil Nadu"
-                fetchPriority="high"
-              />
+              <div className="home-hero-artwork">
+                <div
+                  className="home-campus-image"
+                  role="img"
+                  aria-label="University campus"
+                  style={{ backgroundImage: `url("${campusImages.main}")` }}
+                />
+                <div className="home-hero-brand-lockup">
+                  <img src="/levelup-logo-horizontal.png" alt="LevelUp Consultancy" />
+                </div>
+              </div>
               <div className="home-hero-floating-card">
                 <span className="home-floating-mark" aria-hidden="true">✓</span>
                 <span>
@@ -304,15 +308,18 @@ function Home() {
                     className="home-college-card"
                   >
                     <div className="home-college-photo">
-                      <img
-                        src={college.displayImage || "/5.jpeg"}
-                        alt={`${college.college_name} campus`}
-                        loading="lazy"
-                        onError={(event) => {
-                          event.currentTarget.onerror = null;
-                          event.currentTarget.src = "/5.jpeg";
-                        }}
-                      />
+                      {college.displayImage ? (
+                        <img
+                          src={college.displayImage}
+                          alt={`${college.college_name} campus`}
+                          loading="lazy"
+                          onError={(event) => {
+                            event.currentTarget.style.display = "none";
+                          }}
+                        />
+                      ) : (
+                        <div className="home-college-image" aria-hidden="true" />
+                      )}
                       <div className="home-college-card-top">
                         <span className="home-college-type">{college.institution_type || "Institution"}</span>
                         <span className="home-college-abbreviation">{college.short_name}</span>
@@ -372,13 +379,13 @@ function Home() {
             </Link>
           </div>
           <div className="home-help-visual">
-            <img src="/5.jpeg" alt="University campus in Tamil Nadu" loading="lazy" />
+            <div className="home-help-campus-photo" role="img" aria-label="University campus" />
             <div className="home-help-overlay">
               <span>Education · Guidance · Growth</span>
               <strong>Helping you find your next step.</strong>
             </div>
             <div className="home-help-inset">
-              <img src="/2.jpg" alt="Researchers working together in a laboratory" loading="lazy" />
+              <div className="home-help-academic-photo" role="img" aria-label="University lecture hall" />
             </div>
             <span className="home-help-note">One step at a time</span>
           </div>
@@ -495,10 +502,10 @@ function Home() {
               {
                 icon: "📞",
                 label: "Call Us",
-                lines: ["+91 89252 62724 ", "+91 93607 05445"],
+                lines: ["+91 90033 23450 ", "+91 87786 35855"],
                 sub: "Available 24/7 for your queries",
                 color: "#2459dc",
-                action: "tel:+918925262724",
+                action: "tel:+919003323450",
                 actionLabel: "Call Now",
               },
               {
@@ -507,13 +514,13 @@ function Home() {
                 lines: ["Chat with us"],
                 sub: "Instant responses & file sharing",
                 color: "#25D366",
-                action: "https://wa.me/+918925262724",
+                action: "https://wa.me/+919003323450",
                 actionLabel: "Open WhatsApp",
               },
               {
                 icon: "📍",
                 label: "Visit Us",
-                lines: ["Thiruvarur, Tamil Nadu"],
+                lines: ["Namakkal, Tamil Nadu"],
                 sub: "Walk-in consultations welcome",
                 color: "#d8b319",
                 action: "/contact",

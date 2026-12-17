@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "./Navbar";
 import { getColleges, getCollegeCourses } from "../services/api";
 import Footer from "./Footer";
+import { campusImages } from "../data/campusImages";
 import "../styles/colleges.css";
 import { FaBars, FaExternalLinkAlt, FaHeart, FaMapMarkerAlt, FaSearch, FaTh, FaFilter, FaSortAmountDown, FaChevronDown } from "react-icons/fa";
 
@@ -57,8 +58,14 @@ function CollegeImageDisplay({ college, getLogoLetters }) {
           />
         </AnimatePresence>
       ) : (
-        <div className="card-image-placeholder">
-          <div className="card-image-placeholder-badge">
+        <div className="card-image-fallback">
+          <img
+            src={campusImages.campus}
+            alt={`${college.college_name || college.name || "Institution"} campus`}
+            className="card-image"
+            loading="lazy"
+          />
+          <div className="card-image-fallback-badge">
             {getLogoLetters(college.college_name || college.name)}
           </div>
         </div>
@@ -644,17 +651,17 @@ function Colleges() {
                         {((college.courses_offered_display && college.courses_offered_display.length > 0) ||
                           college.women === "Y" ||
                           college.minority === "Y") && (
-                          <div className="course-categories">
-                            {college.courses_offered_display?.slice(0, 3).map((course, idx) => (
-                              <span key={idx} className="course-chip">{course}</span>
-                            ))}
-                            {college.courses_offered_display?.length > 3 && (
-                              <span className="course-chip-more">+{college.courses_offered_display.length - 3}</span>
-                            )}
-                            {college.women === "Y" && <span className="course-chip">Women&apos;s</span>}
-                            {college.minority === "Y" && <span className="course-chip">Minority</span>}
-                          </div>
-                        )}
+                            <div className="course-categories">
+                              {college.courses_offered_display?.slice(0, 3).map((course, idx) => (
+                                <span key={idx} className="course-chip">{course}</span>
+                              ))}
+                              {college.courses_offered_display?.length > 3 && (
+                                <span className="course-chip-more">+{college.courses_offered_display.length - 3}</span>
+                              )}
+                              {college.women === "Y" && <span className="course-chip">Women&apos;s</span>}
+                              {college.minority === "Y" && <span className="course-chip">Minority</span>}
+                            </div>
+                          )}
 
                         <div className="card-actions">
                           <Link to={`/colleges/${college.college_id || college.id}`} className="btn-view">

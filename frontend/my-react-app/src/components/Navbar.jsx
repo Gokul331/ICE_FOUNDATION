@@ -133,6 +133,8 @@ function Navbar() {
   const navLinks = [
     { to: '/', label: 'Home' },
     { to: '/colleges', label: 'Colleges' },
+    { to: '/courses', label: 'Courses' },
+    { to: '/my-applications', label: 'My Applications' },
     { to: '/about', label: 'About' },
     { to: '/contact', label: 'Contact' },
   ];

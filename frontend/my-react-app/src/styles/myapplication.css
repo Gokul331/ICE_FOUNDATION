@@ -215,8 +215,222 @@
 
 .empty-icon-large { font-size: 4rem; margin-bottom: 20px; opacity: 0.5; }
 
+.application-access-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.72fr);
+  gap: 24px;
+  align-items: center;
+  margin: 0 auto 28px;
+  padding: clamp(22px, 4vw, 36px);
+  border: 1px solid var(--page-border);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--page-shadow);
+}
+
+.application-access-kicker {
+  color: var(--brand-blue);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.application-access-card h2,
+.application-list-heading h2 {
+  margin: 8px 0;
+  color: var(--brand-blue-dark);
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+}
+
+.application-access-card p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.application-access-form {
+  display: grid;
+  gap: 10px;
+}
+
+.application-access-form label {
+  color: var(--brand-blue-dark);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.application-access-form input,
+.application-list-search input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--page-border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+}
+
+.application-phone-input {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--page-border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.application-phone-input > span {
+  padding-left: 14px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.application-phone-input input {
+  border: 0;
+  box-shadow: none;
+}
+
+.application-access-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.application-access-form .btn-dark {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 0;
+  cursor: pointer;
+}
+
+.application-access-form .btn-dark:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.application-access-text-button {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--brand-blue);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.application-access-text-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.application-access-message {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #176b44;
+  font-size: 0.9rem;
+}
+
+.application-access-message.is-error {
+  color: #b42318;
+}
+
+.application-list-heading,
+.application-list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.application-list-heading h2 {
+  margin-bottom: 0;
+  font-size: clamp(1.15rem, 2.5vw, 1.5rem);
+}
+
+.application-list-toolbar p {
+  margin: 0;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.application-list-search {
+  width: min(100%, 360px);
+}
+
+.application-list-loading,
+.application-no-results {
+  padding: 24px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.application-empty-state {
+  padding: 38px 20px;
+  border: 1px solid var(--page-border);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.application-empty-state h3 {
+  margin-bottom: 8px;
+  color: var(--brand-blue-dark);
+}
+
+.application-empty-state p {
+  margin: 0 0 18px;
+  color: var(--text-muted);
+}
+
+.myapps-list-grid .app-card-premium {
+  display: flex;
+  flex-direction: column;
+}
+
+.myapps-list-grid .app-card-body {
+  flex: 1;
+}
+
+.myapps-list-grid .app-card-body h3 {
+  margin-bottom: 8px;
+}
+
+.myapps-list-grid .app-card-body .course-name,
+.myapps-list-grid .app-card-body .dept-name {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+}
+
+.myapps-list-grid .app-card-footer {
+  padding: 14px 20px;
+}
+
+.myapps-list-grid .btn-view-details {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 @media (max-width: 768px) {
   .myapps-stats-grid { grid-template-columns: 1fr; margin-top: 20px; }
   .myapps-controls { flex-direction: column; }
   .myapps-list-grid { grid-template-columns: 1fr; }
+  .application-access-card { grid-template-columns: 1fr; }
+  .application-list-toolbar { align-items: stretch; flex-direction: column; }
+  .application-list-search { width: 100%; }
 }

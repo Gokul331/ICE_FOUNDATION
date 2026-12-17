@@ -657,7 +657,7 @@
   border-radius: 0;
   background:
     linear-gradient(90deg, rgba(12, 42, 91, 0.96) 0%, rgba(12, 42, 91, 0.88) 48%, rgba(12, 42, 91, 0.52) 100%),
-    url('/5.jpeg') center 53% / cover no-repeat;
+    var(--campus-image-main) center 53% / cover no-repeat;
   box-shadow: none;
   text-align: left;
   position: relative;

@@ -786,7 +786,7 @@ body {
   transform: scale(1.05);
 }
 
-.card-image-placeholder {
+.card-image-fallback {
   width: 100%;
   height: 100%;
   display: flex;
@@ -795,7 +795,7 @@ body {
   background: linear-gradient(135deg, var(--bg-alt), #e2e8f0);
 }
 
-.card-image-placeholder-badge {
+.card-image-fallback-badge {
   width: 80px;
   height: 80px;
   background: rgba(255, 255, 255, 0.95);
@@ -1235,5 +1235,62 @@ body {
   .course-chip-more {
     padding: 3px 8px;
     font-size: 9px;
+  }
+}
+
+/* ── INFORMAL APP-CARD LIST/GRID POLISH (UNIPATH + LEVELUP THEME) ── */
+.card-image-fallback {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0C2A5B 0%, #2459dc 100%);
+}
+
+.card-image-fallback .card-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.card-image-fallback-badge {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(12, 42, 91, 0.88);
+  border: 2px solid #f0c629;
+  color: #f0c629;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.92rem;
+  box-shadow: 0 8px 18px rgba(12, 42, 91, 0.25);
+}
+
+.colleges-list .college-card-premium {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: stretch;
+  border-radius: 22px;
+}
+
+.colleges-list .card-image-box {
+  height: 100%;
+  min-height: 185px;
+}
+
+.colleges-page .card-stats {
+  border-radius: 14px;
+  background: #f4f7fb;
+  padding: 10px 12px;
+}
+
+@media (max-width: 768px) {
+  .colleges-list .college-card-premium {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

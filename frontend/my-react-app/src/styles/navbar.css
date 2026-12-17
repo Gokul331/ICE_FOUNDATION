@@ -497,7 +497,7 @@
   justify-content: space-between;
   padding: 20px;
   border-bottom: 1px solid var(--nb-border);
-  background: #ffffff;
+  background: #0C2A5B;
   /* Solid white background */
   flex-shrink: 0;
 }

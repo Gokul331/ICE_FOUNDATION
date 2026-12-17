@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { getApplicationDetail, downloadApplicationPDF } from '../services/api';
+import { motion } from 'framer-motion';
+import { getApplicationAccessPhone, getApplicationDetail } from '../services/api';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import '../styles/applicationdetail.css';
 
+const MotionDiv = motion.div;
+
 /* ── animation helpers ── */
 function SectionReveal({ children, className, delay = 0 }) {
   return (
-    <motion.div
+    <MotionDiv
       className={className}
       initial="hidden"
       whileInView="visible"
@@ -20,7 +22,7 @@ function SectionReveal({ children, className, delay = 0 }) {
       }}
     >
       {children}
-    </motion.div>
+    </MotionDiv>
   );
 }
 
@@ -29,45 +31,31 @@ function ApplicationDetail() {
   const navigate = useNavigate();
   const [application, setApplication] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [downloading, setDownloading] = useState(false);
-  const [user, setUser] = useState(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const stored = localStorage.getItem('user');
-    if (stored) setUser(JSON.parse(stored));
+    let active = true;
+    const fetchApplicationDetail = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const verifiedPhone = await getApplicationAccessPhone();
+        if (!verifiedPhone) {
+          navigate('/my-applications', { replace: true });
+          return;
+        }
+        const data = await getApplicationDetail(id);
+        if (active) setApplication(data);
+      } catch (requestError) {
+        if (active) setError(requestError.message || 'Could not retrieve this application.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
     fetchApplicationDetail();
     window.scrollTo(0, 0);
-  }, [id]);
-
-  const fetchApplicationDetail = async () => {
-    try {
-      const data = await getApplicationDetail(id);
-      setApplication(data);
-    } catch (error) {
-      console.error('Error fetching application:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDownloadPDF = async () => {
-    setDownloading(true);
-    try {
-      const pdfBlob = await downloadApplicationPDF(id);
-      const url = window.URL.createObjectURL(pdfBlob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `application_${id}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('Error downloading PDF:', error);
-    } finally {
-      setDownloading(false);
-    }
-  };
+    return () => { active = false; };
+  }, [id, navigate]);
 
   if (loading) {
     return (
@@ -82,9 +70,9 @@ function ApplicationDetail() {
     return (
       <div className="app-detail-page-premium">
         <Navbar />
-        <div className="container" style={{ padding: '200px 0', textAlign: 'center' }}>
+        <div className="container" style={{ padding: '80px 0', textAlign: 'center' }}>
           <h2>Application Not Found</h2>
-          <p>The application you're looking for might have been removed or is unavailable.</p>
+          <p>{error || "No application with that reference was found for this verified phone number."}</p>
           <button onClick={() => navigate('/my-applications')} className="btn-back-dashboard" style={{ margin: '30px auto' }}>Return to Dashboard</button>
         </div>
         <Footer />
@@ -106,11 +94,15 @@ function ApplicationDetail() {
             <div className="detail-header-row">
               <div className="header-text-box">
                 <h1>Application <span className="title-highlight">Portal</span></h1>
-                <p>Ref: #{application.application_id} • Submission Date: {new Date(application.submitted_at).toLocaleDateString()}</p>
+                <p>Ref: #{application.application_id} • Submission Date: {new Date(application.created_at).toLocaleDateString('en-IN')}</p>
               </div>
-              <div className={`status-badge-premium submitted`}>
+              <div className={`status-badge-premium ${
+                application.status === 'admitted' ? 'status-approved'
+                  : application.status === 'contacted' ? 'status-pending'
+                    : 'status-submitted'
+              }`}>
                 <span className="status-dot"></span>
-                Submitted
+                {({ new: 'Submitted', contacted: 'In review', admitted: 'Admitted', rejected: 'Closed' })[application.status] || 'Submitted'}
               </div>
             </div>
           </SectionReveal>
@@ -158,7 +150,6 @@ function ApplicationDetail() {
                     <div className="display-item"><label>Phone Number</label><span>{application.mobile_number}</span></div>
                     <div className="display-item"><label>Gender</label><span className="capitalize">{application.gender || 'Not specified'}</span></div>
                     <div className="display-item"><label>Date of Birth</label><span>{application.date_of_birth ? new Date(application.date_of_birth).toLocaleDateString() : 'Not specified'}</span></div>
-                    <div className="display-item"><label>Aadhar Number</label><span>{application.aadhar_number || 'Not specified'}</span></div>
                     <div className="display-item"><label>Community</label><span>{application.community || 'Not specified'}</span></div>
                     <div className="display-item"><label>Blood Group</label><span>{application.blood_group || 'Not specified'}</span></div>
                   </div>
@@ -252,10 +243,6 @@ function ApplicationDetail() {
               <SectionReveal className="sidebar-premium-card">
                 <h3>Application Actions</h3>
                 <div className="action-stack">
-                  <button onClick={handleDownloadPDF} disabled={downloading} className="btn-action-premium primary">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-                    {downloading ? 'Processing...' : 'Download Full PDF'}
-                  </button>
                   <button onClick={() => window.print()} className="btn-action-premium outline">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
                     Print Hardcopy

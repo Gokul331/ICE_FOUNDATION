@@ -2,14 +2,22 @@
   --brand-blue: #2459dc;
   --brand-blue-dark: #0C2A5B;
   --brand-gold: #f0c629;
+  --campus-image-main: url("https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1800&q=85");
+  --campus-image-secondary: url("https://images.unsplash.com/photo-1523580846011-d3a5bc25702b?auto=format&fit=crop&w=1400&q=85");
+  --campus-image-academic: url("https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1400&q=85");
+  --brand-gold-soft: #fff8dc;
+  --brand-blue-soft: #eaf0ff;
   --page-canvas: #f4f7fb;
-  --page-border: #e3e9f2;
-  --page-shadow: 0 16px 40px rgba(12, 42, 91, 0.075);
-  --page-shadow-hover: 0 22px 48px rgba(12, 42, 91, 0.13);
+  --page-border: #e1e8f3;
+  --page-shadow: 0 12px 30px rgba(12, 42, 91, 0.065);
+  --page-shadow-hover: 0 18px 40px rgba(36, 89, 220, 0.13);
 }
 
 body {
-  background: var(--page-canvas);
+  background-color: var(--page-canvas);
+  background-image:
+    radial-gradient(circle at 12% 16%, rgba(240, 198, 41, 0.07) 0%, transparent 28%),
+    radial-gradient(circle at 88% 12%, rgba(36, 89, 220, 0.07) 0%, transparent 32%);
 }
 
 ::selection {
@@ -18,89 +26,132 @@ body {
 }
 
 :is(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 3px solid rgba(240, 198, 41, 0.9);
+  outline: 3px solid rgba(240, 198, 41, 0.92);
   outline-offset: 3px;
 }
 
-:is(
-  .home-container .hero-split,
+/* ── Shared Navbar & Footer Informal Polish (same LevelUp theme) ── */
+.nb-root {
+  border-bottom: 2px solid rgba(240, 198, 41, 0.35);
+}
+
+.nb-link {
+  border-radius: 999px;
+  padding: 0.45rem 0.95rem !important;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.nb-link:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.nb-cta {
+  border-radius: 999px !important;
+  background: var(--brand-gold) !important;
+  color: var(--brand-blue-dark) !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 12px rgba(12, 42, 91, 0.22) !important;
+}
+
+.nb-cta:hover {
+  background: #ffe055 !important;
+  transform: translateY(-2px);
+}
+
+.nb-mob-cta {
+  border-radius: 999px !important;
+  background: var(--brand-gold) !important;
+  color: var(--brand-blue-dark) !important;
+  font-weight: 800 !important;
+}
+
+.footer-premium {
+  border-radius: 28px 28px 0 0;
+}
+
+.footer-social a {
+  border-radius: 999px !important;
+}
+
+.footer-social a:hover {
+  background: var(--brand-gold) !important;
+  border-color: var(--brand-gold) !important;
+}
+
+.footer-social a:hover svg {
+  stroke: var(--brand-blue-dark) !important;
+}
+
+/* ── Shared Hero Sheets (UniPath / Card-Profile Feel in Navy + Gold) ── */
+:is(.home-container .hero-split,
   .about-page-premium .about-hero-premium,
   .colleges-page .colleges-hero,
   .courses-page .courses-hero,
   .contact-page-premium .contact-hero-premium,
   .myapps-page-premium .myapps-hero,
-  .college-detail-page .detail-hero,
   .app-detail-page-premium .detail-hero,
-  .app-shell-modern .form-header-modern
-) {
-  background: linear-gradient(125deg, var(--brand-blue-dark) 0%, #123a73 58%, #2459dc 100%);
+  .app-shell-modern .form-header-modern) {
+  background:
+    radial-gradient(circle at 88% 18%, rgba(240, 198, 41, 0.2) 0%, transparent 36%),
+    radial-gradient(circle at 12% 88%, rgba(255, 255, 255, 0.1) 0%, transparent 32%),
+    linear-gradient(130deg, var(--brand-blue-dark) 0%, #143f82 58%, #2459dc 100%);
 }
 
-:is(
-  .about-page-premium .about-hero-premium,
+:is(.about-page-premium .about-hero-premium,
   .colleges-page .colleges-hero,
   .courses-page .courses-hero,
   .contact-page-premium .contact-hero-premium,
   .myapps-page-premium .myapps-hero,
-  .college-detail-page .detail-hero,
-  .app-detail-page-premium .detail-hero
-) {
+  .app-detail-page-premium .detail-hero) {
   position: relative;
-  width: min(1320px, calc(100% - 64px));
-  margin: 92px auto 28px;
-  padding: clamp(42px, 6vw, 68px) 0;
+  width: min(1280px, calc(100% - 48px));
+  margin: 92px auto 26px;
+  padding: clamp(36px, 5vw, 56px) 0;
   overflow: hidden;
-  border: 0;
-  border-radius: 18px;
-  box-shadow: 0 24px 56px rgba(12, 42, 91, 0.18);
+  border: 1.5px solid rgba(240, 198, 41, 0.25);
+  border-radius: 26px;
+  box-shadow: 0 20px 46px rgba(12, 42, 91, 0.16);
 }
 
-:is(
-  .home-container .hero-title,
+:is(.home-container .hero-title,
   .about-hero-content h1,
   .courses-hero h1,
   .colleges-hero-content h1,
   .contact-hero-content h1,
   .myapps-hero-content h1,
-  .app-detail-page-premium .detail-hero h1
-) {
+  .app-detail-page-premium .detail-hero h1) {
   color: #fff;
 }
 
-:is(
-  .home-container .hero-desc,
+:is(.home-container .hero-desc,
   .about-hero-content p,
   .courses-hero p,
   .colleges-hero-content p,
   .contact-hero-content p,
   .myapps-hero-content p,
-  .app-detail-page-premium .detail-hero p
-) {
-  color: rgba(255, 255, 255, 0.82);
+  .app-detail-page-premium .detail-hero p) {
+  color: rgba(255, 255, 255, 0.86);
 }
 
-:is(
-  .home-container .hero-badge,
+:is(.home-container .hero-badge,
   .about-hero-premium .section-label-premium,
   .courses-hero .section-label-premium,
   .colleges-hero .section-label-premium,
   .contact-hero-premium .section-label-premium,
-  .myapps-hero .section-label-premium
-) {
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  .myapps-hero .section-label-premium) {
+  border: 1px solid rgba(240, 198, 41, 0.45);
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
+  border-radius: 999px;
 }
 
-:is(
-  .about-hero-premium .title-highlight,
+:is(.about-hero-premium .title-highlight,
   .home-container .hero-title .title-highlight,
   .courses-hero .title-highlight,
   .colleges-hero .title-highlight,
   .contact-hero-premium .title-highlight,
   .myapps-hero .title-highlight,
-  .app-detail-page-premium .detail-hero .title-highlight
-) {
+  .app-detail-page-premium .detail-hero .title-highlight) {
   background: none;
   color: var(--brand-gold);
   -webkit-text-fill-color: currentColor;
@@ -111,21 +162,18 @@ body {
   box-shadow: none;
 }
 
-:is(
-  .about-story-section,
+:is(.about-story-section,
   .contact-info-section,
   .colleges-page,
   .courses-page,
   .college-detail-page,
   .app-detail-page-premium,
   .myapps-page-premium,
-  .app-shell-modern
-) {
+  .app-shell-modern) {
   background-color: var(--page-canvas);
 }
 
-:is(
-  .about-values-section,
+:is(.about-values-section,
   .focus-areas-section,
   .contact-main-section,
   .myapps-content,
@@ -133,13 +181,12 @@ body {
   .courses-section,
   .gallery-section,
   .detail-body-section,
-  .results-section
-) {
-  background: var(--page-canvas);
+  .results-section) {
+  background: transparent;
 }
 
-:is(
-  .value-card-modern,
+/* ── Rounded App-Card Surfaces Across Every Page ── */
+:is(.value-card-modern,
   .focus-card,
   .info-card-premium,
   .premium-form-card,
@@ -152,34 +199,37 @@ body {
   .detail-card-premium,
   .sidebar-premium-card,
   .stat-card-premium,
-  .app-card-premium
+  .app-card-premium,
+  .contact-method-card,
+  .faq-box-premium,
+  .contact-location-card,
+  .card-modern
 ) {
-  border: 1px solid var(--page-border);
-  border-radius: 18px;
+  border: 1.5px solid var(--page-border);
+  border-radius: 22px;
   box-shadow: var(--page-shadow);
+  background: #ffffff;
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
-:is(
-  .value-card-modern,
+:is(.value-card-modern,
   .focus-card,
   .info-card-premium,
   .premium-form-card,
   .map-card-premium,
   .course-card-premium,
   .college-card-premium,
-  .app-card-premium
+  .app-card-premium,
+  .contact-method-card,
+  .course-card
 ):hover {
-  border-color: rgba(36, 89, 220, 0.32);
+  border-color: rgba(36, 89, 220, 0.34);
   box-shadow: var(--page-shadow-hover);
+  transform: translateY(-3px);
 }
 
-.college-card-premium.card-3d:hover {
-  transform: translateY(-4px);
-}
-
-:is(
-  .btn-premium-action,
+/* ── Pill Action Buttons Across Every Page ── */
+:is(.btn-premium-action,
   .btn-view-details,
   .btn-apply-now,
   .btn-apply-card,
@@ -189,46 +239,77 @@ body {
   .apply-course-btn,
   .submit-btn-modern,
   .btn-view,
-  .btn-dark
+  .btn-dark,
+  .btn-download-premium,
+  .btn-outline-premium
 ) {
-  border-radius: 9px;
-  background: var(--brand-blue-dark);
-  color: #fff;
-  box-shadow: none;
-  transition: background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  border-radius: 999px;
+  transition: background-color 180ms ease, box-shadow 180ms ease, transform 160ms ease;
 }
 
 :is(
   .btn-premium-action,
   .btn-view-details,
-  .btn-apply-now,
   .btn-apply-card,
   .btn-action-premium.primary,
   .apply-primary-btn,
   .apply-course-btn,
   .submit-btn-modern,
   .btn-view,
-  .btn-dark
-):hover {
-  background: var(--brand-blue);
+  .btn-dark) {
+  background: var(--brand-blue-dark);
   color: #fff;
-  box-shadow: 0 10px 24px rgba(36, 89, 220, 0.2);
+  box-shadow: none;
 }
 
-:is(
-  .input-group-premium input,
+:is(.btn-premium-action,
+  .btn-view-details,
+  .btn-apply-card,
+  .btn-action-premium.primary,
+  .apply-primary-btn,
+  .apply-course-btn,
+  .submit-btn-modern,
+  .btn-view,
+  .btn-dark):hover {
+  background: var(--brand-blue);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(36, 89, 220, 0.22);
+}
+
+:is(.btn-apply-now, .btn-cta-premium) {
+  background: var(--brand-gold);
+  color: var(--brand-blue-dark);
+  font-weight: 800;
+}
+
+:is(.btn-apply-now, .btn-cta-premium):hover {
+  background: #ffe055;
+  color: var(--brand-blue-dark);
+  transform: translateY(-2px);
+}
+
+/* ── Rounded Inputs & Sticky Bars ── */
+:is(.input-group-premium input,
   .input-group-premium select,
   .input-group-premium textarea,
   .form-modern input,
   .form-modern select,
   .form-modern textarea,
+  .filter-select,
+  .sort-select) {
+  border-color: var(--page-border);
+  border-radius: 14px;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+:is(
   .sticky-search-box,
   .search-box-premium,
-  .filter-select,
-  .sort-select
+  .hero-search-box
 ) {
   border-color: var(--page-border);
-  border-radius: 9px;
+  border-radius: 999px !important;
   transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
@@ -242,8 +323,7 @@ body {
   .sticky-search-box,
   .search-box-premium,
   .filter-select,
-  .sort-select
-):focus,
+  .sort-select):focus,
 .sticky-search-box:focus-within,
 .search-box-premium:focus-within {
   border-color: var(--brand-blue);
@@ -264,40 +344,22 @@ body {
 }
 
 .form-container-modern {
-  border: 1px solid var(--page-border);
-  border-radius: 18px;
+  border: 1.5px solid var(--page-border);
+  border-radius: 26px;
   box-shadow: var(--page-shadow);
+  overflow: hidden;
 }
 
-.form-header-modern {
-  background: linear-gradient(125deg, var(--brand-blue-dark) 0%, #123a73 58%, #2459dc 100%);
-}
-
-.form-header-modern h1 {
-  color: #fff;
-}
-
+.form-header-modern h1,
 .form-header-modern .brand-name-modern {
   color: #fff;
   background: none;
   -webkit-text-fill-color: currentColor;
 }
 
-.myapps-hero {
-  background: linear-gradient(120deg, var(--brand-blue), var(--brand-blue-dark));
-}
-
-.detail-hero {
-  background: linear-gradient(120deg, var(--brand-blue), var(--brand-blue-dark));
-}
-
-.college-detail-page .detail-hero::before {
-  background: linear-gradient(125deg, var(--brand-blue-dark), #123a73 58%, #2459dc);
-}
-
-.college-detail-page .detail-hero::after {
-  height: 2px;
-  background: var(--brand-gold);
+.form-modern {
+  max-height: none;
+  overflow: visible;
 }
 
 .app-detail-page-premium .detail-hero {
@@ -311,17 +373,16 @@ body {
 
 .app-detail-page-premium .btn-back-dashboard {
   margin-bottom: 24px;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
-}
-
-.app-detail-page-premium .detail-hero .btn-back-dashboard {
   border: 1px solid rgba(255, 255, 255, 0.24);
 }
 
 .app-detail-page-premium .btn-back-dashboard:hover {
-  background: #fff;
-  color: var(--brand-blue);
+  background: var(--brand-gold);
+  color: var(--brand-blue-dark);
+  border-color: var(--brand-gold);
 }
 
 .myapps-content,
@@ -329,18 +390,12 @@ body {
   padding-top: 24px;
 }
 
-.value-card-modern:hover,
-.focus-card:hover,
-.info-card-premium:hover,
-.course-card-premium:hover,
-.college-card-premium:hover,
-.app-card-premium:hover {
-  transform: translateY(-4px);
-}
-
 .cta-premium-inner {
-  background: linear-gradient(120deg, #0C2A5B, var(--brand-blue));
-  border-radius: 18px;
+  background:
+    radial-gradient(circle at 86% 20%, rgba(240, 198, 41, 0.22) 0%, transparent 35%),
+    linear-gradient(125deg, #0C2A5B, var(--brand-blue));
+  border-radius: 26px;
+  border: 1.5px solid rgba(240, 198, 41, 0.3);
 }
 
 .success-cta-section {
@@ -348,19 +403,113 @@ body {
   padding-right: 24px;
 }
 
-.form-modern {
-  max-height: none;
-  overflow: visible;
+/* Compact the shared page headers and section spacing. */
+:is(.about-page-premium .about-hero-premium,
+  .colleges-page .colleges-hero,
+  .courses-page .courses-hero,
+  .contact-page-premium .contact-hero-premium,
+  .myapps-page-premium .myapps-hero,
+  .app-detail-page-premium .detail-hero) {
+  margin-top: 82px;
+  margin-bottom: 16px;
+  padding-block: clamp(26px, 3vw, 40px);
 }
 
-.btn-cta-premium {
-  background: var(--brand-gold);
-  color: #14213d;
+.home-container .home-hero-section {
+  margin-top: 82px;
+  margin-bottom: 18px;
 }
 
-.btn-cta-premium:hover {
-  background: #ffda47;
-  color: #14213d;
+#root .home-container .home-hero-section {
+  padding-block: clamp(24px, 3.8vw, 42px);
+}
+
+:is(.about-page-premium .about-hero-premium.about-story-hero,
+  .contact-page-premium .contact-hero-premium.contact-hero-photo) {
+  min-height: 320px;
+  margin-top: 72px;
+  padding-block: clamp(44px, 5vw, 64px);
+}
+
+:is(.home-help-section,
+  .home-colleges-section,
+  .home-services-section,
+  .home-process-section,
+  .about-story-section,
+  .about-values-section,
+  .focus-areas-section,
+  .contact-main-section,
+  .contact-location-section,
+  .myapps-content,
+  .detail-body-section,
+  .results-section) {
+  padding-block: clamp(28px, 3vw, 44px);
+}
+
+.app-shell-modern {
+  padding-top: 88px;
+  padding-bottom: 48px;
+}
+
+#root .cd-profile-shell {
+  padding-top: 82px;
+  padding-bottom: 24px;
+}
+
+.nb-links {
+  gap: 0.2rem;
+}
+
+.nb-link {
+  padding-inline: 0.65rem !important;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+  :is(.about-page-premium .about-hero-premium,
+    .colleges-page .colleges-hero,
+    .courses-page .courses-hero,
+    .contact-page-premium .contact-hero-premium,
+    .myapps-page-premium .myapps-hero,
+    .app-detail-page-premium .detail-hero) {
+    margin-top: 72px;
+    padding-block: 26px;
+  }
+
+  :is(.about-page-premium .about-hero-premium.about-story-hero,
+    .contact-page-premium .contact-hero-premium.contact-hero-photo) {
+    min-height: 280px;
+    margin-top: 64px;
+    padding-block: 40px;
+  }
+
+  .home-container .home-hero-section {
+    margin-top: 76px;
+  }
+
+  #root .home-container .home-hero-section {
+    padding-block: 24px;
+  }
+
+  #root .cd-profile-shell {
+    padding-top: 68px;
+  }
+
+  .nb-links {
+    gap: 0.1rem;
+  }
+
+  .nb-link {
+    padding-inline: 0.5rem !important;
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 992px) {
+  .nb-links,
+  .nb-right {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {
@@ -391,48 +540,156 @@ body {
     min-width: 0;
   }
 
-  :is(
-    .about-page-premium .about-hero-premium,
+  :is(.about-page-premium .about-hero-premium,
     .colleges-page .colleges-hero,
     .courses-page .courses-hero,
     .contact-page-premium .contact-hero-premium,
     .myapps-page-premium .myapps-hero,
-    .college-detail-page .detail-hero,
-    .app-detail-page-premium .detail-hero
-  ) {
-    width: calc(100% - 32px);
-    margin-top: 84px;
-    margin-bottom: 20px;
-    padding: 38px 0;
-    border-radius: 14px;
+    .app-detail-page-premium .detail-hero) {
+    width: calc(100% - 28px);
+      margin-top: 72px;
+      margin-bottom: 14px;
+      padding-block: 24px;
+    border-radius: 20px;
   }
 
   .app-shell-modern {
-    padding: 92px 12px 48px;
+      padding: 76px 12px 32px;
+  }
+
+  .form-container-modern {
+    border-radius: 20px;
   }
 
   .form-modern {
-    padding: 24px 20px;
+    padding: 24px 18px;
   }
 
   .success-cta-section {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .footer-premium {
+    border-radius: 20px 20px 0 0;
+  }
+}
+
+@media (max-width: 600px) {
+  #root .home-container .home-hero-section {
+    padding-block: 20px;
+  }
+
+  #root .home-hero-grid {
+    gap: 14px;
+  }
+
+  #root .home-hero-title {
+    margin: 10px 0;
+    font-size: clamp(2.1rem, 9.5vw, 2.8rem);
+  }
+
+  #root .home-hero-description {
+    font-size: 0.88rem;
+    line-height: 1.48;
+  }
+
+  #root .home-hero-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  #root .home-primary-button,
+  #root .home-secondary-button {
+    min-width: 0;
+    min-height: 42px;
+    padding-inline: 8px;
+    font-size: 0.75rem;
+  }
+
+  #root .home-hero-stats {
+    gap: 6px;
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+
+  #root .home-hero-stat strong {
+    font-size: 0.98rem;
+  }
+
+  #root .home-hero-stat span {
+    font-size: 0.6rem;
+  }
+
+  #root .home-hero-visual {
+    padding-bottom: 12px;
+  }
+
+  #root .home-hero-artwork {
+    height: 205px;
+  }
+
+  #root .home-hero-brand-lockup {
+    top: 10px;
+    right: 8px;
+    width: 112px;
+    height: 62px;
+    padding: 8px;
+  }
+
+  #root .home-hero-floating-card {
+    top: 12px;
+    left: -4px;
+    padding: 7px 8px;
+  }
+
+  #root .home-hero-callout {
+    right: 0;
+    bottom: 0;
+    padding: 8px 10px;
+  }
+
+  #root .home-benefit-grid {
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  #root .home-benefit-card {
+    min-height: 78px;
+    gap: 8px;
+    padding: 9px;
+  }
+
+  #root .home-benefit-card h2 {
+    font-size: 0.72rem;
+  }
+
+  #root .home-benefit-card p {
+    font-size: 0.62rem;
+  }
+
+  #root .contact-page-premium .contact-hero-premium.contact-hero-photo {
+    min-height: 0;
+    padding-block: 30px;
+  }
+
+  #root .contact-page-premium .contact-hero-content h1 {
+    margin-block: 12px;
+    font-size: clamp(2.2rem, 10vw, 3rem);
   }
 }
 
 @media (max-width: 480px) {
-  :is(
-    .about-page-premium .about-hero-premium,
+
+  :is(.about-page-premium .about-hero-premium,
     .colleges-page .colleges-hero,
     .courses-page .courses-hero,
     .contact-page-premium .contact-hero-premium,
     .myapps-page-premium .myapps-hero,
-    .college-detail-page .detail-hero,
-    .app-detail-page-premium .detail-hero
-  ) {
-    width: calc(100% - 24px);
-    border-radius: 14px;
+    .app-detail-page-premium .detail-hero) {
+    width: calc(100% - 20px);
+    border-radius: 18px;
   }
 
   .form-modern {
@@ -441,12 +698,14 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  .marquee-track,
+  .floating-dot,
+  .status-dot {
+    animation: none !important;
   }
 }

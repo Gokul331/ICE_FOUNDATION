@@ -605,15 +605,77 @@ export const submitApplication = async (formData) => {
   return { success: true, message: "Application submitted successfully", application_id: data };
 };
 
-// Submitted applications are private. They are no longer readable from the
-// browser; staff review them in the Supabase dashboard. These stubs keep the
-// existing "My Applications" pages from crashing.
-export const getMyApplications = async () => [];
-
-export const getApplicationDetail = async () => {
-  throw new Error("Viewing a submitted application online is not available.");
+const requireApplicationService = () => {
+  if (!isSupabaseConfigured) {
+    throw new Error("Application lookup is not configured. Please contact the consultancy.");
+  }
 };
 
-export const downloadApplicationPDF = async () => {
-  throw new Error("Application PDF download is not available.");
+const normalizeIndianMobile = (value) => {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  const mobile = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+  if (!/^[0-9]{10}$/.test(mobile)) {
+    throw new Error("Enter a valid 10-digit Indian mobile number.");
+  }
+  return mobile;
+};
+
+export const requestApplicationAccessCode = async (mobileNumber) => {
+  requireApplicationService();
+  const mobile = normalizeIndianMobile(mobileNumber);
+  const { error } = await supabase.auth.signInWithOtp({
+    phone: `+91${mobile}`,
+    options: { shouldCreateUser: true },
+  });
+  if (error) throw error;
+  return mobile;
+};
+
+export const verifyApplicationAccessCode = async (mobileNumber, code) => {
+  requireApplicationService();
+  const mobile = normalizeIndianMobile(mobileNumber);
+  const token = String(code ?? "").trim();
+  if (!/^[0-9]{4,8}$/.test(token)) {
+    throw new Error("Enter the verification code sent to your phone.");
+  }
+  const { data, error } = await supabase.auth.verifyOtp({
+    phone: `+91${mobile}`,
+    token,
+    type: "sms",
+  });
+  if (error) throw error;
+  return data.session;
+};
+
+export const getApplicationAccessPhone = async () => {
+  requireApplicationService();
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  return data.session?.user?.phone ?? null;
+};
+
+export const signOutApplicationAccess = async () => {
+  requireApplicationService();
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+};
+
+export const getMyApplications = async () => {
+  requireApplicationService();
+  const { data, error } = await supabase.rpc("get_my_applications");
+  if (error) throw error;
+  if (!Array.isArray(data)) throw new Error("The application service returned an invalid response.");
+  return data;
+};
+
+export const getApplicationDetail = async (applicationId) => {
+  requireApplicationService();
+  if (typeof applicationId !== "string" || !/^APP-[A-Z0-9-]+$/.test(applicationId)) {
+    throw new Error("Invalid application reference.");
+  }
+  const { data, error } = await supabase.rpc("get_my_application_detail", {
+    p_application_id: applicationId,
+  });
+  if (error) throw error;
+  return data;
 };

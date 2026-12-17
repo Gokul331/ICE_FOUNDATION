@@ -598,3 +598,38 @@
     border-radius: 18px;
   }
 }
+
+/* ── INFORMAL APP-CARD COURSES POLISH (UNIPATH + LEVELUP THEME) ── */
+.courses-page .course-card-premium {
+  border-radius: 22px;
+  border: 1.5px solid #e1e8f3;
+  box-shadow: 0 12px 28px rgba(12, 42, 91, 0.06);
+}
+
+.courses-page .course-badge {
+  border-radius: 999px;
+  background: #fff3b7;
+  color: #0C2A5B;
+  font-weight: 800;
+}
+
+.courses-page .course-card-fees {
+  border-radius: 14px;
+  background: #f4f7fb;
+  padding: 10px 14px;
+}
+
+.courses-page .courses-list .course-card-premium {
+  border-radius: 20px;
+}
+
+.courses-page .btn-view-clg {
+  border-radius: 999px;
+}
+
+.courses-page .btn-apply-now {
+  border-radius: 999px;
+  background: #f0c629;
+  color: #0C2A5B;
+  font-weight: 800;
+}
