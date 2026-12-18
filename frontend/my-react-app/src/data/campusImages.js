@@ -1,9 +1,14 @@
-const imageUrl = (photoId, width = 1400) =>
-  `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=${width}&q=85`;
+import heroCampusImg from '../assets/images/hero_campus_3d_1797561801634.jpg';
+import counsellingStudioImg from '../assets/images/counselling_session_studio_1797561801166.jpg';
+import engineeringLabImg from '../assets/images/engineering_lab_campus_1797561800999.jpg';
+import collegeDirectoryImg from '../assets/images/college_directory_banner_1797561802291.jpg';
+import academicEmblemImg from '../assets/images/academic_emblem_3d_1797561801833.jpg';
 
 export const campusImages = {
-  main: imageUrl("photo-1562774053-701939374585", 1800),
-  campus: imageUrl("photo-1523580846011-d3a5bc25702b"),
-  academic: imageUrl("photo-1541339907198-e08756dedf3f"),
-  detailFallback: imageUrl("photo-1564981797816-1043664bf78d"),
+  main: heroCampusImg,
+  counselling: counsellingStudioImg,
+  academic: engineeringLabImg,
+  campus: collegeDirectoryImg,
+  emblem: academicEmblemImg,
+  detailFallback: collegeDirectoryImg,
 };

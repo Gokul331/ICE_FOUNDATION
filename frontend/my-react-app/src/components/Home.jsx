@@ -1,77 +1,174 @@
-import { useState, useEffect, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { motion, useInView, AnimatePresence } from "framer-motion";
-import { getColleges } from "../services/api";
-import { campusImages } from "../data/campusImages";
-import "../styles/home.css";
-import Navbar from "./Navbar";
-import Footer from "./Footer";
-import { FaArrowRight } from "react-icons/fa";
+import { useState, useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { getColleges } from '../services/api';
+import { campusImages } from '../data/campusImages';
+import Navbar from './Navbar';
+import Footer from './Footer';
+import Tilt3DCard from './Tilt3DCard';
+import SafeImage from './SafeImage';
+import {
+  FaArrowRight,
+  FaChevronLeft,
+  FaChevronRight,
+  FaChevronDown,
+  FaPhoneAlt,
+  FaWhatsapp,
+  FaMapMarkerAlt,
+  FaUniversity,
+  FaCompass,
+  FaBookOpen,
+  FaFileSignature,
+  FaAward,
+  FaHeadset,
+} from 'react-icons/fa';
 
-/* ── animation helpers ── */
-const stagger = (delay = 0) => ({
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.1, delayChildren: delay } },
-});
+const SERVICE_ITEMS = [
+  {
+    num: '01',
+    icon: FaCompass,
+    title: 'Admission Guidance',
+    desc: 'Navigate Tamil Nadu counselling and direct campus admission rounds with advisor support.',
+    to: '/application-form',
+    cta: 'Start form',
+  },
+  {
+    num: '02',
+    icon: FaHeadset,
+    title: 'Personal Counselling',
+    desc: 'Free 1-on-1 consultations shaped around your 12th marks, district, and budget.',
+    to: '/contact',
+    cta: 'Book free call',
+  },
+  {
+    num: '03',
+    icon: FaBookOpen,
+    title: 'Course Selection',
+    desc: 'Compare UG, PG, and diploma specialisations with verified seat intake details.',
+    to: '/courses',
+    cta: 'Browse courses',
+  },
+  {
+    num: '04',
+    icon: FaUniversity,
+    title: 'College Discovery',
+    desc: 'Evaluate accredited engineering, medical, arts, and science campuses across 32 districts.',
+    to: '/colleges',
+    cta: 'Explore colleges',
+  },
+  {
+    num: '05',
+    icon: FaAward,
+    title: 'Scholarship Clarity',
+    desc: 'Check merit and category tuition support options cleanly before seat locking.',
+    to: '/about',
+    cta: 'Learn how',
+  },
+  {
+    num: '06',
+    icon: FaFileSignature,
+    title: 'Application Tracking',
+    desc: 'Submit your form once and track live admission milestones anytime via mobile number.',
+    to: '/my-applications',
+    cta: 'Track status',
+  },
+];
 
-function SectionReveal({ children, className, delay = 0 }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
-  return (
-    <motion.div
-      ref={ref}
-      className={className}
-      initial="hidden"
-      animate={inView ? "visible" : "hidden"}
-      variants={stagger(delay)}
-    >
-      {children}
-    </motion.div>
-  );
+const PROCESS_STEPS = [
+  {
+    step: '01',
+    title: 'Share Your Goals',
+    desc: 'Tell us your 12th/UG scores, preferred Tamil Nadu districts, and stream interests.',
+    to: '/contact',
+  },
+  {
+    step: '02',
+    title: 'Shortlist Verified Campuses',
+    desc: 'Compare AICTE-listed institutions, intake counts, and degree tracks side by side.',
+    to: '/colleges',
+  },
+  {
+    step: '03',
+    title: 'Submit Guided Application',
+    desc: 'Complete our clean 4-step online application form with advisor verification.',
+    to: '/application-form',
+  },
+  {
+    step: '04',
+    title: 'Track & Confirm Seat',
+    desc: 'Verify your mobile number anytime to review status updates and documentation.',
+    to: '/my-applications',
+  },
+];
+
+const STREAM_SHOWCASE = [
+  {
+    title: 'Engineering & Technology',
+    subtitle: 'B.E., B.Tech & M.E. specialisations across Tamil Nadu campuses',
+    image: campusImages.academic,
+    alt: 'Engineering innovation lab students',
+    to: '/courses',
+  },
+  {
+    title: 'Medical & Allied Health',
+    subtitle: 'Guided admission clarity for healthcare & life-science degrees',
+    image: '/1.jpg',
+    alt: 'Medical and allied health students',
+    to: '/colleges',
+  },
+  {
+    title: 'Direct Campus Admissions',
+    subtitle: 'Apply cleanly in 4 guided steps with zero consultancy fee',
+    image: '/5.jpeg',
+    alt: 'Modern university architecture at dusk',
+    to: '/application-form',
+  },
+];
+
+function getInitials(name) {
+  if (!name) return 'LU';
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
 }
 
 function Home() {
   const location = useLocation();
   const [colleges, setColleges] = useState([]);
   const [stats, setStats] = useState({ totalColleges: 0, totalDistricts: 0, totalCourses: 0 });
-  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const scrollContainerRef = useRef(null);
-  const [showLeftArrow, setShowLeftArrow] = useState(false);
-  const [showRightArrow, setShowRightArrow] = useState(true);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [showScrollTop, setShowScrollTop] = useState(false);
-  const [alertMessage, setAlertMessage] = useState({ show: false, message: "", type: "" });
+  const [scrollProgress, setScrollProgress] = useState(16);
+  const [alertMessage, setAlertMessage] = useState({ show: false, message: '', type: '' });
+
+  const railRef = useRef(null);
 
   useEffect(() => {
     if (location.state?.success) {
       setAlertMessage({
         show: true,
-        message: location.state.message || "Application submitted successfully!",
-        type: "success"
+        message: location.state.message || 'Application submitted successfully!',
+        type: 'success',
       });
     } else if (location.state?.error) {
       setAlertMessage({
         show: true,
-        message: location.state.message || "An error occurred. Please try again.",
-        type: "error"
+        message: location.state.message || 'An error occurred. Please try again.',
+        type: 'error',
       });
     }
   }, [location.state]);
 
   useEffect(() => {
-    const handleScroll = () => setShowScrollTop(window.scrollY > 500);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
+    let active = true;
     const fetchColleges = async () => {
       try {
         setLoading(true);
         const data = await getColleges();
-        const arr = Array.isArray(data) ? data : data.results || [];
+        if (!active) return;
+        const arr = Array.isArray(data) ? data : data?.results || [];
         const districts = new Set(arr.map((c) => c.location_city).filter(Boolean));
         const totalCourses = arr.reduce((sum, c) => sum + (c.courses_count || 0), 0);
         setStats({
@@ -83,547 +180,574 @@ function Home() {
           .sort((a, b) => (b.courses_count || 0) - (a.courses_count || 0))
           .slice(0, 12);
         setColleges(
-          sortedForShowcase.map((c) => ({
+          sortedForShowcase.map((c, idx) => ({
             ...c,
-            displayImage: c.cover_image || c.college_images?.[0] || c.logo_url || null,
+            displayImage:
+              c.cover_image ||
+              c.college_images?.[0] ||
+              c.logo_url ||
+              (idx % 3 === 0 ? '/5.jpeg' : idx % 3 === 1 ? campusImages.campus : campusImages.main),
           }))
         );
-      } catch (err) {
-        setError("Failed to load colleges.");
+      } catch {
+        // Fallback handled in api layer
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     fetchColleges();
+    return () => {
+      active = false;
+    };
   }, []);
 
-
-  const checkScrollPosition = () => {
-    if (scrollContainerRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = scrollContainerRef.current;
-      const maxScroll = Math.max(scrollWidth - clientWidth, 1);
-      setShowLeftArrow(scrollLeft > 20);
-      setShowRightArrow(scrollLeft + clientWidth < scrollWidth - 20);
-      setScrollProgress((scrollLeft / maxScroll) * 100);
-    }
+  const handleRailScroll = () => {
+    const el = railRef.current;
+    if (!el) return;
+    const max = Math.max(el.scrollWidth - el.clientWidth, 1);
+    setScrollProgress(Math.max(16, (el.scrollLeft / max) * 100));
   };
 
-  useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) {
-      return;
-    }
-
-    const updateScrollState = () => {
-      requestAnimationFrame(checkScrollPosition);
-    };
-
-    updateScrollState();
-    container.addEventListener("scroll", updateScrollState);
-    window.addEventListener("resize", updateScrollState);
-
-    return () => {
-      container.removeEventListener("scroll", updateScrollState);
-      window.removeEventListener("resize", updateScrollState);
-    };
-  }, [colleges, loading]);
-
-  const scrollColleges = (dir) => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
-    container.scrollBy({ left: dir * Math.max(container.clientWidth * 0.85, 280), behavior: "smooth" });
-    requestAnimationFrame(checkScrollPosition);
+  const scrollRail = (dir) => {
+    const el = railRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.78, 300), behavior: 'smooth' });
   };
-
-  const handleLogout = () => {
-    localStorage.removeItem("user");
-    localStorage.removeItem("token");
-    setUser(null);
-    window.location.href = "/";
-  };
-
-  const serviceItems = [
-    { icon: "🎓", title: "Admission Guidance", desc: "Expert guidance to navigate the complex admission process of our branch colleges and universities." },
-    { icon: "🎯", title: "Career Counseling", desc: "Personalized counseling sessions to align your interests and strengths with the right career path." },
-    { icon: "📚", title: "Course Selection", desc: "Helping you choose from a wide range of courses that best suit your academic background and goals." },
-    { icon: "💰", title: "Scholarship Support", desc: "Information and assistance for securing various merit-based and need-based scholarships." },
-    { icon: "📝", title: "Documentation", desc: "Complete support for application forms, SOPs, and all required documentation for a smooth process." },
-  ];
-
-  const processSteps = [
-    { number: "01", title: "Initial Consultation", desc: "Discuss your goals, interests, and academic background with our experts." },
-    { number: "02", title: "Profile Analysis", desc: "Comprehensive evaluation of your scores and profile to match with our branches." },
-    { number: "03", title: "Documentation", desc: "Support in preparing and submitting application forms with precision." },
-    { number: "04", title: "Admission Success", desc: "Get your admit confirmation and secure your seat in your chosen branch." },
-  ];
-
-  const homeBenefits = [
-    { number: "01", title: "Personal guidance", desc: "Advice shaped around your goals." },
-    { number: "02", title: "College discovery", desc: "Explore courses and institutions." },
-    { number: "03", title: "Application support", desc: "Help through every admission step." },
-    { number: "04", title: "Student-first care", desc: "Clear answers for you and your family." },
-  ];
-
-  const browseCategories = [
-    { icon: "🏛️", title: "Find colleges", desc: "Compare institutions across Tamil Nadu.", to: "/colleges" },
-    { icon: "📚", title: "Explore courses", desc: "Discover programs that fit your goals.", to: "/courses" },
-    { icon: "🧭", title: "Get guidance", desc: "Talk through your next education step.", to: "/contact" },
-    { icon: "📝", title: "Apply now", desc: "Start your application with our team.", to: "/application-form" },
-    { icon: "🎯", title: "Plan your future", desc: "Get support choosing a career path.", to: "/contact" },
-  ];
 
   return (
-    <div className="home-container">
+    <div className="min-h-screen flex flex-col bg-[#f6f8fb] text-slate-900">
       <Navbar />
 
-      <section className="home-hero-section" id="top">
-        <div className="home-content-width">
-          <div className="home-hero-grid">
-            <motion.div
-              className="home-hero-copy"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <span className="home-eyebrow"><span aria-hidden="true">✓</span> Your next step starts here</span>
-              <h1 className="home-hero-title">Start Your <span>Bright Future</span></h1>
-              <p className="home-hero-description">
-                Find the right college, course, and career path across Tamil Nadu with clear guidance from your first question to admission.
-              </p>
-              <div className="home-hero-actions">
-                <Link to="/contact" className="home-primary-button">
-                  Book a consultation <FaArrowRight aria-hidden="true" />
-                </Link>
-                <Link to="/courses" className="home-secondary-button">Explore courses</Link>
-              </div>
-              <div className="home-hero-stats" aria-label="LevelUp at a glance">
-                {[
-                  ["1,000+", "Students guided"],
-                  [stats.totalColleges ? `${stats.totalColleges.toLocaleString()}+` : "1,278+", "TN colleges"],
-                  [`${stats.totalDistricts || "32"}`, "Districts covered"],
-                ].map(([value, label]) => (
-                  <div className="home-hero-stat" key={label}>
-                    <strong>{value}</strong>
-                    <span>{label}</span>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-
-            <div className="home-hero-visual">
-              <div className="home-hero-artwork">
-                <div
-                  className="home-campus-image"
-                  role="img"
-                  aria-label="University campus"
-                  style={{ backgroundImage: `url("${campusImages.main}")` }}
-                />
-                <div className="home-hero-brand-lockup">
-                  <img src="/levelup-logo-horizontal.png" alt="LevelUp Consultancy" />
-                </div>
-              </div>
-              <div className="home-hero-floating-card">
-                <span className="home-floating-mark" aria-hidden="true">✓</span>
-                <span>
-                  <small>College discovery</small>
-                  <strong>{stats.totalColleges ? `${stats.totalColleges.toLocaleString()}+` : "1,278+"} institutions</strong>
-                </span>
-              </div>
-              <div className="home-hero-callout">
-                <span className="home-callout-icon" aria-hidden="true">★</span>
-                <div>
-                  <strong>100% free consultation</strong>
-                  <span>No registration fee · Guidance at every step</span>
-                </div>
+      <main className="flex-1">
+        {alertMessage.show && (
+          <div className="bg-[#081b2f] px-4 sm:px-6 pt-3">
+            <div className="max-w-7xl mx-auto">
+              <div
+                className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium border ${
+                  alertMessage.type === 'success'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : 'bg-rose-50 border-rose-200 text-rose-900'
+                }`}
+              >
+                <span>{alertMessage.message}</span>
+                <button
+                  type="button"
+                  onClick={() => setAlertMessage({ show: false, message: '', type: '' })}
+                  className="text-xs font-bold px-2.5 py-1 rounded-lg hover:bg-black/5"
+                >
+                  Dismiss
+                </button>
               </div>
             </div>
           </div>
+        )}
 
-          <div className="home-benefit-grid" aria-label="How LevelUp supports students">
-            {homeBenefits.map((benefit) => (
-              <article className="home-benefit-card" key={benefit.number}>
-                <span className="home-benefit-number">{benefit.number}</span>
-                <div>
-                  <h2>{benefit.title}</h2>
-                  <p>{benefit.desc}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+        {/* ── 1. DEEP FOREST-NAVY SCULPTED HERO WITH WAVE NOTCH (Ref 2 Inspired) ── */}
+        <section className="dark-sculpt-band relative pt-6 pb-16 sm:pt-10 sm:pb-24 overflow-hidden">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              {/* Left Editorial Copy + Hairline Metrics */}
+              <div className="lg:col-span-6 space-y-5">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-300">
+                  Tamil Nadu Admissions · Zero Service Fee
+                </p>
 
-      <section className="marquee-section" aria-label="LevelUp education services">
-        <div className="marquee-wrapper">
-          {[0, 1].map((track) => (
-            <div className="marquee-track" key={track} aria-hidden={track === 1 ? "true" : undefined}>
-              {["College Discovery", "Admission Guidance", "Career Counselling", "Tamil Nadu Institutions", "Course Selection"].map((item) => (
-                <span className="marquee-item" key={item}>
-                  {item}
-                  <span className="marquee-dot" aria-hidden="true">✦</span>
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </section>
+                <h1 className="text-3xl sm:text-5xl font-extrabold text-white leading-[1.08] tracking-tight">
+                  Start Your <span className="text-amber-300">Bright Future</span> With Clarity
+                </h1>
 
-      {/* ── FEATURED TAMIL NADU COLLEGES ── */}
-      {colleges.length > 0 && (
-        <section className="home-colleges-section" id="colleges">
-          <div className="home-content-width home-colleges-container">
-            <SectionReveal className="home-section-heading">
-              <span className="home-section-kicker">Tamil Nadu institutions</span>
-              <h2>Featured <span>Colleges</span></h2>
-              <p>
-                Explore top AICTE-listed institutions across Tamil Nadu with verified programme and intake data.
-              </p>
-            </SectionReveal>
+                <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl">
+                  Compare accredited Tamil Nadu colleges, explore UG and PG programmes, and complete your admission application with dedicated guidance at every milestone.
+                </p>
 
-            {showLeftArrow && (
-              <button
-                className="home-college-arrow home-college-arrow-left"
-                onClick={() => scrollColleges(-1)}
-                aria-label="Scroll colleges left"
-              >
-                <span aria-hidden="true">‹</span>
-              </button>
-            )}
-            {showRightArrow && (
-              <button
-                className="home-college-arrow home-college-arrow-right"
-                onClick={() => scrollColleges(1)}
-                aria-label="Scroll colleges right"
-              >
-                <span aria-hidden="true">›</span>
-              </button>
-            )}
-
-            <div className="home-colleges-scroller" ref={scrollContainerRef}>
-              <div className="home-colleges-track">
-                {colleges.map((college) => (
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Link
-                    key={college.college_id}
-                    to={`/colleges/${college.college_id}`}
-                    className="home-college-card"
+                    to="/application-form"
+                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full bg-amber-400 hover:bg-amber-300 text-[#081b2f] text-sm font-bold shadow-[0_14px_30px_-8px_rgba(240,180,41,0.55)] transition-all active:scale-[0.98]"
                   >
-                    <div className="home-college-photo">
-                      {college.displayImage ? (
-                        <img
-                          src={college.displayImage}
-                          alt={`${college.college_name} campus`}
-                          loading="lazy"
-                          onError={(event) => {
-                            event.currentTarget.style.display = "none";
-                          }}
-                        />
-                      ) : (
-                        <div className="home-college-image" aria-hidden="true" />
-                      )}
-                      <div className="home-college-card-top">
-                        <span className="home-college-type">{college.institution_type || "Institution"}</span>
-                        <span className="home-college-abbreviation">{college.short_name}</span>
+                    Start Application <FaArrowRight className="text-xs" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to="/colleges"
+                    className="inline-flex items-center justify-center gap-2.5 min-h-[48px] px-5 rounded-full bg-white/10 hover:bg-white/15 border border-white/25 text-white text-sm font-semibold transition-all"
+                  >
+                    <span className="w-6 h-6 rounded-full bg-amber-400 text-[#081b2f] inline-flex items-center justify-center text-[10px]">
+                      <FaArrowRight aria-hidden="true" />
+                    </span>
+                    Explore Colleges
+                  </Link>
+                </div>
+
+                {/* Vertical Hairline 3-Metric Strip (Ref 2 Signature) */}
+                <div className="pt-4 grid grid-cols-3 divide-x divide-white/20 max-w-md">
+                  <div className="pr-3 sm:pr-5">
+                    <div className="font-display text-2xl sm:text-3xl font-extrabold text-white tabular-nums">
+                      1,000+
+                    </div>
+                    <div className="text-xs text-slate-300 mt-0.5">Students guided</div>
+                  </div>
+                  <div className="px-3 sm:px-5">
+                    <div className="font-display text-2xl sm:text-3xl font-extrabold text-amber-300 tabular-nums">
+                      {stats.totalColleges ? `${stats.totalColleges.toLocaleString()}+` : '1,278+'}
+                    </div>
+                    <div className="text-xs text-slate-300 mt-0.5">TN colleges</div>
+                  </div>
+                  <div className="pl-3 sm:pl-5">
+                    <div className="font-display text-2xl sm:text-3xl font-extrabold text-white tabular-nums">
+                      {stats.totalDistricts || 32}
+                    </div>
+                    <div className="text-xs text-slate-300 mt-0.5">Districts</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right 3D Architectural Media Composition */}
+              <div className="lg:col-span-6 stage-3d">
+                <div className="relative">
+                  {/* Decorative architectural halo */}
+                  <div
+                    aria-hidden="true"
+                    className="hidden sm:block absolute -top-5 -right-5 w-40 h-40 rounded-full border border-amber-300/25 pointer-events-none"
+                  />
+
+                  <Tilt3DCard
+                    maxTilt={4}
+                    className="rounded-3xl border border-white/20 bg-[#0d2b42]/80 p-2 shadow-[0_32px_70px_-16px_rgba(3,10,20,0.75)]"
+                  >
+                    <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-slate-900">
+                      <SafeImage
+                        src={campusImages.main}
+                        alt="South Indian university campus courtyard"
+                        loading="eager"
+                        fallbackTitle="LevelUp Campus"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#081b2f]/80 via-transparent to-transparent" />
+                      <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-3 text-white">
+                        <div>
+                          <p className="text-[11px] uppercase tracking-wider font-bold text-amber-300">
+                            Verified Directory
+                          </p>
+                          <p className="text-sm sm:text-base font-bold leading-snug">
+                            Engineering, Medical, Arts &amp; Design
+                          </p>
+                        </div>
+                        <span className="hidden sm:inline-block text-xs font-semibold text-amber-200 tabular-nums shrink-0">
+                          {stats.totalCourses ? `${stats.totalCourses.toLocaleString()} courses` : 'AICTE Listed'}
+                        </span>
                       </div>
                     </div>
-                    <div className="home-college-card-body">
-                      <h3>{college.college_name}</h3>
-                      <p className="home-college-location">
-                        <span aria-hidden="true">⌖</span>
-                        {college.location_city}, {college.location_state}
+                  </Tilt3DCard>
+
+                  {/* Overlapping 3D Portrait Advisor Card */}
+                  <div className="hidden sm:flex items-center gap-3 glass-3d-panel rounded-2xl p-2.5 pr-4 absolute -bottom-5 -left-5 z-20 max-w-[270px]">
+                    <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-slate-200">
+                      <SafeImage
+                        src={campusImages.counselling}
+                        alt="Education counsellor guiding a student"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-[#081b2f]">Free 1-on-1 Advising</div>
+                      <div className="text-[11px] text-slate-600 leading-tight mt-0.5">
+                        Direct shortlist &amp; admission guidance
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Sculpted Bottom Wave Notch Divider + Scroll Trigger (Ref 2 Signature) */}
+          <div className="absolute inset-x-0 bottom-0 pointer-events-none leading-none">
+            <svg
+              viewBox="0 0 1440 74"
+              preserveAspectRatio="none"
+              className="w-full h-11 sm:h-16 block"
+              aria-hidden="true"
+            >
+              <path
+                d="M0,26 C380,44 590,44 652,16 C684,2 756,2 788,16 C850,44 1060,44 1440,26 L1440,74 L0,74 Z"
+                fill="#ffffff"
+              />
+            </svg>
+          </div>
+          <a
+            href="#why-levelup"
+            aria-label="Scroll to services"
+            className="absolute left-1/2 -translate-x-1/2 bottom-2.5 sm:bottom-3.5 z-20 w-10 h-10 rounded-full bg-[#0e3447] hover:bg-amber-400 text-white hover:text-[#081b2f] border-4 border-white shadow-md flex items-center justify-center transition-colors"
+          >
+            <FaChevronDown className="text-xs" aria-hidden="true" />
+          </a>
+        </section>
+
+        {/* ── 2. L-CORNER ARCHITECTURAL SERVICES BAND (White Canvas, Zero Tabs) ── */}
+        <section id="why-levelup" className="bg-white pt-6 pb-10 sm:pt-8 sm:pb-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+            <div className="text-center max-w-2xl mx-auto space-y-1.5">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#2459dc]">
+                Why Choose LevelUp
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#081b2f]">
+                Services Designed Around Your Admission
+              </h2>
+              <p className="text-sm text-slate-600">
+                From college shortlisting to application tracking, every step stays transparent.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {SERVICE_ITEMS.map((service) => {
+                const Icon = service.icon;
+                return (
+                  <Link
+                    key={service.num}
+                    to={service.to}
+                    className="corner-frame-card p-5 sm:p-6 flex flex-col justify-between gap-4 group"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="w-12 h-12 rounded-2xl bg-[#0e3447] group-hover:bg-[#2459dc] text-amber-300 group-hover:text-white flex items-center justify-center text-lg shadow-sm transition-colors">
+                          <Icon aria-hidden="true" />
+                        </span>
+                        <span className="font-mono text-xs font-bold text-slate-400 tabular-nums">
+                          {service.num}
+                        </span>
+                      </div>
+                      <h3 className="text-lg font-extrabold text-[#081b2f] group-hover:text-[#2459dc] transition-colors">
+                        {service.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        {service.desc}
                       </p>
-                      <div className="home-college-stats">
-                        <div><strong>{college.courses_count || 0}</strong><span>Courses</span></div>
-                        <div><strong>{college.total_intake || "-"}</strong><span>Intake</span></div>
-                        <div><strong>{college.courses_offered_display?.length || 0}</strong><span>Streams</span></div>
-                      </div>
-                      <span className="home-college-card-action">View institution <FaArrowRight aria-hidden="true" /></span>
                     </div>
+                    <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0e3447] group-hover:text-[#2459dc]">
+                      <span>{service.cta}</span>
+                      <FaArrowRight className="text-[11px] group-hover:translate-x-1 transition-transform" aria-hidden="true" />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ── 3. ADMISSION STEPS + TALL OVAL PORTRAIT + IMPACT METRICS (Ref 2 Split Row) ── */}
+        <section className="py-10 sm:py-12 bg-[#f6f8fb] border-y border-slate-200/70">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+            <div className="text-center max-w-2xl mx-auto space-y-1.5">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#2459dc]">
+                How It Works
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#081b2f]">
+                Follow Four Simple Steps To Your College Seat
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              {/* Left Column: Hairline-separated Numbered Steps */}
+              <div className="lg:col-span-5 divide-y divide-slate-200/90">
+                {PROCESS_STEPS.map((item) => (
+                  <Link
+                    key={item.step}
+                    to={item.to}
+                    className="py-4 first:pt-0 last:pb-0 flex items-start justify-between gap-4 group"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      <span className="font-mono text-xs font-bold text-[#2459dc] pt-1 tabular-nums">
+                        {item.step}/
+                      </span>
+                      <div className="space-y-1">
+                        <h3 className="text-base sm:text-lg font-extrabold text-[#081b2f] group-hover:text-[#2459dc] transition-colors">
+                          {item.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                          {item.desc}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="w-8 h-8 rounded-full bg-white border border-slate-200 group-hover:bg-[#0e3447] group-hover:border-[#0e3447] group-hover:text-white text-[#081b2f] flex items-center justify-center shrink-0 mt-1 transition-colors">
+                      <FaArrowRight className="text-[10px]" aria-hidden="true" />
+                    </span>
                   </Link>
                 ))}
               </div>
-            </div>
 
-            <div className="home-college-controls">
-              <Link to="/colleges" className="home-view-all">View all colleges <FaArrowRight aria-hidden="true" /></Link>
-              <div className="home-scroll-progress" aria-hidden="true">
-                <div className="home-scroll-progress-fill" style={{ width: `${Math.max(12, scrollProgress)}%` }} />
+              {/* Center Column: Tall Sculpted Oval Portrait Frame */}
+              <div className="lg:col-span-4 flex justify-center stage-3d">
+                <Tilt3DCard
+                  maxTilt={3.5}
+                  className="p-2.5 rounded-[999px] bg-white border border-slate-200 shadow-[var(--depth-lg)] max-w-[260px] sm:max-w-[290px] w-full"
+                >
+                  <div className="aspect-[3/4] rounded-[999px] overflow-hidden bg-[#0e3447] relative">
+                    <SafeImage
+                      src="/1.jpg"
+                      alt="Confident Tamil Nadu higher education students"
+                      className="w-full h-full object-cover object-top"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#081b2f]/65 via-transparent to-transparent" />
+                    <div className="absolute bottom-5 inset-x-4 text-center text-white">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                        Student First
+                      </div>
+                      <div className="text-xs font-bold">End-to-End Advising</div>
+                    </div>
+                  </div>
+                </Tilt3DCard>
+              </div>
+
+              {/* Right Column: High-Contrast Vertical Tabular Metrics */}
+              <div className="lg:col-span-3 grid grid-cols-2 lg:grid-cols-1 gap-4 lg:gap-5 text-center lg:text-right">
+                {[
+                  { val: '1,000+', label: 'Students Guided Across TN' },
+                  {
+                    val: stats.totalColleges ? `${stats.totalColleges.toLocaleString()}+` : '1,278+',
+                    label: 'Accredited TN Institutions',
+                  },
+                  {
+                    val: stats.totalCourses ? `${stats.totalCourses.toLocaleString()}+` : '5,000+',
+                    label: 'Degree & Diploma Programmes',
+                  },
+                  { val: '100%', label: 'Free Advisory Support' },
+                ].map((metric) => (
+                  <div
+                    key={metric.label}
+                    className="p-3 lg:p-0 lg:pb-4 lg:border-b lg:last:border-b-0 border-slate-200/80 rounded-2xl lg:rounded-none bg-white lg:bg-transparent border lg:border-0"
+                  >
+                    <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#081b2f] tabular-nums">
+                      {metric.val}
+                    </div>
+                    <div className="text-xs font-medium text-slate-500 mt-0.5">{metric.label}</div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
         </section>
-      )}
 
-      <section className="home-help-section" id="how-we-help">
-        <div className="home-content-width home-help-grid">
-          <div className="home-help-copy">
-            <span className="home-section-kicker">How we help</span>
-            <h2>Your education journey, <span>made clearer.</span></h2>
-            <p className="home-help-intro">From comparing colleges to preparing applications, LevelUp helps students and families move forward with confidence.</p>
-            <div className="home-help-list">
-              {[
-                ["For students", "Find courses and colleges that fit your goals."],
-                ["For families", "Get clear answers and trusted admission guidance."],
-                ["Ongoing support", "Move through applications with confidence."],
-              ].map(([title, detail]) => (
-                <Link to="/contact" className="home-help-row" key={title}>
-                  <span>
-                    <strong>{title}</strong>
-                    <small>{detail}</small>
-                  </span>
-                  <span className="home-help-action">Enquire <FaArrowRight aria-hidden="true" /></span>
+        {/* ── 4. FEATURED COLLEGES DARK GLASS BAND (Ref 2 Lower Band + Horizontal 3D Rail) ── */}
+        <section className="py-4 sm:py-6">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6">
+            <div className="dark-sculpt-band rounded-3xl sm:rounded-[32px] p-5 sm:p-8 space-y-5 shadow-[var(--depth-lg)]">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-300">
+                    Tamil Nadu Directory
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">
+                    Featured Colleges For You
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => scrollRail(-1)}
+                    aria-label="Scroll colleges left"
+                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-amber-400 text-white hover:text-[#081b2f] border border-white/20 flex items-center justify-center transition-colors"
+                  >
+                    <FaChevronLeft className="text-xs" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollRail(1)}
+                    aria-label="Scroll colleges right"
+                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-amber-400 text-white hover:text-[#081b2f] border border-white/20 flex items-center justify-center transition-colors"
+                  >
+                    <FaChevronRight className="text-xs" />
+                  </button>
+                  <Link
+                    to="/colleges"
+                    className="min-h-[40px] px-4 rounded-full bg-amber-400 hover:bg-amber-300 text-[#081b2f] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap ml-1"
+                  >
+                    All Colleges <FaArrowRight className="text-xs" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+
+              {loading ? (
+                <div className="flex gap-4 overflow-hidden">
+                  {[1, 2, 3, 4].map((n) => (
+                    <div
+                      key={n}
+                      className="w-[80vw] sm:w-[295px] h-[270px] shrink-0 rounded-2xl bg-white/10 animate-pulse border border-white/10"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <div
+                    ref={railRef}
+                    onScroll={handleRailScroll}
+                    className="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2"
+                  >
+                    {colleges.map((college) => (
+                      <article
+                        key={college.college_id}
+                        className="dark-glass-card w-[80vw] sm:w-[290px] shrink-0 snap-start flex flex-col justify-between overflow-hidden"
+                      >
+                        <div>
+                          <div className="relative h-36 bg-slate-900 overflow-hidden">
+                            <SafeImage
+                              src={college.displayImage || campusImages.campus}
+                              alt={`${college.college_name} campus`}
+                              fallbackTitle={college.short_name || college.college_name}
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#081b2f] via-[#081b2f]/25 to-transparent" />
+                            <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-end justify-between text-white text-[11px] font-semibold">
+                              <span className="truncate text-amber-300">
+                                {college.institution_type || 'Institution'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="px-4 pt-3 pb-3 relative space-y-1.5">
+                            {/* Overlapping Crest Monogram (Ref 3 detail) */}
+                            <div className="w-10 h-10 rounded-xl bg-amber-400 text-[#081b2f] font-display font-extrabold text-xs flex items-center justify-center shadow-md border-2 border-[#0d2b42] -mt-8 mb-1 relative z-10">
+                              {college.short_name?.slice(0, 3) || getInitials(college.college_name)}
+                            </div>
+
+                            <h3 className="text-sm sm:text-base font-bold text-white line-clamp-2 min-h-[42px]">
+                              {college.college_name}
+                            </h3>
+                            <p className="text-xs text-slate-300 truncate">
+                              {college.location_city}, {college.location_state}
+                            </p>
+                            <div className="text-xs font-medium text-slate-300 pt-1.5 border-t border-white/10 tabular-nums">
+                              <strong className="text-white">{college.courses_count || 0}</strong> Courses
+                              <span className="mx-1.5 text-white/30">·</span>
+                              <strong className="text-white">{college.total_intake || '—'}</strong> Intake
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="px-4 pb-4 flex items-center gap-2">
+                          <Link
+                            to={`/colleges/${college.college_id}`}
+                            className="flex-1 min-h-[40px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white flex items-center justify-center transition-colors"
+                          >
+                            Details
+                          </Link>
+                          <Link
+                            to="/application-form"
+                            state={{ college }}
+                            className="flex-1 min-h-[40px] rounded-xl bg-amber-400 hover:bg-amber-300 text-xs font-bold text-[#081b2f] flex items-center justify-center transition-colors"
+                          >
+                            Apply
+                          </Link>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 pt-1">
+                    <div className="h-1 flex-1 max-w-xs bg-white/15 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-amber-400 rounded-full transition-all duration-150"
+                        style={{ width: `${scrollProgress}%` }}
+                      />
+                    </div>
+                    <span className="text-xs text-slate-300 font-medium">
+                      Swipe or use arrows to browse featured campuses
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* ── 5. FULL-BLEED STREAM SHOWCASE TILES + DIRECT SUPPORT BAR (Ref 3 Inspired) ── */}
+        <section className="py-8 sm:py-10 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#2459dc]">
+                  Explore Academic Pathways
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#081b2f]">
+                  Start Exploring Streams &amp; Speak With Us
+                </h2>
+              </div>
+              <Link
+                to="/courses"
+                className="text-xs sm:text-sm font-bold text-[#0e3447] hover:text-[#2459dc] inline-flex items-center gap-1.5"
+              >
+                View all programmes <FaArrowRight className="text-xs" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 stage-3d">
+              {STREAM_SHOWCASE.map((tile) => (
+                <Link
+                  key={tile.title}
+                  to={tile.to}
+                  className="relative h-52 sm:h-56 rounded-2xl overflow-hidden group shadow-[var(--depth-md)] block"
+                >
+                  <SafeImage
+                    src={tile.image}
+                    alt={tile.alt}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#081b2f]/90 via-[#081b2f]/35 to-transparent" />
+                  <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 text-white">
+                    <div>
+                      <h3 className="text-base sm:text-lg font-extrabold text-white leading-snug">
+                        {tile.title}
+                      </h3>
+                      <p className="text-xs text-slate-200 mt-0.5 line-clamp-2">{tile.subtitle}</p>
+                    </div>
+                    <span className="w-9 h-9 rounded-full border border-white/50 group-hover:bg-amber-400 group-hover:border-amber-400 group-hover:text-[#081b2f] flex items-center justify-center shrink-0 transition-colors">
+                      <FaArrowRight className="text-xs" aria-hidden="true" />
+                    </span>
+                  </div>
                 </Link>
               ))}
             </div>
-            <Link to="/about" className="home-about-link">
-              Get to know LevelUp <FaArrowRight aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="home-help-visual">
-            <div className="home-help-campus-photo" role="img" aria-label="University campus" />
-            <div className="home-help-overlay">
-              <span>Education · Guidance · Growth</span>
-              <strong>Helping you find your next step.</strong>
-            </div>
-            <div className="home-help-inset">
-              <div className="home-help-academic-photo" role="img" aria-label="University lecture hall" />
-            </div>
-            <span className="home-help-note">One step at a time</span>
-          </div>
-        </div>
-      </section>
 
-
-
-      {/* ── WHAT WE DO SECTION ── */}
-      <section className="home-services-section" id="services">
-        <div className="home-content-width">
-          <SectionReveal className="home-section-heading">
-            <span className="home-section-kicker">Our expertise</span>
-            <h2>What <span>We Do</span></h2>
-            <p>
-              Providing comprehensive support for your educational journey with personalized solutions and expert advice.
-            </p>
-          </SectionReveal>
-
-          <div className="home-services-grid">
-            {serviceItems.map((service, i) => (
-              <motion.div
-                key={i}
-                className={`home-service-card home-service-card-${i + 1}`}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1, duration: 0.5 }}
-                whileHover={{ y: -5 }}
-              >
-                <span className="home-service-icon" aria-hidden="true">{service.icon}</span>
-                <h3>{service.title}</h3>
-                <p>{service.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── ADMISSION PROCESS SECTION ── */}
-      <section className="home-process-section" id="process">
-        <div className="home-content-width">
-          <SectionReveal className="home-section-heading">
-            <span className="home-section-kicker">How it works</span>
-            <h2>Admission <span>Process</span></h2>
-          </SectionReveal>
-
-          <div className="home-process-grid">
-            {processSteps.map((step, i) => (
-              <motion.div
-                key={i}
-                className="home-process-card"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1, duration: 0.45 }}
-              >
-                <span className="home-process-number">STEP {step.number}</span>
-                <h3>{step.title}</h3>
-                <p>{step.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── SUCCESS STORY CTA ── */}
-      <section className="success-cta-section home-contact-section" id="contact">
-        {/* Animated background orbs */}
-        <div className="success-bg-orb orb-1" />
-        <div className="success-bg-orb orb-2" />
-        <div className="success-bg-orb orb-3" />
-        {/* Floating dots */}
-        {[...Array(12)].map((_, i) => (
-          <motion.div
-            key={i}
-            className="floating-dot"
-            style={{
-              left: `${8 + i * 8}%`,
-              top: `${20 + (i % 3) * 25}%`,
-              width: i % 3 === 0 ? 6 : 4,
-              height: i % 3 === 0 ? 6 : 4,
-            }}
-            animate={{ y: [-8, 8, -8], opacity: [0.4, 0.9, 0.4] }}
-            transition={{ duration: 3 + i * 0.4, repeat: Infinity, delay: i * 0.25 }}
-          />
-        ))}
-
-        <div className="success-cta-inner">
-          {/* Header */}
-          <motion.div
-            className="success-cta-header"
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="success-badge">
-              <span className="badge-star">★</span>
-              Trusted Education Consultancy
-            </div>
-            <h2 className="success-cta-title">
-              Start Your <span className="success-highlight">Success Story</span> Today
-            </h2>
-            <p className="success-cta-sub">
-              Join <strong>1000+ students</strong> who have taken their next step with LevelUp.
-              Expert guidance for every step of your admission journey.
-            </p>
-          </motion.div>
-
-          {/* Contact Cards */}
-          <div className="success-contact-grid">
-            {[
-              {
-                icon: "📞",
-                label: "Call Us",
-                lines: ["+91 90033 23450 ", "+91 87786 35855"],
-                sub: "Available 24/7 for your queries",
-                color: "#2459dc",
-                action: "tel:+919003323450",
-                actionLabel: "Call Now",
-              },
-              {
-                icon: "💬",
-                label: "WhatsApp",
-                lines: ["Chat with us"],
-                sub: "Instant responses & file sharing",
-                color: "#25D366",
-                action: "https://wa.me/+919003323450",
-                actionLabel: "Open WhatsApp",
-              },
-              {
-                icon: "📍",
-                label: "Visit Us",
-                lines: ["Namakkal, Tamil Nadu"],
-                sub: "Walk-in consultations welcome",
-                color: "#d8b319",
-                action: "/contact",
-                actionLabel: "Get Directions",
-                internal: true,
-              },
-            ].map((card, i) => (
-              <motion.div
-                key={i}
-                className="success-contact-card"
-                initial={{ opacity: 0, y: 50 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.15, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                whileHover={{ y: -10, transition: { duration: 0.25 } }}
-              >
-                <div className="contact-card-glow" style={{ background: card.color }} />
-                <div className="contact-card-icon" style={{ background: `${card.color}18`, color: card.color }}>
-                  {card.icon}
-                </div>
-                <div className="contact-card-label">{card.label}</div>
-                <div className="contact-card-lines">
-                  {card.lines.map((l, j) => (
-                    <div key={j} className="contact-card-line">{l}</div>
-                  ))}
-                </div>
-                <p className="contact-card-sub">{card.sub}</p>
-                {card.internal ? (
-                  <Link to={card.action} className="contact-card-btn" style={{ background: card.color }}>
-                    {card.actionLabel}
-                  </Link>
-                ) : (
-                  <a href={card.action} className="contact-card-btn" target="_blank" rel="noreferrer" style={{ background: card.color }}>
-                    {card.actionLabel}
-                  </a>
-                )}
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Main CTA Button */}
-          <motion.div
-            className="success-cta-bottom"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.5, duration: 0.6 }}
-          >
-            <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-              <Link to="/register" className="success-main-btn">
-                <span className="btn-shimmer" />
-                Get Free Consultation
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <path d="M5 12h14M12 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </Link>
-            </motion.div>
-            <p className="success-cta-fine">No registration fee · 100% free consultation · Trusted by 1000+ students</p>
-          </motion.div>
-
-          {/* Stats strip */}
-          <motion.div
-            className="success-stats-strip"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.7, duration: 0.5 }}
-          >
-            {[
-              ["1000+", "Students Helped"],
-              [stats.totalColleges ? `${stats.totalColleges.toLocaleString()}+` : "1,278+", "TN Colleges"],
-              [`${stats.totalDistricts || "32"}`, "Districts"],
-              ["24/7", "Support"],
-            ].map(([num, label], i) => (
-              <div key={i} className="success-stat">
-                <span className="success-stat-num">{num}</span>
-                <span className="success-stat-label">{label}</span>
+            {/* Compact Direct Support Strip */}
+            <div className="corner-frame-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#2459dc]">
+                  Namakkal &amp; Online Across Tamil Nadu
+                </p>
+                <h3 className="text-lg sm:text-xl font-extrabold text-[#081b2f]">
+                  Need personalised advice before applying?
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600">
+                  Call or message our admissions desk for free course matching and fee clarity.
+                </p>
               </div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <a
+                  href="tel:+919003323450"
+                  className="min-h-[44px] px-4 rounded-full bg-[#0e3447] hover:bg-[#081b2f] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors tabular-nums"
+                >
+                  <FaPhoneAlt className="text-xs text-amber-300" aria-hidden="true" /> +91 90033 23450
+                </a>
+                <a
+                  href="https://wa.me/919003323450"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-h-[44px] px-4 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"
+                >
+                  <FaWhatsapp className="text-sm" aria-hidden="true" /> WhatsApp
+                </a>
+                <Link
+                  to="/contact"
+                  className="min-h-[44px] px-4 rounded-full border border-slate-200 hover:border-[#0e3447] text-[#081b2f] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+                >
+                  <FaMapMarkerAlt className="text-xs text-[#2459dc]" aria-hidden="true" /> Book Session
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
 
       <Footer />
-
-      {/* ── Scroll to Top ── */}
-      <AnimatePresence>
-        {showScrollTop && (
-          <motion.button
-            className="scroll-to-top show"
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.5 }}
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 19V5M5 12l7-7 7 7" />
-            </svg>
-          </motion.button>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

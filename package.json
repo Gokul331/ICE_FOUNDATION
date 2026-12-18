@@ -1,0 +1,14 @@
+{
+  "name": "ice-foundation",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "frontend/my-react-app"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=frontend/my-react-app",
+    "build": "npm run build --workspace=frontend/my-react-app",
+    "lint": "npm run lint --workspace=frontend/my-react-app",
+    "preview": "npm run preview --workspace=frontend/my-react-app"
+  }
+}

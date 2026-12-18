@@ -1,68 +1,235 @@
 @import "tailwindcss";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 :root {
   color-scheme: light;
-  font-family: 'Outfit', Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --brand-navy: #0b2239;
+  --brand-teal-dark: #0e3447;
   --brand-blue: #2459dc;
-  --brand-blue-dark: #0C2A5B;
-  --brand-gold: #f0c629;
-  --bg: #ffffff;
-  --bg-alt: #f8fafc;
+  --brand-blue-soft: #eef3ff;
+  --brand-gold: #f0b429;
+  --brand-gold-soft: #fef9e7;
+
+  --canvas: #f6f8fb;
   --surface: #ffffff;
-  --surface-soft: #f3f6fd;
-  --text: #111827;
-  --text-muted: #596579;
-  --accent: var(--brand-gold);
-  --accent-transparent: #f0c629eb;
-  --primary: var(--brand-blue);
-  --primary-dark: var(--brand-blue-dark);
-  --border: rgba(0, 0, 0, 0.08);
-  --glass-border: rgba(255, 255, 255, 0.6);
-  --glass-bg: rgba(255, 255, 255, 0.85);
-  --glass-shadow: 0 8px 32px 0 rgba(14, 58, 138, 0.08);
+  --surface-muted: #eef2f7;
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --ink-subtle: #64748b;
+  --line: rgba(11, 34, 57, 0.09);
+  --line-strong: rgba(14, 52, 71, 0.28);
+
+  /* Architectural 3D layered depth shadows */
+  --depth-sm:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 8px 20px -6px rgba(11, 34, 57, 0.09),
+    0 2px 6px -1px rgba(11, 34, 57, 0.05);
+  --depth-md:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 20px 44px -14px rgba(11, 34, 57, 0.16),
+    0 6px 14px -4px rgba(11, 34, 57, 0.06);
+  --depth-lg:
+    0 1px 0 rgba(255, 255, 255, 0.28) inset,
+    0 30px 64px -18px rgba(9, 29, 52, 0.34),
+    0 10px 24px -6px rgba(9, 29, 52, 0.14);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(circle at 15% 50%, rgba(240, 198, 41, 0.035), transparent 25%),
-    radial-gradient(circle at 85% 30%, rgba(36, 89, 220, 0.035), transparent 25%);
-  color: var(--text);
+  font-family: var(--font-body);
+  color: var(--ink);
+  background-color: var(--canvas);
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 ::selection {
-  background: var(--accent-transparent);
-  color: #fff;
+  background: rgba(240, 180, 41, 0.42);
+  color: #0b2239;
 }
 
-a {
-  color: var(--primary);
-  text-decoration: none;
-  transition: all 0.3s ease;
+:is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
 }
 
-a:hover {
-  color: var(--accent);
+/* ── 3D Architectural Surfaces & Perspective ── */
+.stage-3d {
+  perspective: 1200px;
 }
 
-/* Scrollbar styling */
+.card-3d-surface {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--depth-sm);
+  transform-style: preserve-3d;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-3d-surface:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--depth-md);
+}
+
+/* Signature Deep Forest-Navy Sculpted Surface (Ref 2 inspired) */
+.dark-sculpt-band {
+  background:
+    radial-gradient(ellipse 60% 55% at 85% 20%, rgba(240, 180, 41, 0.14), transparent 65%),
+    radial-gradient(ellipse 55% 60% at 15% 85%, rgba(36, 89, 220, 0.22), transparent 65%),
+    linear-gradient(145deg, #081b2f 0%, #0d2b42 52%, #113b4f 100%);
+  color: #ffffff;
+}
+
+.card-3d-hero {
+  background:
+    radial-gradient(ellipse 70% 60% at 90% 15%, rgba(240, 180, 41, 0.16), transparent 60%),
+    linear-gradient(140deg, #091d34 0%, #0e3248 56%, #13445a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: var(--depth-lg);
+}
+
+/* Dark Glass Card inside Dark Bands (Ref 2 lower featured band) */
+.dark-glass-card {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 22px;
+  box-shadow: 0 20px 44px -16px rgba(4, 14, 26, 0.55);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark-glass-card:hover {
+  transform: translateY(-4px);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(240, 180, 41, 0.45);
+}
+
+/* Signature Sculpted L-Corner Bracket Architectural Card (Ref 2 Reason Cards) */
+.corner-frame-card {
+  position: relative;
+  background: #ffffff;
+  border-radius: 22px;
+  border: 1px solid rgba(11, 34, 57, 0.07);
+  box-shadow: var(--depth-sm);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.corner-frame-card::before,
+.corner-frame-card::after {
+  content: '';
+  position: absolute;
+  width: 58%;
+  height: 54%;
+  pointer-events: none;
+  transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              height 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.corner-frame-card::before {
+  top: -1px;
+  right: -1px;
+  border-top: 2.5px solid #0e3447;
+  border-right: 2.5px solid #0e3447;
+  border-top-right-radius: 22px;
+}
+
+.corner-frame-card::after {
+  bottom: -1px;
+  left: -1px;
+  border-bottom: 2.5px solid #0e3447;
+  border-left: 2.5px solid #0e3447;
+  border-bottom-left-radius: 22px;
+}
+
+.corner-frame-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--depth-md);
+}
+
+.corner-frame-card:hover::before,
+.corner-frame-card:hover::after {
+  width: 72%;
+  height: 66%;
+  border-color: #2459dc;
+}
+
+.glass-3d-panel {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: var(--depth-md);
+}
+
+/* Custom sleek scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg-alt);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--primary);
-  border-radius: 10px;
+  background: rgba(11, 34, 57, 0.22);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+  background: rgba(36, 89, 220, 0.5);
+}
+
+/* Hide horizontal scrollbar on touch carousels while keeping scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .card-3d-surface,
+  .dark-glass-card,
+  .corner-frame-card,
+  .corner-frame-card::before,
+  .corner-frame-card::after {
+    transition: none;
+  }
+}
+
+@media print {
+  header, footer, .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
 }

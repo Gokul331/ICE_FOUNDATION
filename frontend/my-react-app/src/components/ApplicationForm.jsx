@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import '../styles/applicationForm.css';
-import { FaGraduationCap, FaUserGraduate, FaUsers, FaMapMarkerAlt, FaBookOpen, FaUniversity, FaArrowRight, FaCheckCircle, FaExclamationCircle } from 'react-icons/fa';
+import Navbar from './Navbar';
+import Footer from './Footer';
+import SafeImage from './SafeImage';
+import { campusImages } from '../data/campusImages';
 import {
   submitApplication,
   getColleges,
@@ -10,57 +12,17 @@ import {
   getCategoryDegreeTypes,
   getDegreeCourses,
 } from '../services/api';
-import Navbar from './Navbar';
-import Footer from './Footer';
+import {
+  FaGraduationCap,
+  FaUserGraduate,
+  FaUsers,
+  FaMapMarkerAlt,
+  FaArrowLeft,
+  FaArrowRight,
+  FaCheckCircle,
+  FaExclamationCircle,
+} from 'react-icons/fa';
 
-// Success Icon Component
-const SuccessIconWithBurst = () => {
-  const confetti = Array.from({ length: 24 });
-
-  return (
-    <div className="success-container">
-      <motion.div
-        className="success-ripple"
-        initial={{ scale: 0, opacity: 0.6 }}
-        animate={{ scale: 1.5, opacity: 0 }}
-        transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
-      />
-      <motion.div
-        className="success-ripple success-ripple-2"
-        initial={{ scale: 0, opacity: 0.4 }}
-        animate={{ scale: 2, opacity: 0 }}
-        transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
-      />
-      <motion.div
-        className="success-circle"
-        initial={{ scale: 0, rotate: -180 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.1 }}
-      >
-        <FaCheckCircle className="success-check-icon" />
-      </motion.div>
-      {confetti.map((_, i) => {
-        const angle = (i / confetti.length) * Math.PI * 2;
-        const distance = 100 + Math.random() * 30;
-        const rotation = Math.random() * 360;
-        return (
-          <motion.div
-            key={i}
-            className="confetti-particle"
-            style={{ backgroundColor: `hsl(${Math.random() * 360}, 80%, 55%)` }}
-            initial={{ x: 0, y: 0, opacity: 1, scale: 0 }}
-            animate={{ x: Math.cos(angle) * distance, y: Math.sin(angle) * distance, opacity: 0, scale: 1, rotate: rotation }}
-            transition={{ duration: 0.8, delay: 0.3 + Math.random() * 0.2, ease: "easeOut" }}
-          />
-        );
-      })}
-    </div>
-  );
-};
-
-// ---- Course ID helpers ----
-// Course identifiers may be numeric (backend) or string IDs (Tamil Nadu API).
-// These helpers resolve them safely and reject "undefined" / "null" / "NaN".
 const resolveCourseId = (course) => {
   if (!course) return null;
   const raw = course.id ?? course.course_id ?? null;
@@ -76,12 +38,18 @@ const isValidCourseValue = (value) => {
   return str !== '' && str !== 'undefined' && str !== 'null' && str !== 'NaN';
 };
 
+const WIZARD_STEPS = [
+  { id: 1, title: 'College & Course', icon: FaGraduationCap },
+  { id: 2, title: 'Personal Details', icon: FaUserGraduate },
+  { id: 3, title: 'Parents & Marks', icon: FaUsers },
+  { id: 4, title: 'Address & Submit', icon: FaMapMarkerAlt },
+];
+
 function ApplicationForm() {
   const location = useLocation();
   const navigate = useNavigate();
   const { college: passedCollege, course: passedCourse } = location.state || {};
 
-  // Hierarchical selection states
   const [colleges, setColleges] = useState([]);
   const [collegeSearch, setCollegeSearch] = useState('');
   const [selectedCollege, setSelectedCollege] = useState(
@@ -91,15 +59,19 @@ function ApplicationForm() {
 
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState(passedCourse?.category || '');
-  const [selectedCategoryName, setSelectedCategoryName] = useState(passedCourse?.category_display || '');
+  const [selectedCategoryName, setSelectedCategoryName] = useState(
+    passedCourse?.category_display || ''
+  );
 
   const [degreeTypes, setDegreeTypes] = useState([]);
   const [selectedDegreeType, setSelectedDegreeType] = useState(passedCourse?.degree_type || '');
-  const [selectedDegreeTypeName, setSelectedDegreeTypeName] = useState(passedCourse?.degree_type_display || '');
+  const [selectedDegreeTypeName, setSelectedDegreeTypeName] = useState(
+    passedCourse?.degree_type_display || ''
+  );
 
   const [courses, setCourses] = useState([]);
   const [selectedCourse, setSelectedCourse] = useState(
-    passedCourse ? (resolveCourseId(passedCourse) || '') : ''
+    passedCourse ? resolveCourseId(passedCourse) || '' : ''
   );
   const [selectedCourseName, setSelectedCourseName] = useState(passedCourse?.course_name || '');
   const [selectedDepartment, setSelectedDepartment] = useState(
@@ -109,10 +81,10 @@ function ApplicationForm() {
   const [loadingFields, setLoadingFields] = useState({
     categories: false,
     degreeTypes: false,
-    courses: false
+    courses: false,
   });
 
-  const [currentStep, setCurrentStep] = useState(1);
+  const [wizardStep, setWizardStep] = useState(1);
   const [formData, setFormData] = useState({
     first_name: '',
     last_name: '',
@@ -133,75 +105,50 @@ function ApplicationForm() {
     blood_group: '',
     tenth_marks_percentage: '',
     twelfth_marks_percentage: '',
-    reference_name: ''
+    reference_name: '',
   });
 
-  // Validation errors state
   const [validationErrors, setValidationErrors] = useState({});
   const [touched, setTouched] = useState({});
-
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [submittedAppId, setSubmittedAppId] = useState('');
   const [countdown, setCountdown] = useState(5);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Calculate date limits for date of birth picker
-  const getDateLimits = () => {
+  const dateLimits = useMemo(() => {
     const today = new Date();
     const minDate = new Date(today.getFullYear() - 30, today.getMonth(), today.getDate());
     const maxDate = new Date(today.getFullYear() - 15, today.getMonth(), today.getDate());
+    return {
+      min: minDate.toISOString().split('T')[0],
+      max: maxDate.toISOString().split('T')[0],
+    };
+  }, []);
 
-    const minDateStr = minDate.toISOString().split('T')[0];
-    const maxDateStr = maxDate.toISOString().split('T')[0];
-
-    return { min: minDateStr, max: maxDateStr };
-  };
-
-  const dateLimits = getDateLimits();
-
-  // Format Aadhar number with spaces (xxxx xxxx xxxx)
   const formatAadhar = (value) => {
-    const cleaned = value.replace(/\D/g, '');
-    const truncated = cleaned.slice(0, 12);
-    const formatted = truncated.replace(/(\d{4})(?=\d)/g, '$1 ');
-    return formatted;
+    const cleaned = value.replace(/\D/g, '').slice(0, 12);
+    return cleaned.replace(/(\d{4})(?=\d)/g, '$1 ');
   };
-
-  // Format mobile number (limit to 10 digits)
-  const formatMobile = (value) => {
-    return value.replace(/\D/g, '').slice(0, 10);
-  };
-
-  // Format pincode (limit to 6 digits)
-  const formatPincode = (value) => {
-    return value.replace(/\D/g, '').slice(0, 6);
-  };
-
-  // Format percentage (limit to 3 digits before decimal, 2 after)
+  const formatMobile = (value) => value.replace(/\D/g, '').slice(0, 10);
+  const formatPincode = (value) => value.replace(/\D/g, '').slice(0, 6);
   const formatPercentage = (value) => {
     let cleaned = value.replace(/[^\d.]/g, '');
     const parts = cleaned.split('.');
-    if (parts.length > 2) {
-      cleaned = parts[0] + '.' + parts.slice(1).join('');
-    }
+    if (parts.length > 2) cleaned = parts[0] + '.' + parts.slice(1).join('');
     if (parts[0].length > 3) {
       parts[0] = parts[0].slice(0, 3);
       cleaned = parts.join('.');
     }
-    if (parts[1] && parts[1].length > 2) {
-      cleaned = parts[0] + '.' + parts[1].slice(0, 2);
-    }
-    if (cleaned.length > 6) {
-      cleaned = cleaned.slice(0, 6);
-    }
-    return cleaned;
+    if (parts[1] && parts[1].length > 2) cleaned = parts[0] + '.' + parts[1].slice(0, 2);
+    return cleaned.slice(0, 6);
   };
 
-  // Validation Functions
   const validateMobileNumber = (number) => {
-    const mobileRegex = /^[6-9]\d{9}$/;
     if (!number) return 'Mobile number is required';
-    if (!mobileRegex.test(number)) return 'Enter a valid 10-digit mobile number starting with 6,7,8,9';
+    if (!/^[6-9]\d{9}$/.test(number)) {
+      return 'Enter a valid 10-digit mobile number starting with 6, 7, 8, or 9';
+    }
     return '';
   };
 
@@ -222,37 +169,33 @@ function ApplicationForm() {
   const validatePercentage = (percentage, fieldName) => {
     if (!percentage) return `${fieldName} is required`;
     const num = parseFloat(percentage);
-    if (isNaN(num)) return 'Please enter a valid number';
+    if (Number.isNaN(num)) return 'Please enter a valid number';
     if (num < 0 || num > 100) return `${fieldName} must be between 0 and 100`;
     return '';
   };
 
   const validateEmail = (email) => {
     if (!email) return 'Email is required';
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) return 'Enter a valid email address';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Enter a valid email address';
     return '';
   };
 
   const validateAadhar = (aadhar) => {
     if (!aadhar) return 'Aadhar number is required';
-    const cleanAadhar = aadhar.replace(/\s/g, '');
-    const aadharRegex = /^\d{12}$/;
-    if (!aadharRegex.test(cleanAadhar)) return 'Aadhar number must be 12 digits';
+    const clean = aadhar.replace(/\s/g, '');
+    if (!/^\d{12}$/.test(clean)) return 'Aadhar number must be 12 digits';
     return '';
   };
 
   const validatePincode = (pincode) => {
     if (!pincode) return 'Pincode is required';
-    const pincodeRegex = /^\d{6}$/;
-    if (!pincodeRegex.test(pincode)) return 'Enter a valid 6-digit pincode';
+    if (!/^\d{6}$/.test(pincode)) return 'Enter a valid 6-digit pincode';
     return '';
   };
 
   const validateName = (name, fieldName) => {
     if (!name) return `${fieldName} is required`;
-    if (name.length < 1) return `${fieldName} must be at least 2 characters`;
-    if (name.length > 50) return `${fieldName} must be less than 50 characters`;
+    if (name.length > 50) return `${fieldName} must be under 50 characters`;
     if (!/^[a-zA-Z\s]*$/.test(name)) return `${fieldName} should only contain letters`;
     return '';
   };
@@ -260,7 +203,7 @@ function ApplicationForm() {
   const validateAddress = (address, fieldName) => {
     if (!address) return `${fieldName} is required`;
     if (address.length < 5) return `${fieldName} must be at least 5 characters`;
-    if (address.length > 200) return `${fieldName} must be less than 200 characters`;
+    if (address.length > 200) return `${fieldName} must be under 200 characters`;
     return '';
   };
 
@@ -285,7 +228,7 @@ function ApplicationForm() {
       case 'mother_name':
         return validateName(value, 'Mother name');
       case 'mother_mobile':
-        return value ? validateMobileNumber(value) : ''; // Optional field
+        return value ? validateMobileNumber(value) : '';
       case 'address_line1':
         return validateAddress(value, 'Address line 1');
       case 'address_line2':
@@ -299,42 +242,33 @@ function ApplicationForm() {
       case 'twelfth_marks_percentage':
         return validatePercentage(value, '12th percentage');
       case 'gender':
-        if (!value) return 'Gender is required';
-        return '';
+        return value ? '' : 'Gender is required';
       case 'community':
-        if (!value) return 'Community is required';
-        return '';
+        return value ? '' : 'Community is required';
       default:
         return '';
     }
   };
 
   const handleBlur = (fieldName) => {
-    setTouched({ ...touched, [fieldName]: true });
-    let value = formData[fieldName];
-
-    if (fieldName === 'aadhar_number') {
-      value = value.replace(/\s/g, '');
-    }
-
-    const error = validateField(fieldName, value);
-    if (error) {
-      setValidationErrors({ ...validationErrors, [fieldName]: error });
-    } else {
-      const newErrors = { ...validationErrors };
-      delete newErrors[fieldName];
-      setValidationErrors(newErrors);
-    }
+    setTouched((prev) => ({ ...prev, [fieldName]: true }));
+    let val = formData[fieldName];
+    if (fieldName === 'aadhar_number') val = val.replace(/\s/g, '');
+    const err = validateField(fieldName, val);
+    setValidationErrors((prev) => {
+      const next = { ...prev };
+      if (err) next[fieldName] = err;
+      else delete next[fieldName];
+      return next;
+    });
   };
 
   const handleFormChange = (event) => {
     const { name, value } = event.target;
     let formattedValue = value;
 
-    // Apply formatting based on field type
-    if (name === 'aadhar_number') {
-      formattedValue = formatAadhar(value);
-    } else if (name === 'mobile_number' || name === 'father_mobile' || name === 'mother_mobile') {
+    if (name === 'aadhar_number') formattedValue = formatAadhar(value);
+    else if (name === 'mobile_number' || name === 'father_mobile' || name === 'mother_mobile') {
       formattedValue = formatMobile(value);
     } else if (name === 'tenth_marks_percentage' || name === 'twelfth_marks_percentage') {
       formattedValue = formatPercentage(value);
@@ -344,41 +278,41 @@ function ApplicationForm() {
 
     setFormData((prev) => ({ ...prev, [name]: formattedValue }));
 
-    // Real-time validation
     if (touched[name]) {
-      let validationValue = formattedValue;
-      if (name === 'aadhar_number') {
-        validationValue = formattedValue.replace(/\s/g, '');
-      }
-      const error = validateField(name, validationValue);
-      if (error) {
-        setValidationErrors({ ...validationErrors, [name]: error });
-      } else {
-        const newErrors = { ...validationErrors };
-        delete newErrors[name];
-        setValidationErrors(newErrors);
-      }
+      const validationVal =
+        name === 'aadhar_number' ? formattedValue.replace(/\s/g, '') : formattedValue;
+      const err = validateField(name, validationVal);
+      setValidationErrors((prev) => {
+        const next = { ...prev };
+        if (err) next[name] = err;
+        else delete next[name];
+        return next;
+      });
     }
   };
 
-  // Fetch colleges on mount
   useEffect(() => {
-    const fetchCollegesData = async () => {
-      try {
-        const data = await getColleges();
-        const collegesArray = Array.isArray(data) ? data : data.results || [];
-        const sorted = [...collegesArray].sort((a, b) =>
+    let active = true;
+    getColleges()
+      .then((data) => {
+        if (!active) return;
+        const arr = Array.isArray(data) ? data : data?.results || [];
+        const sorted = [...arr].sort((a, b) =>
           (a.college_name || '').localeCompare(b.college_name || '')
         );
         setColleges(sorted);
-      } catch (err) {
-        console.error('Error fetching colleges:', err);
-      }
+        if (selectedCollege && !collegeName) {
+          const found = sorted.find((c) => String(c.college_id) === String(selectedCollege));
+          if (found) setCollegeName(found.college_name);
+        }
+      })
+      .catch(() => {});
+    window.scrollTo(0, 0);
+    return () => {
+      active = false;
     };
-    fetchCollegesData();
-  }, []);
+  }, [selectedCollege, collegeName]);
 
-  // Load categories when college changes
   useEffect(() => {
     const loadCategories = async () => {
       if (!selectedCollege) {
@@ -390,26 +324,23 @@ function ApplicationForm() {
         setSelectedCourse('');
         return;
       }
-
-      setLoadingFields(prev => ({ ...prev, categories: true }));
+      setLoadingFields((prev) => ({ ...prev, categories: true }));
       try {
-        const response = await getCollegeCategories(selectedCollege);
-        if (response.success && response.categories) {
-          const uniqueCategories = response.categories.filter((cat, index, self) =>
-            index === self.findIndex(c => c.code === cat.code)
+        const res = await getCollegeCategories(selectedCollege);
+        if (res.success && res.categories) {
+          setCategories(
+            res.categories.filter(
+              (cat, idx, self) => idx === self.findIndex((c) => c.code === cat.code)
+            )
           );
-          setCategories(uniqueCategories);
         }
-      } catch (err) {
-        console.error('Error loading categories:', err);
       } finally {
-        setLoadingFields(prev => ({ ...prev, categories: false }));
+        setLoadingFields((prev) => ({ ...prev, categories: false }));
       }
     };
     loadCategories();
   }, [selectedCollege]);
 
-  // Load degree types when category changes
   useEffect(() => {
     const loadDegreeTypes = async () => {
       if (!selectedCollege || !selectedCategory) {
@@ -419,28 +350,23 @@ function ApplicationForm() {
         setSelectedCourse('');
         return;
       }
-
-      setLoadingFields(prev => ({ ...prev, degreeTypes: true }));
+      setLoadingFields((prev) => ({ ...prev, degreeTypes: true }));
       try {
-        const response = await getCategoryDegreeTypes(selectedCollege, selectedCategory);
-        if (response.success && response.degree_types) {
-          const uniqueDegreeTypes = response.degree_types.filter((deg, index, self) =>
-            index === self.findIndex(d => d.code === deg.code)
+        const res = await getCategoryDegreeTypes(selectedCollege, selectedCategory);
+        if (res.success && res.degree_types) {
+          setDegreeTypes(
+            res.degree_types.filter(
+              (deg, idx, self) => idx === self.findIndex((d) => d.code === deg.code)
+            )
           );
-          setDegreeTypes(uniqueDegreeTypes);
         }
-      } catch (err) {
-        console.error('Error loading degree types:', err);
       } finally {
-        setLoadingFields(prev => ({ ...prev, degreeTypes: false }));
+        setLoadingFields((prev) => ({ ...prev, degreeTypes: false }));
       }
     };
     loadDegreeTypes();
   }, [selectedCollege, selectedCategory]);
 
-  // Load courses when degree type changes.
-  // Uses resolveCourseId() so it works whether the API returns `id` or `course_id`.
-  // Preserves the current selection only if it still exists in the fresh list.
   useEffect(() => {
     const loadCourses = async () => {
       if (!selectedCollege || !selectedCategory || !selectedDegreeType) {
@@ -448,38 +374,33 @@ function ApplicationForm() {
         setSelectedCourse('');
         return;
       }
-
-      setLoadingFields(prev => ({ ...prev, courses: true }));
+      setLoadingFields((prev) => ({ ...prev, courses: true }));
       try {
-        const response = await getDegreeCourses(selectedCollege, selectedCategory, selectedDegreeType);
-        if (response.success && response.courses) {
-          const uniqueCourses = response.courses.filter((course, index, self) => {
+        const res = await getDegreeCourses(selectedCollege, selectedCategory, selectedDegreeType);
+        if (res.success && res.courses) {
+          const uniqueCourses = res.courses.filter((course, idx, self) => {
             const id = resolveCourseId(course);
-            return id !== null && index === self.findIndex(c => resolveCourseId(c) === id);
+            return id !== null && idx === self.findIndex((c) => resolveCourseId(c) === id);
           });
           setCourses(uniqueCourses);
-
-          setSelectedCourse(prev => {
+          setSelectedCourse((prev) => {
             if (!prev) return prev;
-            const stillExists = uniqueCourses.some(
-              c => String(resolveCourseId(c)) === String(prev)
+            const exists = uniqueCourses.some(
+              (c) => String(resolveCourseId(c)) === String(prev)
             );
-            return stillExists ? prev : '';
+            return exists ? prev : '';
           });
         }
-      } catch (err) {
-        console.error('Error loading courses:', err);
       } finally {
-        setLoadingFields(prev => ({ ...prev, courses: false }));
+        setLoadingFields((prev) => ({ ...prev, courses: false }));
       }
     };
     loadCourses();
   }, [selectedCollege, selectedCategory, selectedDegreeType]);
 
-  // Update course details when selected
   useEffect(() => {
     if (selectedCourse && courses.length > 0) {
-      const course = courses.find(c => String(resolveCourseId(c)) === String(selectedCourse));
+      const course = courses.find((c) => String(resolveCourseId(c)) === String(selectedCourse));
       if (course) {
         setSelectedCourseName(course.course_name);
         setSelectedDepartment(course.course_code_display || course.course_code);
@@ -489,135 +410,162 @@ function ApplicationForm() {
 
   useEffect(() => {
     if (selectedCategory && categories.length > 0) {
-      const category = categories.find(c => c.code === selectedCategory);
-      if (category) setSelectedCategoryName(category.name);
+      const cat = categories.find((c) => c.code === selectedCategory);
+      if (cat) setSelectedCategoryName(cat.name);
     }
   }, [selectedCategory, categories]);
 
   useEffect(() => {
     if (selectedDegreeType && degreeTypes.length > 0) {
-      const degree = degreeTypes.find(d => d.code === selectedDegreeType);
-      if (degree) setSelectedDegreeTypeName(degree.name);
+      const deg = degreeTypes.find((d) => d.code === selectedDegreeType);
+      if (deg) setSelectedDegreeTypeName(deg.name);
     }
   }, [selectedDegreeType, degreeTypes]);
 
   const handleCollegeChange = (e) => {
     const collegeId = e.target.value;
     setSelectedCollege(collegeId);
-    const college = colleges.find(c => String(c.college_id) === String(collegeId));
+    const college = colleges.find((c) => String(c.college_id) === String(collegeId));
     setCollegeName(college?.college_name || '');
     setSelectedCategory('');
     setSelectedDegreeType('');
     setSelectedCourse('');
-    setCurrentStep(collegeId ? 2 : 1);
   };
 
   const handleCategoryChange = (e) => {
     setSelectedCategory(e.target.value);
     setSelectedDegreeType('');
     setSelectedCourse('');
-    setCurrentStep(3);
   };
 
   const handleDegreeTypeChange = (e) => {
     setSelectedDegreeType(e.target.value);
     setSelectedCourse('');
-    setCurrentStep(4);
   };
 
   const handleCourseChange = (e) => {
     setSelectedCourse(e.target.value);
-    setCurrentStep(5);
   };
 
-  const handleCloseModal = () => {
-    setShowSuccessModal(false);
-    navigate('/', {
-      state: { successMessage: 'Application submitted successfully!' },
-    });
-  };
+  const isSelectionComplete =
+    Boolean(selectedCollege) &&
+    Boolean(selectedCategory) &&
+    Boolean(selectedDegreeType) &&
+    isValidCourseValue(selectedCourse);
 
-  // Validate all form fields before submission
-  const validateForm = () => {
-    const errors = {};
-    const requiredFields = [
-      'first_name', 'last_name', 'mobile_number', 'date_of_birth', 'email_id',
-      'aadhar_number', 'father_name', 'father_mobile', 'mother_name',
-      'address_line1', 'city', 'pincode', 'gender', 'community',
-      'tenth_marks_percentage', 'twelfth_marks_percentage'
-    ];
+  const validateFieldsList = (fields) => {
+    const stepTouched = { ...touched };
+    const nextErrors = { ...validationErrors };
+    let valid = true;
 
-    requiredFields.forEach(field => {
-      let value = formData[field];
-      if (field === 'aadhar_number') {
-        value = value.replace(/\s/g, '');
+    fields.forEach((field) => {
+      stepTouched[field] = true;
+      let val = formData[field];
+      if (field === 'aadhar_number') val = val.replace(/\s/g, '');
+      const err = validateField(field, val);
+      if (err) {
+        nextErrors[field] = err;
+        valid = false;
+      } else {
+        delete nextErrors[field];
       }
-      const error = validateField(field, value);
-      if (error) errors[field] = error;
     });
 
-    if (formData.mother_mobile) {
-      const error = validateField('mother_mobile', formData.mother_mobile);
-      if (error) errors.mother_mobile = error;
+    setTouched(stepTouched);
+    setValidationErrors(nextErrors);
+    return valid;
+  };
+
+  const handleNextStep = () => {
+    setError(null);
+    if (wizardStep === 1) {
+      if (!selectedCollege) {
+        setError('Please choose an institution.');
+        return;
+      }
+      if (!selectedCategory || !selectedDegreeType || !isValidCourseValue(selectedCourse)) {
+        setError('Please complete your category, degree level, and course selection.');
+        return;
+      }
+      setWizardStep(2);
+      return;
     }
 
-    if (formData.address_line2) {
-      const error = validateField('address_line2', formData.address_line2);
-      if (error) errors.address_line2 = error;
+    if (wizardStep === 2) {
+      const ok = validateFieldsList([
+        'first_name',
+        'last_name',
+        'mobile_number',
+        'date_of_birth',
+        'email_id',
+        'aadhar_number',
+        'gender',
+        'community',
+      ]);
+      if (!ok) {
+        setError('Please check the highlighted personal fields before continuing.');
+        return;
+      }
+      setWizardStep(3);
+      return;
     }
 
-    setValidationErrors(errors);
-    return Object.keys(errors).length === 0;
+    if (wizardStep === 3) {
+      const fields = [
+        'father_name',
+        'father_mobile',
+        'mother_name',
+        'tenth_marks_percentage',
+        'twelfth_marks_percentage',
+      ];
+      if (formData.mother_mobile) fields.push('mother_mobile');
+      if (!validateFieldsList(fields)) {
+        setError('Please verify parent and marks fields before continuing.');
+        return;
+      }
+      setWizardStep(4);
+    }
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    setError(null);
 
-    // Mark all fields as touched
-    const allFields = { ...touched };
-    Object.keys(formData).forEach(field => { allFields[field] = true; });
-    setTouched(allFields);
-
-    // Guard against missing course selections first
-    if (!selectedCollege) {
-      setError('Please select a college.');
-      return;
-    }
-    if (!selectedCategory) {
-      setError('Please select a category.');
-      return;
-    }
-    if (!selectedDegreeType) {
-      setError('Please select a degree type.');
-      return;
-    }
-    if (!isValidCourseValue(selectedCourse)) {
-      setError('Please select a course.');
+    if (!isSelectionComplete) {
+      setError('Please complete college and course selection in Step 1.');
+      setWizardStep(1);
       return;
     }
 
-    // Validate form
-    if (!validateForm()) {
-      setError('Please fix the errors before submitting');
-      const firstErrorField = Object.keys(validationErrors)[0];
-      if (firstErrorField) {
-        const element = document.querySelector(`[name="${firstErrorField}"]`);
-        if (element) element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+    const allRequired = [
+      'first_name',
+      'last_name',
+      'mobile_number',
+      'date_of_birth',
+      'email_id',
+      'aadhar_number',
+      'father_name',
+      'father_mobile',
+      'mother_name',
+      'address_line1',
+      'city',
+      'pincode',
+      'gender',
+      'community',
+      'tenth_marks_percentage',
+      'twelfth_marks_percentage',
+    ];
+    if (formData.mother_mobile) allRequired.push('mother_mobile');
+    if (formData.address_line2) allRequired.push('address_line2');
+
+    if (!validateFieldsList(allRequired)) {
+      setError('Please fix any missing or invalid fields before submitting.');
       return;
     }
 
     setLoading(true);
-    setError(null);
-
-    if (!selectedCollege || !isValidCourseValue(selectedCourse)) {
-      setError('Please select a valid college and course before submitting');
-      setLoading(false);
-      return;
-    }
-
     const selectedCollegeObj = colleges.find(
-      c => String(c.college_id) === String(selectedCollege)
+      (c) => String(c.college_id) === String(selectedCollege)
     );
 
     const submitData = {
@@ -648,8 +596,12 @@ function ApplicationForm() {
       gender: formData.gender,
       community: formData.community,
       blood_group: formData.blood_group || '',
-      tenth_marks_percentage: formData.tenth_marks_percentage ? parseFloat(formData.tenth_marks_percentage) : null,
-      twelfth_marks_percentage: formData.twelfth_marks_percentage ? parseFloat(formData.twelfth_marks_percentage) : null,
+      tenth_marks_percentage: formData.tenth_marks_percentage
+        ? parseFloat(formData.tenth_marks_percentage)
+        : null,
+      twelfth_marks_percentage: formData.twelfth_marks_percentage
+        ? parseFloat(formData.twelfth_marks_percentage)
+        : null,
       has_diploma: false,
       has_ug: false,
       reference_name: formData.reference_name || '',
@@ -658,34 +610,11 @@ function ApplicationForm() {
     try {
       const result = await submitApplication(submitData);
       if (result.success) {
+        setSubmittedAppId(result.application_id || '');
         setShowSuccessModal(true);
         setCountdown(5);
-        setFormData({
-          first_name: '',
-          last_name: '',
-          mobile_number: '',
-          date_of_birth: '',
-          email_id: '',
-          aadhar_number: '',
-          father_name: '',
-          father_mobile: '',
-          mother_name: '',
-          mother_mobile: '',
-          address_line1: '',
-          address_line2: '',
-          city: '',
-          pincode: '',
-          gender: '',
-          community: '',
-          blood_group: '',
-          tenth_marks_percentage: '',
-          twelfth_marks_percentage: '',
-          reference_name: '',
-        });
-        setValidationErrors({});
-        setTouched({});
       } else {
-        setError(result.error || 'Failed to submit application');
+        setError(result.error || 'Failed to submit application.');
       }
     } catch (err) {
       setError(err.response?.data?.error || 'An error occurred. Please try again.');
@@ -694,352 +623,528 @@ function ApplicationForm() {
     }
   };
 
-  // Countdown and redirect to home page
   useEffect(() => {
-    let timer;
-    let countdownInterval;
-
-    if (showSuccessModal) {
-      countdownInterval = setInterval(() => {
-        setCountdown((prev) => {
-          if (prev <= 1) {
-            clearInterval(countdownInterval);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-
-      timer = setTimeout(() => {
-        setShowSuccessModal(false);
-        navigate('/', {
-          state: { successMessage: 'Application submitted successfully!' },
-        });
-      }, 5000);
-    }
-
+    if (!showSuccessModal) return undefined;
+    const interval = setInterval(() => {
+      setCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    const timer = setTimeout(() => {
+      setShowSuccessModal(false);
+      navigate('/', { state: { success: true, message: 'Application submitted successfully!' } });
+    }, 5000);
     return () => {
-      if (timer) clearTimeout(timer);
-      if (countdownInterval) clearInterval(countdownInterval);
+      clearInterval(interval);
+      clearTimeout(timer);
     };
   }, [showSuccessModal, navigate]);
 
-  const isSelectionComplete =
-    selectedCollege &&
-    selectedCategory &&
-    selectedDegreeType &&
-    isValidCourseValue(selectedCourse);
+  const inputClass = (name) =>
+    `w-full h-11 px-3 rounded-xl border text-sm text-[#081b2f] bg-slate-50 focus:bg-white transition-colors ${
+      validationErrors[name] && touched[name]
+        ? 'border-rose-400 bg-rose-50/40'
+        : 'border-slate-200'
+    }`;
 
-  const steps = [
-    { number: 1, title: 'College', icon: <FaUniversity />, isComplete: !!selectedCollege },
-    { number: 2, title: 'Category', icon: <FaBookOpen />, isComplete: !!selectedCategory },
-    { number: 3, title: 'Degree', icon: <FaGraduationCap />, isComplete: !!selectedDegreeType },
-    { number: 4, title: 'Course', icon: <FaUserGraduate />, isComplete: isValidCourseValue(selectedCourse) },
-  ];
-
-  // Helper function to render input with validation
-  const renderInput = (label, name, type = "text", required = true, placeholder = "", options = null, customProps = {}) => {
+  const renderInput = (
+    label,
+    name,
+    type = 'text',
+    required = true,
+    placeholder = '',
+    options = null,
+    customProps = {}
+  ) => {
     const hasError = validationErrors[name] && touched[name];
-    const isOptional = name === 'mother_mobile' || name === 'address_line2';
-
     return (
-      <div className={`input-group ${hasError ? 'has-error' : ''}`}>
-        <label>
-          {label} {required && !isOptional && <span className="required-star">*</span>}
-          {!required && <span className="optional-badge">Optional</span>}
+      <div className="space-y-1">
+        <label htmlFor={`field-${name}`} className="block text-xs font-bold text-[#081b2f]">
+          {label} {required ? <span className="text-rose-500">*</span> : <span className="text-slate-400 font-normal">(Optional)</span>}
         </label>
         {options ? (
           <select
+            id={`field-${name}`}
             name={name}
             value={formData[name]}
             onChange={handleFormChange}
             onBlur={() => handleBlur(name)}
-            required={required && !isOptional}
+            className={inputClass(name)}
           >
             <option value="">Select {label}</option>
-            {options.map(option => (
-              <option key={option.value} value={option.value}>
-                {option.label}
+            {options.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
               </option>
             ))}
           </select>
         ) : (
           <input
+            id={`field-${name}`}
             type={type}
             name={name}
             value={formData[name]}
             onChange={handleFormChange}
             onBlur={() => handleBlur(name)}
             placeholder={placeholder}
-            required={required && !isOptional}
+            className={inputClass(name)}
             {...customProps}
           />
         )}
-        {name === 'pincode' && formData[name] && (
-          <small className="character-counter">
-            {formData[name].length}/6 digits
-          </small>
-        )}
         {hasError && (
-          <div className="error-message">
-            <FaExclamationCircle /> {validationErrors[name]}
-          </div>
+          <p className="text-[11px] font-medium text-rose-600 flex items-center gap-1">
+            <FaExclamationCircle aria-hidden="true" /> {validationErrors[name]}
+          </p>
         )}
       </div>
     );
   };
 
   return (
-    <>
-    <Navbar />
-    <main className="app-shell-modern">
-      {/* Success Modal */}
-      {showSuccessModal && (
-        <div className="success-modal-overlay" onClick={handleCloseModal}>
-          <div className="success-modal-modern" onClick={(e) => e.stopPropagation()}>
-            <button className="success-modal-close" onClick={handleCloseModal}>×</button>
-            <SuccessIconWithBurst />
-            <h3>Application Submitted Successfully!</h3>
-            <p>We will reach you soon. Thank you for choosing <span className='brand-name-modern'>LevelUp</span></p>
-            <p className="redirect-note">
-              Redirecting to <strong>Home Page</strong> in <span className="countdown">{countdown}</span> second{countdown !== 1 ? 's' : ''}...
+    <div className="min-h-screen flex flex-col bg-[#f6f8fb] text-slate-900">
+      <Navbar />
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+        {showSuccessModal && (
+          <div className="fixed inset-0 z-50 bg-[#081b2f]/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="corner-frame-card max-w-md w-full p-6 sm:p-8 text-center space-y-4"
+            >
+              <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl">
+                <FaCheckCircle />
+              </div>
+              <h2 className="text-2xl font-extrabold text-[#081b2f]">
+                Application Submitted!
+              </h2>
+              {submittedAppId && (
+                <p className="font-mono text-xs font-bold text-[#2459dc]">
+                  Reference: {submittedAppId}
+                </p>
+              )}
+              <p className="text-sm text-slate-600">
+                Thank you for applying through LevelUp. Our advisory team will reach out shortly.
+              </p>
+              <p className="text-xs text-slate-500 tabular-nums">
+                Redirecting to Home in <strong>{countdown}</strong>s...
+              </p>
+              <div className="grid grid-cols-2 gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSuccessModal(false);
+                    navigate('/my-applications');
+                  }}
+                  className="min-h-[44px] rounded-xl border border-slate-200 text-xs font-semibold text-[#081b2f]"
+                >
+                  Track Application
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSuccessModal(false);
+                    navigate('/', { state: { success: true, message: 'Application submitted successfully!' } });
+                  }}
+                  className="min-h-[44px] rounded-xl bg-[#0e3447] text-white text-xs font-semibold"
+                >
+                  Return Home
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+
+        {/* Dark Sculpted Banner Header */}
+        <section className="dark-sculpt-band rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[var(--depth-md)]">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-300">
+              Admission Application
             </p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
+              Apply in 4 Guided Steps
+            </h1>
           </div>
-        </div>
-      )}
-
-      {!showSuccessModal && (
-        <div className="form-container-modern">
-          <div className="form-header-modern">
-            <div className="logo-section">
-              <img src="/levelup-logo-horizontal.png" alt="LevelUp logo" className="logo-modern" />
-              <div className="brand-section">
-                <span className="brand-name-modern">LevelUp</span>
-                <span className="brand-tagline">Education Consultancy</span>
-              </div>
-            </div>
-            <h1>Scholarship Form</h1>
-            <p>Fill in the details to apply for your desired course</p>
+          <div className="bg-white/10 border border-white/20 rounded-2xl px-4 py-2 text-center self-start sm:self-auto tabular-nums">
+            <span className="text-xs text-slate-300">Step</span>{' '}
+            <strong className="text-lg text-amber-300 font-extrabold">{wizardStep}</strong>
+            <span className="text-xs text-slate-300"> / 4</span>
           </div>
+        </section>
 
-          <div className="progress-steps">
-            {steps.map((step, index) => (
-              <div key={step.number} className={`step-item ${step.isComplete ? 'completed' : ''} ${currentStep === step.number ? 'active' : ''}`}>
-                <div className="step-circle">
-                  {step.isComplete ? <FaCheckCircle /> : step.number}
+        {/* Horizontal Step Stepper */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {WIZARD_STEPS.map((step) => {
+            const active = wizardStep === step.id;
+            const completed = wizardStep > step.id;
+            const Icon = step.icon;
+            return (
+              <button
+                key={step.id}
+                type="button"
+                onClick={() => {
+                  if (step.id < wizardStep || (step.id === 2 && isSelectionComplete)) {
+                    setWizardStep(step.id);
+                  }
+                }}
+                className={`p-3 rounded-2xl border text-left transition-all flex items-center gap-2.5 ${
+                  active
+                    ? 'bg-white border-[#0e3447] shadow-md'
+                    : completed
+                      ? 'bg-[#eef3ff] border-[#2459dc]/30 text-[#081b2f]'
+                      : 'bg-white/70 border-slate-200 text-slate-500'
+                }`}
+              >
+                <span
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs shrink-0 ${
+                    active
+                      ? 'bg-[#0e3447] text-amber-300'
+                      : completed
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {completed ? <FaCheckCircle /> : <Icon />}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Step 0{step.id}
+                  </div>
+                  <div className="text-xs font-extrabold text-[#081b2f] truncate">{step.title}</div>
                 </div>
-                <div className="step-label">{step.title}</div>
-                {index < steps.length - 1 && <div className="step-line" />}
-              </div>
-            ))}
-          </div>
+              </button>
+            );
+          })}
+        </div>
 
-          <form onSubmit={handleSubmit} className="form-modern" noValidate>
-            {/* Course Selection Section */}
-            <div className="card-modern">
-              <div className="card-title"><FaGraduationCap /> Course Selection</div>
-              <div className="form-grid-2">
-                <div className="input-group">
-                  <label>Select College *</label>
-                  <input
-                    type="text"
-                    placeholder="Filter colleges by name or district..."
-                    value={collegeSearch}
-                    onChange={(e) => setCollegeSearch(e.target.value)}
-                    style={{ marginBottom: '8px' }}
-                  />
-                  <select value={selectedCollege} onChange={handleCollegeChange}>
-                    <option value="">-- Choose College --</option>
-                    {colleges
-                      .filter((college) => {
-                        if (!collegeSearch.trim()) return true;
-                        const q = collegeSearch.toLowerCase();
-                        return (
-                          String(college.college_id) === String(selectedCollege) ||
-                          college.college_name?.toLowerCase().includes(q) ||
-                          college.location_city?.toLowerCase().includes(q)
-                        );
-                      })
-                      .map((college, index) => (
-                        <option key={`college-${college.college_id}-${index}`} value={college.college_id}>
-                          {college.location_city} - {college.college_name}
+        {/* Wizard Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <form onSubmit={handleSubmit} noValidate className="lg:col-span-8 corner-frame-card p-5 sm:p-7 space-y-5">
+            {wizardStep === 1 && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h2 className="text-lg font-extrabold text-[#081b2f]">1. Institution &amp; Programme</h2>
+                  <span className="text-xs text-slate-500">Required</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <label htmlFor="college-filter-input" className="block text-xs font-bold text-[#081b2f]">
+                      Filter &amp; Choose College <span className="text-rose-500">*</span>
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        id="college-filter-input"
+                        type="text"
+                        placeholder="Type college name or district..."
+                        value={collegeSearch}
+                        onChange={(e) => setCollegeSearch(e.target.value)}
+                        className="h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+                      />
+                      <select
+                        aria-label="Select College"
+                        value={selectedCollege}
+                        onChange={handleCollegeChange}
+                        className="h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-[#081b2f]"
+                      >
+                        <option value="">-- Choose College --</option>
+                        {colleges
+                          .filter((college) => {
+                            if (!collegeSearch.trim()) return true;
+                            const q = collegeSearch.toLowerCase();
+                            return (
+                              String(college.college_id) === String(selectedCollege) ||
+                              college.college_name?.toLowerCase().includes(q) ||
+                              college.location_city?.toLowerCase().includes(q)
+                            );
+                          })
+                          .map((college, index) => (
+                            <option key={`col-${college.college_id}-${index}`} value={college.college_id}>
+                              {college.location_city} - {college.college_name}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-xs font-bold text-[#081b2f]">
+                      Programme Category <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={selectedCategory}
+                      onChange={handleCategoryChange}
+                      disabled={!selectedCollege || loadingFields.categories}
+                      className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm text-[#081b2f] disabled:opacity-50"
+                    >
+                      <option value="">-- Choose Category --</option>
+                      {categories.map((cat) => (
+                        <option key={cat.code} value={cat.code}>
+                          {cat.name}
                         </option>
                       ))}
-                  </select>
-                </div>
+                    </select>
+                  </div>
 
-                <div className="input-group">
-                  <label>Select Category *</label>
-                  <select value={selectedCategory} onChange={handleCategoryChange} disabled={!selectedCollege || loadingFields.categories}>
-                    <option value="">-- Choose Category --</option>
-                    {categories.map((cat, index) => (
-                      <option key={`category-${cat.code}-${index}`} value={cat.code}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="input-group">
-                  <label>Select Degree Type *</label>
-                  <select value={selectedDegreeType} onChange={handleDegreeTypeChange} disabled={!selectedCategory || loadingFields.degreeTypes}>
-                    <option value="">-- Choose Degree Type --</option>
-                    {degreeTypes.map((deg, index) => (
-                      <option key={`degree-${deg.code}-${index}`} value={deg.code}>
-                        {deg.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="input-group">
-                  <label>Select Course *</label>
-                  <select
-                    value={selectedCourse}
-                    onChange={handleCourseChange}
-                    disabled={!selectedDegreeType || loadingFields.courses}
-                  >
-                    <option value="">-- Choose Course --</option>
-                    {courses.map((course, index) => {
-                      const cid = resolveCourseId(course);
-                      if (cid === null) return null;
-                      return (
-                        <option key={`course-${cid}-${index}`} value={String(cid)}>
-                          {course.course_name} ({course.course_code})
+                  <div className="space-y-1">
+                    <label className="block text-xs font-bold text-[#081b2f]">
+                      Degree Level <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={selectedDegreeType}
+                      onChange={handleDegreeTypeChange}
+                      disabled={!selectedCategory || loadingFields.degreeTypes}
+                      className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm text-[#081b2f] disabled:opacity-50"
+                    >
+                      <option value="">-- Choose Degree Level --</option>
+                      {degreeTypes.map((deg) => (
+                        <option key={deg.code} value={deg.code}>
+                          {deg.name}
                         </option>
-                      );
-                    })}
-                  </select>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-xs font-bold text-[#081b2f]">
+                      Course Specialisation <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={selectedCourse}
+                      onChange={handleCourseChange}
+                      disabled={!selectedDegreeType || loadingFields.courses}
+                      className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm text-[#081b2f] disabled:opacity-50"
+                    >
+                      <option value="">-- Choose Course --</option>
+                      {courses.map((course, idx) => {
+                        const cid = resolveCourseId(course);
+                        if (!cid) return null;
+                        return (
+                          <option key={`c-${cid}-${idx}`} value={String(cid)}>
+                            {course.course_name} ({course.course_code})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label htmlFor="field-reference_name" className="block text-xs font-bold text-[#081b2f]">
+                      Reference Name <span className="text-slate-400 font-normal">(Optional)</span>
+                    </label>
+                    <input
+                      id="field-reference_name"
+                      type="text"
+                      name="reference_name"
+                      value={formData.reference_name || ''}
+                      onChange={handleFormChange}
+                      placeholder="Advisor or friend reference"
+                      className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm"
+                    />
+                  </div>
                 </div>
               </div>
-
-              {isSelectionComplete && (
-                <div className="selection-summary-modern">
-                  <div className="summary-title">Selected Course Summary</div>
-                  <div className="summary-grid">
-                    <div><strong>College:</strong> {collegeName}</div>
-                    <div><strong>Category:</strong> {selectedCategoryName}</div>
-                    <div><strong>Degree Type:</strong> {selectedDegreeTypeName}</div>
-                    <div><strong>Course:</strong> {selectedCourseName}</div>
-                  </div>
-                </div>
-              )}
-
-              <div className="input-group full-width">
-                <label>Reference Name</label>
-                <input type="text" name="reference_name" value={formData.reference_name || ''} onChange={handleFormChange} placeholder="Enter reference name" />
-                <small className="field-hint">Who referred you to this college? (Optional)</small>
-              </div>
-            </div>
-
-            {/* Personal Details Section */}
-            {isSelectionComplete && (
-              <>
-                <div className="card-modern">
-                  <div className="card-title"><FaUserGraduate /> Personal Details</div>
-                  <div className="form-grid-2">
-                    {renderInput('First Name', 'first_name', 'text', true, 'Enter first name')}
-                    {renderInput('Last Name', 'last_name', 'text', true, 'Enter last name')}
-                    {renderInput('Mobile Number', 'mobile_number', 'tel', true, '10-digit mobile number')}
-                    {renderInput('Date of Birth', 'date_of_birth', 'date', true, 'YYYY-MM-DD', null, {
-                      max: dateLimits.max,
-                      min: dateLimits.min
-                    })}
-                    {renderInput('Email ID', 'email_id', 'email', true, 'example@domain.com')}
-                    {renderInput('Aadhar Number', 'aadhar_number', 'text', true, 'XXXX XXXX XXXX')}
-
-                    <div className="input-group">
-                      <label>Gender *</label>
-                      <select name="gender" value={formData.gender} onChange={handleFormChange} onBlur={() => handleBlur('gender')} required>
-                        <option value="">Select Gender</option>
-                        <option value="male">Male</option>
-                        <option value="female">Female</option>
-                        <option value="other">Other</option>
-                      </select>
-                      {validationErrors.gender && touched.gender && (
-                        <div className="error-message"><FaExclamationCircle /> {validationErrors.gender}</div>
-                      )}
-                    </div>
-
-                    <div className="input-group">
-                      <label>Community *</label>
-                      <select name="community" value={formData.community} onChange={handleFormChange} onBlur={() => handleBlur('community')} required>
-                        <option value="">Select Community</option>
-                        <option value="OC">OC</option>
-                        <option value="BC">BC</option>
-                        <option value="MBC">MBC</option>
-                        <option value="SC">SC</option>
-                        <option value="ST">ST</option>
-                        <option value="SCA">SCA</option>
-                        <option value="BCM">BCM</option>
-                        <option value="DNC">DNC</option>
-                      </select>
-                      {validationErrors.community && touched.community && (
-                        <div className="error-message"><FaExclamationCircle /> {validationErrors.community}</div>
-                      )}
-                    </div>
-
-                    <div className="input-group">
-                      <label>Blood Group</label>
-                      <select name="blood_group" value={formData.blood_group} onChange={handleFormChange}>
-                        <option value="">Select Blood Group</option>
-                        <option value="A+">A+</option>
-                        <option value="A-">A-</option>
-                        <option value="B+">B+</option>
-                        <option value="B-">B-</option>
-                        <option value="AB+">AB+</option>
-                        <option value="AB-">AB-</option>
-                        <option value="O+">O+</option>
-                        <option value="O-">O-</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="card-modern">
-                  <div className="card-title"><FaUsers /> Parent Details</div>
-                  <div className="form-grid-2">
-                    {renderInput('Father Name', 'father_name', 'text', true, "Enter father's name")}
-                    {renderInput('Father Mobile', 'father_mobile', 'tel', true, "10-digit mobile number")}
-                    {renderInput('Mother Name', 'mother_name', 'text', true, "Enter mother's name")}
-                    {renderInput('Mother Mobile', 'mother_mobile', 'tel', false, "10-digit mobile number (Optional)")}
-                  </div>
-                </div>
-
-                <div className="card-modern">
-                  <div className="card-title"><FaGraduationCap /> Education Details</div>
-                  <div className="form-grid-2">
-                    {renderInput('10th Percentage', 'tenth_marks_percentage', 'text', true, 'Enter percentage (0-100)')}
-                    {renderInput('12th Percentage', 'twelfth_marks_percentage', 'text', true, 'Enter percentage (0-100)')}
-                    <div className="full-width">
-                      <small className="input-small">Note: If result not declared, enter 0 as percentage.</small>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="card-modern">
-                  <div className="card-title"><FaMapMarkerAlt /> Address Details</div>
-                  <div className="form-grid-2">
-                    {renderInput('Address Line 1', 'address_line1', 'text', true, 'Street/House name')}
-                    {renderInput('Address Line 2', 'address_line2', 'text', false, 'Area/Locality (Optional)')}
-                    {renderInput('City/District', 'city', 'text', true, 'Enter city or district name')}
-                    {renderInput('Pincode', 'pincode', 'text', true, 'Enter 6-digit pincode', null, { maxLength: 6 })}
-                  </div>
-                </div>
-              </>
             )}
 
-            {error && <div className="error-message-modern">{error}</div>}
+            {wizardStep === 2 && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h2 className="text-lg font-extrabold text-[#081b2f]">2. Personal Details</h2>
+                  <span className="text-xs text-slate-500">All fields verified</span>
+                </div>
 
-            <button type="submit" className="submit-btn-modern" disabled={loading || !isSelectionComplete}>
-              {loading ? 'Submitting...' : 'Submit Application'} <FaArrowRight />
-            </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {renderInput('First Name', 'first_name', 'text', true, 'Enter first name')}
+                  {renderInput('Last Name', 'last_name', 'text', true, 'Enter last name')}
+                  {renderInput('Mobile Number', 'mobile_number', 'tel', true, '10-digit mobile number')}
+                  {renderInput('Email ID', 'email_id', 'email', true, 'name@example.com')}
+                  {renderInput('Date of Birth', 'date_of_birth', 'date', true, 'YYYY-MM-DD', null, {
+                    max: dateLimits.max,
+                    min: dateLimits.min,
+                  })}
+                  {renderInput('Aadhar Number', 'aadhar_number', 'text', true, 'XXXX XXXX XXXX')}
+                  {renderInput('Gender', 'gender', 'select', true, '', [
+                    { value: 'male', label: 'Male' },
+                    { value: 'female', label: 'Female' },
+                    { value: 'other', label: 'Other' },
+                  ])}
+                  {renderInput('Community', 'community', 'select', true, '', [
+                    { value: 'OC', label: 'OC' },
+                    { value: 'BC', label: 'BC' },
+                    { value: 'MBC', label: 'MBC' },
+                    { value: 'SC', label: 'SC' },
+                    { value: 'ST', label: 'ST' },
+                    { value: 'SCA', label: 'SCA' },
+                    { value: 'BCM', label: 'BCM' },
+                    { value: 'DNC', label: 'DNC' },
+                  ])}
+                  {renderInput('Blood Group', 'blood_group', 'select', false, '', [
+                    { value: 'A+', label: 'A+' },
+                    { value: 'A-', label: 'A-' },
+                    { value: 'B+', label: 'B+' },
+                    { value: 'B-', label: 'B-' },
+                    { value: 'AB+', label: 'AB+' },
+                    { value: 'AB-', label: 'AB-' },
+                    { value: 'O+', label: 'O+' },
+                    { value: 'O-', label: 'O-' },
+                  ])}
+                </div>
+              </div>
+            )}
+
+            {wizardStep === 3 && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h2 className="text-lg font-extrabold text-[#081b2f]">3. Parents &amp; Academic Marks</h2>
+                  <span className="text-xs text-slate-500">Enter 0 if 12th pending</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {renderInput("Father's Name", 'father_name', 'text', true, "Enter father's name")}
+                  {renderInput("Father's Mobile", 'father_mobile', 'tel', true, '10-digit mobile number')}
+                  {renderInput("Mother's Name", 'mother_name', 'text', true, "Enter mother's name")}
+                  {renderInput("Mother's Mobile", 'mother_mobile', 'tel', false, '10-digit mobile number')}
+                  {renderInput('10th Percentage', 'tenth_marks_percentage', 'text', true, 'e.g. 88.5')}
+                  {renderInput('12th Percentage', 'twelfth_marks_percentage', 'text', true, 'e.g. 91.0 (or 0 if awaited)')}
+                </div>
+              </div>
+            )}
+
+            {wizardStep === 4 && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h2 className="text-lg font-extrabold text-[#081b2f]">4. Address &amp; Final Review</h2>
+                  <span className="text-xs text-slate-500">Final step</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {renderInput('Address Line 1', 'address_line1', 'text', true, 'Street / House name')}
+                  {renderInput('Address Line 2', 'address_line2', 'text', false, 'Area / Locality')}
+                  {renderInput('City / District', 'city', 'text', true, 'Enter district name')}
+                  {renderInput('Pincode', 'pincode', 'text', true, '6-digit pincode', null, {
+                    maxLength: 6,
+                  })}
+                </div>
+
+                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-xs space-y-1.5">
+                  <div className="font-bold text-[#081b2f] uppercase tracking-wider text-[11px]">
+                    Application Summary Preview
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+                    <div>
+                      <strong className="text-[#081b2f]">Applicant:</strong> {formData.first_name}{' '}
+                      {formData.last_name}
+                    </div>
+                    <div>
+                      <strong className="text-[#081b2f]">Mobile:</strong> {formData.mobile_number}
+                    </div>
+                    <div>
+                      <strong className="text-[#081b2f]">Institution:</strong> {collegeName}
+                    </div>
+                    <div>
+                      <strong className="text-[#081b2f]">Course:</strong> {selectedCourseName}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+                {error}
+              </div>
+            )}
+
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+              {wizardStep > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setWizardStep((prev) => prev - 1);
+                  }}
+                  className="min-h-[44px] px-5 rounded-full border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-[#081b2f] inline-flex items-center gap-2"
+                >
+                  <FaArrowLeft className="text-xs" aria-hidden="true" /> Previous
+                </button>
+              ) : (
+                <span className="text-xs text-slate-500">All fields encrypted &amp; secure</span>
+              )}
+
+              {wizardStep < 4 ? (
+                <button
+                  type="button"
+                  onClick={handleNextStep}
+                  className="min-h-[44px] px-6 rounded-full bg-[#0e3447] hover:bg-[#2459dc] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm transition-colors"
+                >
+                  Continue <FaArrowRight className="text-xs" aria-hidden="true" />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="min-h-[44px] px-7 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm transition-colors"
+                >
+                  {loading ? 'Submitting...' : 'Submit Application'}{' '}
+                  <FaArrowRight className="text-xs" aria-hidden="true" />
+                </button>
+              )}
+            </div>
           </form>
+
+          {/* Compact Live Selection Summary Side Panel */}
+          <aside className="lg:col-span-4 space-y-4">
+            <div className="bg-white rounded-3xl border border-slate-200/80 shadow-[var(--depth-md)] overflow-hidden">
+              <div className="relative h-36">
+                <SafeImage
+                  src={campusImages.emblem}
+                  alt="Academic admission planning desk"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#081b2f]/90 via-[#081b2f]/35 to-transparent" />
+                <div className="absolute bottom-3 left-4 right-4 text-white">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                    Live Selection Summary
+                  </p>
+                  <p className="text-sm font-extrabold leading-snug">
+                    {collegeName || 'Choose your college in Step 1'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-4 divide-y divide-slate-100 text-xs">
+                <div className="flex justify-between gap-2 py-2.5">
+                  <span className="text-slate-500">Category</span>
+                  <span className="font-bold text-[#081b2f] text-right">
+                    {selectedCategoryName || '—'}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2 py-2.5">
+                  <span className="text-slate-500">Degree</span>
+                  <span className="font-bold text-[#081b2f] text-right">
+                    {selectedDegreeTypeName || '—'}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2 py-2.5">
+                  <span className="text-slate-500">Course</span>
+                  <span className="font-bold text-[#081b2f] text-right line-clamp-2">
+                    {selectedCourseName || '—'}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2 pt-2.5">
+                  <span className="text-slate-500">Applicant</span>
+                  <span className="font-bold text-[#081b2f] text-right">
+                    {formData.first_name
+                      ? `${formData.first_name} ${formData.last_name}`.trim()
+                      : 'Not entered yet'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </aside>
         </div>
-      )}
-    </main>
-    <Footer />
-    </>
+      </main>
+
+      <Footer />
+    </div>
   );
 }
 

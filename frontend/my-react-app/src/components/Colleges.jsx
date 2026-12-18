@@ -1,105 +1,59 @@
-import { useState, useEffect, useMemo, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import Navbar from "./Navbar";
-import { getColleges, getCollegeCourses } from "../services/api";
-import Footer from "./Footer";
-import { campusImages } from "../data/campusImages";
-import "../styles/colleges.css";
-import { FaBars, FaExternalLinkAlt, FaHeart, FaMapMarkerAlt, FaSearch, FaTh, FaFilter, FaSortAmountDown, FaChevronDown } from "react-icons/fa";
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import Navbar from './Navbar';
+import Footer from './Footer';
+import SafeImage from './SafeImage';
+import { getColleges } from '../services/api';
+import { campusImages } from '../data/campusImages';
+import {
+  FaSearch,
+  FaMapMarkerAlt,
+  FaTh,
+  FaBars,
+  FaFilter,
+  FaChevronLeft,
+  FaChevronRight,
+  FaCheckCircle,
+  FaTimes,
+} from 'react-icons/fa';
 
-/* ── animation helpers ── */
-const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
-};
+const CITY_PRIORITY_ORDER = [
+  'Chennai',
+  'Coimbatore',
+  'Tiruchirappalli',
+  'Madurai',
+  'Salem',
+  'Perambalur',
+];
 
-function CollegeImageDisplay({ college, getLogoLetters }) {
-  // Use all_images from serializer or combine college_images and campus_images
-  const allImages = Array.isArray(college.all_images)
-    ? college.all_images.filter(Boolean)
-    : (college.college_images || []).concat(college.campus_images || []).filter(Boolean);
-
-  const fallbackImage = college.banner_image || "";
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [hasImageError, setHasImageError] = useState(false);
-
-  const rotationInterval = 5000;
-  const zoomAmount = 1.03;
-
-  useEffect(() => {
-    if (allImages.length <= 1) return;
-
-    const interval = window.setInterval(() => {
-      setCurrentImageIndex((prev) => (prev + 1) % allImages.length);
-    }, rotationInterval);
-
-    return () => window.clearInterval(interval);
-  }, [allImages.length, rotationInterval]);
-
-  const hasImages = allImages.length > 0;
-  const activeImage = hasImages ? allImages[currentImageIndex] : fallbackImage;
-  const shouldShowImage = hasImages || (fallbackImage && !hasImageError);
-
-  return (
-    <div className="card-image-box">
-      {shouldShowImage ? (
-        <AnimatePresence mode="wait">
-          <motion.img
-            key={activeImage}
-            src={activeImage}
-            alt={college.college_name || college.name}
-            className="card-image"
-            initial={{ opacity: 0, scale: zoomAmount + 0.02 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: zoomAmount }}
-            transition={{ duration: 0.45, ease: "easeOut" }}
-            onError={() => setHasImageError(true)}
-          />
-        </AnimatePresence>
-      ) : (
-        <div className="card-image-fallback">
-          <img
-            src={campusImages.campus}
-            alt={`${college.college_name || college.name || "Institution"} campus`}
-            className="card-image"
-            loading="lazy"
-          />
-          <div className="card-image-fallback-badge">
-            {getLogoLetters(college.college_name || college.name)}
-          </div>
-        </div>
-      )}
-    </div>
-  );
+function getLogoLetters(name) {
+  if (!name) return 'CL';
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join('')
+    .substring(0, 3)
+    .toUpperCase();
 }
 
-function SectionReveal({ children, className, delay = 0 }) {
-  return (
-    <motion.div
-      className={className}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-50px" }}
-      variants={{
-        hidden: { opacity: 0, y: 20 },
-        visible: { opacity: 1, y: 0, transition: { delay, duration: 0.5 } }
-      }}
-    >
-      {children}
-    </motion.div>
-  );
+function getCollegePrimaryImage(college, index = 0) {
+  if (Array.isArray(college.all_images) && college.all_images[0]) return college.all_images[0];
+  if (Array.isArray(college.college_images) && college.college_images[0]) return college.college_images[0];
+  if (Array.isArray(college.campus_images) && college.campus_images[0]) return college.campus_images[0];
+  if (college.banner_image) return college.banner_image;
+  return index % 3 === 0 ? '/5.jpeg' : index % 3 === 1 ? campusImages.campus : campusImages.main;
 }
 
-// Mobile Filter Drawer Component
-function MobileFilterDrawer({
+function MobileFilterSheet({
+  isOpen,
+  onClose,
   filters,
   setFilters,
   uniqueCities,
   uniqueCategories,
   uniqueInstitutionTypes,
-  isOpen,
-  onClose,
 }) {
   const [localFilters, setLocalFilters] = useState(filters);
 
@@ -113,472 +67,674 @@ function MobileFilterDrawer({
   };
 
   const handleReset = () => {
-    const resetState = { city: "All", category: "All", institutionType: "All" };
-    setLocalFilters(resetState);
-    setFilters(resetState);
+    const reset = { city: 'All', category: 'All', institutionType: 'All' };
+    setLocalFilters(reset);
+    setFilters(reset);
     onClose();
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="mobile-filter-overlay" onClick={onClose}>
-      <div className="mobile-filter-drawer" onClick={(e) => e.stopPropagation()}>
-        <div className="mobile-filter-header">
-          <h3>Filter Colleges</h3>
-          <button className="mobile-filter-close" onClick={onClose}>×</button>
-        </div>
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 z-50 bg-[#081b2f]/50 backdrop-blur-[2px] md:hidden"
+          />
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+            className="fixed inset-x-0 bottom-0 z-50 md:hidden bg-white rounded-t-3xl border-t border-slate-200 px-5 pt-3 pb-6 shadow-[0_-18px_50px_rgba(8,27,47,0.25)]"
+          >
+            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3" />
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-display text-lg font-bold text-[#081b2f]">Filter Colleges</h3>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close filters"
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100"
+              >
+                <FaTimes />
+              </button>
+            </div>
 
-        <div className="mobile-filter-content">
-          <div className="mobile-filter-group">
-            <label>District</label>
-            <select
-              value={localFilters.city}
-              onChange={(e) => setLocalFilters({ ...localFilters, city: e.target.value })}
-            >
-              {uniqueCities.map(city => (
-                <option key={city} value={city}>{city}</option>
-              ))}
-            </select>
-          </div>
+            <div className="space-y-3.5 mb-5">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  District
+                </label>
+                <select
+                  value={localFilters.city}
+                  onChange={(e) => setLocalFilters({ ...localFilters, city: e.target.value })}
+                  className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-[#081b2f]"
+                >
+                  {uniqueCities.map((city) => (
+                    <option key={city} value={city}>
+                      {city === 'All' ? 'All Districts' : city}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div className="mobile-filter-group">
-            <label>Programme Category</label>
-            <select
-              value={localFilters.category}
-              onChange={(e) => setLocalFilters({ ...localFilters, category: e.target.value })}
-            >
-              {uniqueCategories.map(category => (
-                <option key={category} value={category}>{category}</option>
-              ))}
-            </select>
-          </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Programme Category
+                </label>
+                <select
+                  value={localFilters.category}
+                  onChange={(e) => setLocalFilters({ ...localFilters, category: e.target.value })}
+                  className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-[#081b2f]"
+                >
+                  {uniqueCategories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat === 'All' ? 'All Categories' : cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div className="mobile-filter-group">
-            <label>Institution Type</label>
-            <select
-              value={localFilters.institutionType}
-              onChange={(e) => setLocalFilters({ ...localFilters, institutionType: e.target.value })}
-            >
-              {uniqueInstitutionTypes.map(type => (
-                <option key={type} value={type}>{type === "All" ? "All Types" : type}</option>
-              ))}
-            </select>
-          </div>
-        </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Institution Type
+                </label>
+                <select
+                  value={localFilters.institutionType}
+                  onChange={(e) =>
+                    setLocalFilters({ ...localFilters, institutionType: e.target.value })
+                  }
+                  className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-[#081b2f]"
+                >
+                  {uniqueInstitutionTypes.map((type) => (
+                    <option key={type} value={type}>
+                      {type === 'All' ? 'All Institution Types' : type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-        <div className="mobile-filter-actions">
-          <button className="filter-reset-btn" onClick={handleReset}>Reset</button>
-          <button className="filter-apply-btn" onClick={handleApply}>Apply Filters</button>
-        </div>
-      </div>
-    </div>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={handleReset}
+                className="min-h-[46px] rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-[#081b2f]"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={handleApply}
+                className="min-h-[46px] rounded-xl bg-[#0e3447] text-white text-sm font-semibold shadow-sm"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
   );
 }
 
 function Colleges() {
   const navigate = useNavigate();
+  const resultsTopRef = useRef(null);
+
   const [colleges, setColleges] = useState([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filters, setFilters] = useState({ city: "All", category: "All", institutionType: "All" });
-  const [sortBy, setSortBy] = useState("popularity");
-  const [viewMode, setViewMode] = useState("grid");
-  const [visibleCount, setVisibleCount] = useState(24);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filters, setFilters] = useState({ city: 'All', category: 'All', institutionType: 'All' });
+  const [sortBy, setSortBy] = useState('popularity');
+  const [viewMode, setViewMode] = useState('grid');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
 
-  // Priority order for Tamil Nadu districts
-  const cityPriorityOrder = ["Chennai", "Coimbatore", "Tiruchirappalli", "Madurai", "Salem", "Perambalur"];
-
-  // Check screen size for responsive design
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Get unique cities for filters with priority sorting
-  const uniqueCities = useMemo(() => {
-    const cities = new Set();
-    colleges.forEach(college => {
-      if (college.location_city) cities.add(college.location_city);
-    });
-
-    const cityArray = Array.from(cities);
-
-    // Sort cities: priority cities first, then alphabetical
-    const priorityCities = cityArray.filter(city => cityPriorityOrder.includes(city));
-    const otherCities = cityArray.filter(city => !cityPriorityOrder.includes(city)).sort();
-
-    // Sort priority cities according to the priority order
-    priorityCities.sort((a, b) => {
-      return cityPriorityOrder.indexOf(a) - cityPriorityOrder.indexOf(b);
-    });
-
-    return ["All", ...priorityCities, ...otherCities];
-  }, [colleges]);
-
-  // Get unique categories from courses_offered_display array
-  const uniqueCategories = useMemo(() => {
-    const categories = new Set();
-    colleges.forEach(college => {
-      // Handle courses_offered_display as an array
-      if (college.courses_offered_display && Array.isArray(college.courses_offered_display)) {
-        college.courses_offered_display.forEach(course => {
-          if (course && typeof course === 'string') {
-            categories.add(course);
-          }
-        });
-      }
-      // Fallback to courses_offered string if available
-      else if (college.courses_offered && typeof college.courses_offered === 'string') {
-        categories.add(college.courses_offered);
-      }
-      // Fallback to category field
-      else if (college.category && typeof college.category === 'string') {
-        categories.add(college.category);
-      }
-    });
-    return ["All", ...Array.from(categories).sort()];
-  }, [colleges]);
-
-  const uniqueInstitutionTypes = useMemo(() => {
-    const types = new Set();
-    colleges.forEach(college => {
-      if (college.institution_type) types.add(college.institution_type);
-    });
-    return ["All", ...Array.from(types).sort()];
-  }, [colleges]);
-
-  const getLogoLetters = (name) => {
-    if (!name) return "CL";
-    return name.split(" ").map(w => w[0]).join("").substring(0, 2).toUpperCase();
-  };
-
-  const handleApplyNow = (college) => {
-    const collegeData = {
-      college_id: college.college_id || college.id,
-      college_name: college.college_name || college.name,
-      location_city: college.location_city,
-      location_state: college.location_state,
-      university: college.university,
-      institution_type: college.institution_type,
-    };
-    // Direct navigation to application form without login check
-    navigate("/application-form", { state: { college: collegeData, quotaType: "management" } });
-  };
-
   useEffect(() => {
-    setVisibleCount(24);
-  }, [searchQuery, filters, sortBy]);
-
-  useEffect(() => {
+    let active = true;
     const fetchColleges = async () => {
       try {
         setLoading(true);
         const data = await getColleges();
-        const collegesArray = Array.isArray(data) ? data : (data.results || []);
-        setColleges(collegesArray);
-        setLoading(false);
-      } catch (err) {
-        console.error("Error fetching colleges:", err);
-        setError("Failed to load colleges");
-        setLoading(false);
+        if (!active) return;
+        const arr = Array.isArray(data) ? data : data?.results || [];
+        setColleges(arr);
+        setError(null);
+      } catch {
+        if (active) setError('Failed to load institutions directory.');
+      } finally {
+        if (active) setLoading(false);
       }
     };
     fetchColleges();
+    window.scrollTo(0, 0);
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const filteredAndSortedColleges = useMemo(() => {
-    let filtered = colleges.filter(college => {
-      const name = college.college_name || college.name || "";
-      const city = college.location_city || "";
-      const university = college.university || "";
-      const aicteId = college.aicte_id || "";
+  const uniqueCities = useMemo(() => {
+    const cities = new Set();
+    colleges.forEach((c) => {
+      if (c.location_city) cities.add(c.location_city);
+    });
+    const list = Array.from(cities);
+    const priority = list
+      .filter((c) => CITY_PRIORITY_ORDER.includes(c))
+      .sort((a, b) => CITY_PRIORITY_ORDER.indexOf(a) - CITY_PRIORITY_ORDER.indexOf(b));
+    const others = list.filter((c) => !CITY_PRIORITY_ORDER.includes(c)).sort();
+    return ['All', ...priority, ...others];
+  }, [colleges]);
 
-      // Check if college matches selected category
-      let matchesCategory = filters.category === "All";
-      if (!matchesCategory && filters.category !== "All") {
-        // Check courses_offered_display array
-        if (college.courses_offered_display && Array.isArray(college.courses_offered_display)) {
+  const uniqueCategories = useMemo(() => {
+    const categories = new Set();
+    colleges.forEach((c) => {
+      if (Array.isArray(c.courses_offered_display)) {
+        c.courses_offered_display.forEach((item) => {
+          if (item && typeof item === 'string') categories.add(item);
+        });
+      } else if (typeof c.courses_offered === 'string' && c.courses_offered) {
+        categories.add(c.courses_offered);
+      } else if (typeof c.category === 'string' && c.category) {
+        categories.add(c.category);
+      }
+    });
+    return ['All', ...Array.from(categories).sort()];
+  }, [colleges]);
+
+  const uniqueInstitutionTypes = useMemo(() => {
+    const types = new Set();
+    colleges.forEach((c) => {
+      if (c.institution_type) types.add(c.institution_type);
+    });
+    return ['All', ...Array.from(types).sort()];
+  }, [colleges]);
+
+  const filteredAndSortedColleges = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = colleges.filter((college) => {
+      const name = college.college_name || college.name || '';
+      const city = college.location_city || '';
+      const university = college.university || '';
+      const aicteId = college.aicte_id || '';
+
+      let matchesCategory = filters.category === 'All';
+      if (!matchesCategory) {
+        if (Array.isArray(college.courses_offered_display)) {
           matchesCategory = college.courses_offered_display.includes(filters.category);
-        }
-        // Fallback to courses_offered string
-        else if (college.courses_offered && typeof college.courses_offered === 'string') {
+        } else if (typeof college.courses_offered === 'string') {
           matchesCategory = college.courses_offered === filters.category;
-        }
-        // Fallback to category field
-        else if (college.category && typeof college.category === 'string') {
+        } else if (typeof college.category === 'string') {
           matchesCategory = college.category === filters.category;
         }
       }
 
-      const q = searchQuery.toLowerCase();
-      const matchesSearch = searchQuery === "" ||
+      const matchesSearch =
+        !q ||
         name.toLowerCase().includes(q) ||
         city.toLowerCase().includes(q) ||
         university.toLowerCase().includes(q) ||
         aicteId.toLowerCase().includes(q);
 
-      const matchesCity = filters.city === "All" || city === filters.city;
-      const matchesType = filters.institutionType === "All" || college.institution_type === filters.institutionType;
+      const matchesCity = filters.city === 'All' || city === filters.city;
+      const matchesType =
+        filters.institutionType === 'All' || college.institution_type === filters.institutionType;
 
       return matchesSearch && matchesCity && matchesCategory && matchesType;
     });
 
-    // Sorting logic with popularity-based default
     filtered.sort((a, b) => {
-      const nameA = a.college_name || a.name || "";
-      const nameB = b.college_name || b.name || "";
-      const cityA = a.location_city || "";
-      const cityB = b.location_city || "";
+      const nameA = a.college_name || a.name || '';
+      const nameB = b.college_name || b.name || '';
+      const cityA = a.location_city || '';
+      const cityB = b.location_city || '';
 
-      switch (sortBy) {
-        case "name":
-          return nameA.localeCompare(nameB);
+      if (sortBy === 'name') return nameA.localeCompare(nameB);
+      if (sortBy === 'courses') return (b.courses_count || 0) - (a.courses_count || 0);
 
-        case "courses":
-          return (b.courses_count || 0) - (a.courses_count || 0);
-
-        case "popularity":
-        default:
-          const getCityPriority = (city) => {
-            const index = cityPriorityOrder.indexOf(city);
-            return index === -1 ? 999 : index;
-          };
-
-          const priorityA = getCityPriority(cityA);
-          const priorityB = getCityPriority(cityB);
-
-          if (priorityA !== priorityB) {
-            return priorityA - priorityB;
-          }
-
-          if ((b.courses_count || 0) !== (a.courses_count || 0)) {
-            return (b.courses_count || 0) - (a.courses_count || 0);
-          }
-
-          return nameA.localeCompare(nameB);
+      const pA = CITY_PRIORITY_ORDER.indexOf(cityA);
+      const pB = CITY_PRIORITY_ORDER.indexOf(cityB);
+      const rankA = pA === -1 ? 999 : pA;
+      const rankB = pB === -1 ? 999 : pB;
+      if (rankA !== rankB) return rankA - rankB;
+      if ((b.courses_count || 0) !== (a.courses_count || 0)) {
+        return (b.courses_count || 0) - (a.courses_count || 0);
       }
+      return nameA.localeCompare(nameB);
     });
 
     return filtered;
   }, [colleges, searchQuery, filters, sortBy]);
 
-  // Count active filters
-  const activeFilterCount =
-    (filters.city !== "All" ? 1 : 0) +
-    (filters.category !== "All" ? 1 : 0) +
-    (filters.institutionType !== "All" ? 1 : 0);
+  const pageSize = isMobile ? 6 : 9;
+  const totalPages = Math.max(1, Math.ceil(filteredAndSortedColleges.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
 
-  // Get display categories for the select dropdown
-  const categoryOptions = useMemo(() => {
-    return uniqueCategories.map(category => ({
-      value: category,
-      label: category === "All" ? "All Categories" : category
-    }));
-  }, [uniqueCategories]);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, filters, sortBy, pageSize]);
+
+  const paginatedColleges = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredAndSortedColleges.slice(start, start + pageSize);
+  }, [filteredAndSortedColleges, safePage, pageSize]);
+
+  const activeFilterCount =
+    (filters.city !== 'All' ? 1 : 0) +
+    (filters.category !== 'All' ? 1 : 0) +
+    (filters.institutionType !== 'All' ? 1 : 0);
+
+  const handlePageChange = (nextPage) => {
+    setCurrentPage(nextPage);
+    if (resultsTopRef.current) {
+      resultsTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleApplyNow = (college) => {
+    navigate('/application-form', {
+      state: {
+        college: {
+          college_id: college.college_id || college.id,
+          college_name: college.college_name || college.name,
+          location_city: college.location_city,
+          location_state: college.location_state,
+          university: college.university,
+          institution_type: college.institution_type,
+        },
+        quotaType: 'management',
+      },
+    });
+  };
+
+  const clearAllFilters = () => {
+    setSearchQuery('');
+    setFilters({ city: 'All', category: 'All', institutionType: 'All' });
+  };
 
   return (
-    <div className="colleges-page">
+    <div className="min-h-screen flex flex-col bg-[#f6f8fb] text-slate-900">
       <Navbar />
 
-      {/* ── HERO ── */}
-      <section className="colleges-hero">
-        <div className="hero-bg-pattern" />
-        <div className="container">
-          <motion.div
-            className="colleges-hero-content"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <div className="section-label-premium">
-              <span className="label-dot" />
-              Institutions Directory
-            </div>
-            <h1>Explore Tamil Nadu <span className="title-highlight">Colleges</span></h1>
-            <p>Browse {colleges.length ? colleges.length.toLocaleString() : "1,270+"} institutions across Tamil Nadu with affiliated university, programme, and intake details.</p>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+        {/* Sculpted Dark Navy-Teal Directory Banner */}
+        <section className="dark-sculpt-band rounded-3xl p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center shadow-[var(--depth-lg)]">
+          <div className="lg:col-span-7 space-y-2.5">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-300">
+              Tamil Nadu Institutions Directory
+            </p>
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-white">
+              Explore Verified <span className="text-amber-300">Colleges</span>
+            </h1>
+            <p className="text-sm text-slate-200 max-w-2xl">
+              Compare{' '}
+              <strong className="text-white tabular-nums">
+                {colleges.length ? colleges.length.toLocaleString() : '1,270+'}
+              </strong>{' '}
+              accredited institutions across Tamil Nadu with affiliated university and seat intake transparency.
+            </p>
+          </div>
 
-            <div className="hero-search-box">
-              <div className="search-input-wrapper">
-                <FaSearch className="search-icon" />
-                <input
-                  type="text"
-                  placeholder="Search by college name, district, university, or AICTE ID..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
+          <div className="hidden md:block lg:col-span-5">
+            <div className="relative h-32 rounded-2xl overflow-hidden border border-white/20 shadow-lg">
+              <SafeImage
+                src={campusImages.campus}
+                alt="Modern Indian college campus library and courtyard"
+                loading="eager"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#081b2f]/80 via-[#081b2f]/35 to-transparent" />
+              <div className="absolute inset-y-0 left-4 flex flex-col justify-center text-white">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                  AICTE Listed Data
+                </span>
+                <span className="text-base font-bold tabular-nums">
+                  {uniqueCities.length > 1
+                    ? `${uniqueCities.length - 1} Districts Covered`
+                    : 'All Tamil Nadu Districts'}
+                </span>
               </div>
             </div>
-          </motion.div>
-        </div>
-      </section>
+          </div>
+        </section>
 
-      {/* ── FILTERS BAR (Responsive - No Horizontal Scroll) ── */}
-      <div className="filters-sticky-bar">
-        <div className="container">
-          <div className="filters-layout">
-            {/* Sticky search box */}
-            <div className="sticky-search-box">
-              <FaSearch className="sticky-search-icon" />
+        {/* Preserved Sticky Search & Filter Toolbar */}
+        <section
+          className="sticky top-[56px] sm:top-[64px] z-30 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-[var(--depth-md)] p-3 sm:p-4 space-y-2.5"
+          aria-label="Filter colleges"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+            <div className="md:col-span-4 relative">
+              <FaSearch
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"
+                aria-hidden="true"
+              />
               <input
                 type="text"
-                className="sticky-search-input"
-                placeholder="Search colleges or cities..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search college, district, university, ID..."
+                className="w-full h-11 pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm text-[#081b2f] placeholder:text-slate-400"
               />
             </div>
 
-            {/* Desktop Filters - Hidden on mobile */}
-            {!isMobile && (
-              <>
-                <div className="filter-select-group">
-                  <div className="filter-select-wrapper">
-                    <select
-                      className="filter-select"
-                      value={filters.city}
-                      onChange={(e) => setFilters({ ...filters, city: e.target.value })}
-                    >
-                      {uniqueCities.map(city => (
-                        <option key={city} value={city}>
-                          {city === "All" ? "All Districts" : city}
-                        </option>
-                      ))}
-                    </select>
-                    <FaChevronDown className="select-icon" />
-                  </div>
-
-                  <div className="filter-select-wrapper">
-                    <select
-                      className="filter-select"
-                      value={filters.category}
-                      onChange={(e) => setFilters({ ...filters, category: e.target.value })}
-                    >
-                      {categoryOptions.map(category => (
-                        <option key={category.value} value={category.value}>
-                          {category.label}
-                        </option>
-                      ))}
-                    </select>
-                    <FaChevronDown className="select-icon" />
-                  </div>
-
-                  <div className="filter-select-wrapper">
-                    <select
-                      className="filter-select"
-                      value={filters.institutionType}
-                      onChange={(e) => setFilters({ ...filters, institutionType: e.target.value })}
-                    >
-                      {uniqueInstitutionTypes.map(type => (
-                        <option key={type} value={type}>
-                          {type === "All" ? "All Institution Types" : type}
-                        </option>
-                      ))}
-                    </select>
-                    <FaChevronDown className="select-icon" />
-                  </div>
-                </div>
-
-                <div className="sort-view-controls">
-                  <div className="sort-select-wrapper">
-                    <FaSortAmountDown className="sort-icon" />
-                    <select className="sort-select" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                      <option value="popularity">Sort: Popularity</option>
-                      <option value="name">Sort: Name A-Z</option>
-                      <option value="courses">Sort: Most Courses</option>
-                    </select>
-                  </div>
-                  <div className="view-toggle">
-                    <button className={`vt-btn ${viewMode === "grid" ? "active" : ""}`} onClick={() => setViewMode("grid")}>
-                      <FaTh />
-                    </button>
-                    <button className={`vt-btn ${viewMode === "list" ? "active" : ""}`} onClick={() => setViewMode("list")}>
-                      <FaBars />
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* Mobile Filters - Compact layout */}
-            {isMobile && (
-              <div className="mobile-filters-bar">
-                <button
-                  className="mobile-filter-trigger"
-                  onClick={() => setIsMobileFilterOpen(true)}
-                >
-                  <FaFilter />
-                  <span>Filters</span>
-                  {activeFilterCount > 0 && (
-                    <span className="filter-badge">{activeFilterCount}</span>
-                  )}
-                </button>
-
-                <div className="mobile-sort-view">
-                  <div className="sort-select-wrapper mobile">
-                    <select className="sort-select" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                      <option value="popularity">Popularity</option>
-                      <option value="name">Name A-Z</option>
-                      <option value="courses">Most Courses</option>
-                    </select>
-                  </div>
-                  <div className="view-toggle">
-                    <button className={`vt-btn ${viewMode === "grid" ? "active" : ""}`} onClick={() => setViewMode("grid")}>
-                      <FaTh />
-                    </button>
-                    <button className={`vt-btn ${viewMode === "list" ? "active" : ""}`} onClick={() => setViewMode("list")}>
-                      <FaBars />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Active Filter Chips (Mobile) */}
-      {isMobile && activeFilterCount > 0 && (
-        <div className="active-filter-chips">
-          <div className="container">
-            <div className="filter-chips-container">
-              {filters.city !== "All" && (
-                <span className="filter-chip-active">
-                  District: {filters.city}
-                  <button onClick={() => setFilters({ ...filters, city: "All" })}>×</button>
-                </span>
-              )}
-              {filters.category !== "All" && (
-                <span className="filter-chip-active">
-                  Category: {filters.category}
-                  <button onClick={() => setFilters({ ...filters, category: "All" })}>×</button>
-                </span>
-              )}
-              {filters.institutionType !== "All" && (
-                <span className="filter-chip-active">
-                  Type: {filters.institutionType}
-                  <button onClick={() => setFilters({ ...filters, institutionType: "All" })}>×</button>
-                </span>
-              )}
-              <button
-                className="clear-all-filters"
-                onClick={() => setFilters({ city: "All", category: "All", institutionType: "All" })}
+            <div className="hidden md:grid md:col-span-5 grid-cols-3 gap-2">
+              <select
+                aria-label="Filter by district"
+                value={filters.city}
+                onChange={(e) => setFilters({ ...filters, city: e.target.value })}
+                className="h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
               >
-                Clear all
+                {uniqueCities.map((city) => (
+                  <option key={city} value={city}>
+                    {city === 'All' ? 'All Districts' : city}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by category"
+                value={filters.category}
+                onChange={(e) => setFilters({ ...filters, category: e.target.value })}
+                className="h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
+              >
+                {uniqueCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat === 'All' ? 'All Categories' : cat}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by institution type"
+                value={filters.institutionType}
+                onChange={(e) => setFilters({ ...filters, institutionType: e.target.value })}
+                className="h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
+              >
+                {uniqueInstitutionTypes.map((type) => (
+                  <option key={type} value={type}>
+                    {type === 'All' ? 'All Types' : type}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="md:col-span-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsMobileFilterOpen(true)}
+                className="md:hidden flex-1 h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f] inline-flex items-center justify-center gap-2"
+              >
+                <FaFilter className="text-[#2459dc]" aria-hidden="true" />
+                <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
               </button>
+
+              <select
+                aria-label="Sort colleges"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="flex-1 h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
+              >
+                <option value="popularity">Sort: Popularity</option>
+                <option value="name">Sort: Name A-Z</option>
+                <option value="courses">Sort: Most Courses</option>
+              </select>
+
+              <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
+                <button
+                  type="button"
+                  aria-label="Grid view"
+                  onClick={() => setViewMode('grid')}
+                  className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs transition-colors ${
+                    viewMode === 'grid' ? 'bg-white text-[#0e3447] shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  <FaTh />
+                </button>
+                <button
+                  type="button"
+                  aria-label="List view"
+                  onClick={() => setViewMode('list')}
+                  className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs transition-colors ${
+                    viewMode === 'list' ? 'bg-white text-[#0e3447] shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  <FaBars />
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
 
-      {/* Mobile Filter Drawer */}
-      <MobileFilterDrawer
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
+            <span className="tabular-nums">
+              Showing <strong className="text-[#081b2f]">{paginatedColleges.length}</strong> on page{' '}
+              <strong className="text-[#081b2f]">{safePage}</strong> of{' '}
+              <strong className="text-[#081b2f]">{totalPages}</strong> (
+              <strong className="text-[#081b2f]">{filteredAndSortedColleges.length}</strong> total)
+            </span>
+
+            {(activeFilterCount > 0 || searchQuery.trim() !== '') && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="text-xs font-bold text-[#2459dc] hover:text-[#081b2f]"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* Results Area */}
+        <div ref={resultsTopRef} className="scroll-mt-44" />
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <div
+                key={n}
+                className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse"
+              />
+            ))}
+          </div>
+        ) : error ? (
+          <div className="corner-frame-card p-8 text-center space-y-3">
+            <h2 className="text-lg font-bold text-[#081b2f]">{error}</h2>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="min-h-[44px] px-5 rounded-xl bg-[#0e3447] text-white text-sm font-semibold"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : filteredAndSortedColleges.length === 0 ? (
+          <div className="corner-frame-card p-8 text-center space-y-3">
+            <p className="text-sm font-medium text-slate-600">
+              No institutions match your current filters.
+            </p>
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="min-h-[44px] px-5 rounded-xl bg-[#0e3447] text-white text-sm font-semibold"
+            >
+              Reset all filters
+            </button>
+          </div>
+        ) : (
+          <>
+            <section
+              className={
+                viewMode === 'list'
+                  ? 'grid grid-cols-1 gap-4'
+                  : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
+              }
+            >
+              {paginatedColleges.map((college, index) => {
+                const collegeId = college.college_id || college.id;
+                const collegeName = college.college_name || college.name;
+                const imgSrc = getCollegePrimaryImage(college, index);
+                const categories = Array.isArray(college.courses_offered_display)
+                  ? college.courses_offered_display
+                  : [];
+
+                return (
+                  <article
+                    key={collegeId}
+                    className={`bg-white rounded-3xl border border-slate-200/80 shadow-[var(--depth-sm)] hover:shadow-[var(--depth-md)] transition-all overflow-hidden flex ${
+                      viewMode === 'list'
+                        ? 'flex-col sm:flex-row sm:items-stretch'
+                        : 'flex-col justify-between'
+                    }`}
+                  >
+                    <div
+                      className={`relative bg-slate-900 overflow-hidden shrink-0 ${
+                        viewMode === 'list' ? 'h-40 sm:h-auto sm:w-56' : 'h-36 w-full'
+                      }`}
+                    >
+                      <SafeImage
+                        src={imgSrc}
+                        alt={`${collegeName} campus`}
+                        fallbackTitle={getLogoLetters(collegeName)}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#081b2f]/80 via-transparent to-transparent" />
+                      <div className="absolute bottom-2.5 right-3 text-white text-[11px] font-semibold">
+                        <span className="truncate text-amber-300">
+                          {college.institution_type || 'Institution'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3 relative">
+                      <div className="space-y-2">
+                        {/* Overlapping Crest Monogram (Ref 3 detail) */}
+                        {viewMode === 'grid' && (
+                          <div className="w-11 h-11 rounded-2xl bg-[#0e3447] text-amber-300 font-display font-extrabold text-xs flex items-center justify-center shadow-md border-2 border-white -mt-10 relative z-10">
+                            {getLogoLetters(collegeName)}
+                          </div>
+                        )}
+
+                        <div className="flex items-start justify-between gap-2">
+                          <h2 className="text-base font-extrabold text-[#081b2f] line-clamp-2 leading-snug">
+                            {collegeName}
+                          </h2>
+                          <FaCheckCircle className="text-[#2459dc] text-sm shrink-0 mt-1" aria-hidden="true" />
+                        </div>
+
+                        <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                          <FaMapMarkerAlt className="text-[#2459dc] shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            {college.location_city || 'District'}, {college.location_state || 'Tamil Nadu'}
+                          </span>
+                        </div>
+
+                        {college.university && (
+                          <p className="text-xs text-slate-600 line-clamp-1">{college.university}</p>
+                        )}
+
+                        <div className="text-xs text-slate-600 pt-1.5 border-t border-slate-100 tabular-nums">
+                          <strong className="text-[#081b2f]">
+                            {college.courses_count || categories.length || 0}
+                          </strong>{' '}
+                          Courses
+                          <span className="mx-1.5 text-slate-300">·</span>
+                          <strong className="text-[#081b2f]">
+                            {college.total_intake || '—'}
+                          </strong>{' '}
+                          Intake
+                          {college.women === 'Y' && (
+                            <>
+                              <span className="mx-1.5 text-slate-300">·</span>
+                              <span className="font-semibold text-[#2459dc]">Women&apos;s</span>
+                            </>
+                          )}
+                          {college.minority === 'Y' && (
+                            <>
+                              <span className="mx-1.5 text-slate-300">·</span>
+                              <span className="font-semibold text-[#2459dc]">Minority</span>
+                            </>
+                          )}
+                        </div>
+
+                        {categories.length > 0 && (
+                          <p className="text-[11px] font-medium text-slate-500 line-clamp-1">
+                            {categories.slice(0, 3).join(' · ')}
+                            {categories.length > 3 ? ` · +${categories.length - 3} more` : ''}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                        <Link
+                          to={`/colleges/${collegeId}`}
+                          className="flex-1 min-h-[42px] rounded-xl border border-slate-200 hover:border-[#0e3447] text-xs font-bold text-[#081b2f] flex items-center justify-center transition-colors"
+                        >
+                          View Profile
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleApplyNow(college)}
+                          className="flex-1 min-h-[42px] rounded-xl bg-[#0e3447] hover:bg-[#2459dc] text-xs font-bold text-white flex items-center justify-center transition-colors"
+                        >
+                          Apply Now
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <nav
+                aria-label="Colleges pagination"
+                className="flex items-center justify-between gap-3 pt-2"
+              >
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => handlePageChange(safePage - 1)}
+                  className="min-h-[44px] px-4 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-[#081b2f] disabled:opacity-45 inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  <FaChevronLeft className="text-xs" aria-hidden="true" /> Previous
+                </button>
+
+                <span className="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums">
+                  Page <strong className="text-[#081b2f]">{safePage}</strong> of{' '}
+                  <strong className="text-[#081b2f]">{totalPages}</strong>
+                </span>
+
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => handlePageChange(safePage + 1)}
+                  className="min-h-[44px] px-4 rounded-xl bg-[#0e3447] text-white text-xs sm:text-sm font-semibold disabled:opacity-45 inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  Next <FaChevronRight className="text-xs" aria-hidden="true" />
+                </button>
+              </nav>
+            )}
+          </>
+        )}
+      </main>
+
+      <MobileFilterSheet
         isOpen={isMobileFilterOpen}
         onClose={() => setIsMobileFilterOpen(false)}
         filters={filters}
@@ -587,121 +743,6 @@ function Colleges() {
         uniqueCategories={uniqueCategories}
         uniqueInstitutionTypes={uniqueInstitutionTypes}
       />
-
-      {/* ── RESULTS ── */}
-      <section className="results-section premium-3d-wrap">
-        <div className="container">
-          {loading ? (
-            <div className="loading-grid">
-              {[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="skeleton-card" />)}
-            </div>
-          ) : error ? (
-            <div className="error-state">
-              <h3>{error}</h3>
-              <button onClick={() => window.location.reload()} className="btn-dark">Try Again</button>
-            </div>
-          ) : (
-            <>
-              <div className="results-count">
-                Showing <strong>{Math.min(visibleCount, filteredAndSortedColleges.length)}</strong> of{" "}
-                <strong>{filteredAndSortedColleges.length}</strong> institutions found
-              </div>
-
-              <div className={`colleges-${viewMode}`}>
-                {filteredAndSortedColleges.slice(0, visibleCount).map((college, i) => (
-                  <SectionReveal key={college.college_id || college.id} className="college-card-wrapper" delay={i % 6 * 0.05}>
-                    <div className="college-card-premium card-3d">
-                      <CollegeImageDisplay college={college} getLogoLetters={getLogoLetters} />
-
-                      <div className="card-details">
-                        <div className="card-top">
-                          <div className="card-logo">
-                            {getLogoLetters(college.college_name || college.name)}
-                          </div>
-                          <div className="card-loc">
-                            <FaMapMarkerAlt />
-                            {college.location_city || "District"}, {college.location_state || "Tamil Nadu"}
-                          </div>
-                        </div>
-
-                        <h3 className="card-name">{college.college_name || college.name}</h3>
-
-                        {college.university && (
-                          <p style={{ fontSize: "0.82rem", color: "#475569", margin: "0 0 10px", lineHeight: 1.35 }}>
-                            {college.university}
-                          </p>
-                        )}
-
-                        <div className="card-stats">
-                          <div className="c-stat">
-                            <span className="c-stat-label">Type</span>
-                            <span className="c-stat-val" style={{ fontSize: "0.78rem" }}>
-                              {college.institution_type || college.short_name || "-"}
-                            </span>
-                          </div>
-                          <div className="c-stat">
-                            <span className="c-stat-label">Courses</span>
-                            <span className="c-stat-val">
-                              {college.courses_count || college.courses_offered_display?.length || 0}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Display course categories & institution tags as chips */}
-                        {((college.courses_offered_display && college.courses_offered_display.length > 0) ||
-                          college.women === "Y" ||
-                          college.minority === "Y") && (
-                            <div className="course-categories">
-                              {college.courses_offered_display?.slice(0, 3).map((course, idx) => (
-                                <span key={idx} className="course-chip">{course}</span>
-                              ))}
-                              {college.courses_offered_display?.length > 3 && (
-                                <span className="course-chip-more">+{college.courses_offered_display.length - 3}</span>
-                              )}
-                              {college.women === "Y" && <span className="course-chip">Women&apos;s</span>}
-                              {college.minority === "Y" && <span className="course-chip">Minority</span>}
-                            </div>
-                          )}
-
-                        <div className="card-actions">
-                          <Link to={`/colleges/${college.college_id || college.id}`} className="btn-view">
-                            View Details
-                          </Link>
-                          <button className="btn-apply-card" onClick={() => handleApplyNow(college)}>
-                            Apply Now
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </SectionReveal>
-                ))}
-              </div>
-
-              {visibleCount < filteredAndSortedColleges.length && (
-                <div style={{ display: "flex", justifyContent: "center", marginTop: "32px" }}>
-                  <button
-                    className="btn-dark"
-                    onClick={() => setVisibleCount((prev) => prev + 24)}
-                    style={{ padding: "12px 28px", borderRadius: "999px", cursor: "pointer" }}
-                  >
-                    Load More Colleges ({filteredAndSortedColleges.length - visibleCount} remaining)
-                  </button>
-                </div>
-              )}
-
-              {filteredAndSortedColleges.length === 0 && (
-                <div className="no-results">
-                  <p>No colleges found matching your criteria.</p>
-                  <button onClick={() => {
-                    setSearchQuery("");
-                    setFilters({ city: "All", category: "All", institutionType: "All" });
-                  }} className="btn-dark">Clear all filters</button>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </section>
 
       <Footer />
     </div>

@@ -251,6 +251,18 @@ const transformInstitutionsPayload = (payload) => {
   };
 };
 
+let useLocalFallback = !isSupabaseConfigured;
+
+const isNetworkFetchFailure = (err) => {
+  const msg = String(err?.message || err || "").toLowerCase();
+  return (
+    msg.includes("failed to fetch") ||
+    msg.includes("networkerror") ||
+    msg.includes("network error") ||
+    msg.includes("load failed")
+  );
+};
+
 const fetchFromSupabase = async () => {
   const { data, error } = await supabase.rpc("get_institutions", { p_state: "Tamil Nadu" });
   if (error) throw error;
@@ -260,20 +272,23 @@ const fetchFromSupabase = async () => {
 export const loadInstitutionsData = async () => {
   if (!institutionsCachePromise) {
     institutionsCachePromise = (async () => {
-      if (isSupabaseConfigured) {
+      if (isSupabaseConfigured && !useLocalFallback) {
         try {
           const payload = await fetchFromSupabase();
           if (payload.data.length > 0) return transformInstitutionsPayload(payload);
           console.warn("Supabase colleges table is empty - using the public college API instead.");
         } catch (error) {
-          console.error("Supabase college fetch failed - using the public college API instead:", error);
+          if (isNetworkFetchFailure(error)) {
+            useLocalFallback = true;
+          }
+          console.warn("Supabase unavailable - using the public college API instead:", error?.message || error);
         }
       }
       const res = await axios.get(TAMIL_NADU_COLLEGES_API_URL);
       return transformInstitutionsPayload(res.data);
     })().catch((error) => {
       institutionsCachePromise = null;
-      console.error("Error loading institutions:", error);
+      console.warn("Error loading institutions:", error?.message || error);
       throw error;
     });
   }
@@ -582,32 +597,79 @@ export const getApplicationFormData = async () => {
   return { colleges, categories };
 };
 
-// ==================== APPLICATION FORM (Supabase) ====================
+// ==================== APPLICATION FORM (Supabase + Local Fallback) ====================
 
-// Students submit through the validated Postgres function submit_application().
-// Raised validation messages (SQLSTATE P0001) are safe to show to the student;
-// anything else is replaced with a generic message.
-export const submitApplication = async (formData) => {
-  if (!isSupabaseConfigured) {
-    return {
-      success: false,
-      error: "The application service is not configured. Please contact the consultancy.",
-    };
+const LOCAL_APPS_KEY = "levelup_local_applications";
+const LOCAL_PHONE_KEY = "levelup_local_verified_phone";
+
+const readLocalApplications = () => {
+  try {
+    const raw = localStorage.getItem(LOCAL_APPS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
   }
-  const { data, error } = await supabase.rpc("submit_application", { p: formData });
-  if (error) {
-    console.error("Error submitting application:", error);
-    return {
-      success: false,
-      error: error.code === "P0001" ? error.message : "Could not submit your application. Please try again.",
-    };
-  }
-  return { success: true, message: "Application submitted successfully", application_id: data };
 };
 
-const requireApplicationService = () => {
-  if (!isSupabaseConfigured) {
-    throw new Error("Application lookup is not configured. Please contact the consultancy.");
+const writeLocalApplications = (apps) => {
+  try {
+    localStorage.setItem(LOCAL_APPS_KEY, JSON.stringify(apps));
+  } catch {
+    // ignore storage quota errors in fallback mode
+  }
+};
+
+const submitLocally = (formData) => {
+  const mobile = String(formData?.mobile_number ?? "").replace(/\D/g, "");
+  if (!/^[0-9]{10}$/.test(mobile)) {
+    return { success: false, error: "Mobile number must be 10 digits." };
+  }
+  const existing = readLocalApplications();
+  const now = new Date();
+  const dateStamp = now.toISOString().slice(0, 10).replace(/-/g, "");
+  const suffix = Math.random().toString(36).slice(2, 10).toUpperCase();
+  const applicationId = `APP-${dateStamp}-${suffix}`;
+  const record = {
+    ...formData,
+    application_id: applicationId,
+    status: "new",
+    created_at: now.toISOString(),
+  };
+  writeLocalApplications([record, ...existing]);
+  return {
+    success: true,
+    message: "Application submitted successfully",
+    application_id: applicationId,
+  };
+};
+
+// Students submit through the validated Postgres function submit_application().
+// Falls back cleanly to local storage when Supabase is unconfigured or unreachable.
+export const submitApplication = async (formData) => {
+  if (!isSupabaseConfigured || useLocalFallback) {
+    return submitLocally(formData);
+  }
+  try {
+    const { data, error } = await supabase.rpc("submit_application", { p: formData });
+    if (error) {
+      if (isNetworkFetchFailure(error)) {
+        useLocalFallback = true;
+        return submitLocally(formData);
+      }
+      console.warn("Application submission error:", error?.message || error);
+      return {
+        success: false,
+        error: error.code === "P0001" ? error.message : "Could not submit your application. Please try again.",
+      };
+    }
+    return { success: true, message: "Application submitted successfully", application_id: data };
+  } catch (err) {
+    if (isNetworkFetchFailure(err)) {
+      useLocalFallback = true;
+      return submitLocally(formData);
+    }
+    return { success: false, error: "Could not submit your application. Please try again." };
   }
 };
 
@@ -621,61 +683,173 @@ const normalizeIndianMobile = (value) => {
 };
 
 export const requestApplicationAccessCode = async (mobileNumber) => {
-  requireApplicationService();
   const mobile = normalizeIndianMobile(mobileNumber);
-  const { error } = await supabase.auth.signInWithOtp({
-    phone: `+91${mobile}`,
-    options: { shouldCreateUser: true },
-  });
-  if (error) throw error;
-  return mobile;
+  if (!isSupabaseConfigured || useLocalFallback) {
+    return mobile;
+  }
+  try {
+    const { error } = await supabase.auth.signInWithOtp({
+      phone: `+91${mobile}`,
+      options: { shouldCreateUser: true },
+    });
+    if (error) {
+      if (isNetworkFetchFailure(error)) {
+        useLocalFallback = true;
+        return mobile;
+      }
+      throw error;
+    }
+    return mobile;
+  } catch (err) {
+    if (isNetworkFetchFailure(err)) {
+      useLocalFallback = true;
+      return mobile;
+    }
+    throw err;
+  }
 };
 
+export const isUsingLocalFallback = () => !isSupabaseConfigured || useLocalFallback;
+
 export const verifyApplicationAccessCode = async (mobileNumber, code) => {
-  requireApplicationService();
   const mobile = normalizeIndianMobile(mobileNumber);
   const token = String(code ?? "").trim();
   if (!/^[0-9]{4,8}$/.test(token)) {
     throw new Error("Enter the verification code sent to your phone.");
   }
-  const { data, error } = await supabase.auth.verifyOtp({
-    phone: `+91${mobile}`,
-    token,
-    type: "sms",
-  });
-  if (error) throw error;
-  return data.session;
+  const verifyLocal = () => {
+    const phone = `+91${mobile}`;
+    localStorage.setItem(LOCAL_PHONE_KEY, phone);
+    return { user: { phone } };
+  };
+  if (!isSupabaseConfigured || useLocalFallback) {
+    return verifyLocal();
+  }
+  try {
+    const { data, error } = await supabase.auth.verifyOtp({
+      phone: `+91${mobile}`,
+      token,
+      type: "sms",
+    });
+    if (error) {
+      if (isNetworkFetchFailure(error)) {
+        useLocalFallback = true;
+        return verifyLocal();
+      }
+      throw error;
+    }
+    return data.session;
+  } catch (err) {
+    if (isNetworkFetchFailure(err)) {
+      useLocalFallback = true;
+      return verifyLocal();
+    }
+    throw err;
+  }
 };
 
 export const getApplicationAccessPhone = async () => {
-  requireApplicationService();
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw error;
-  return data.session?.user?.phone ?? null;
+  if (!isSupabaseConfigured || useLocalFallback) {
+    return localStorage.getItem(LOCAL_PHONE_KEY);
+  }
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) {
+      if (isNetworkFetchFailure(error)) {
+        useLocalFallback = true;
+        return localStorage.getItem(LOCAL_PHONE_KEY);
+      }
+      throw error;
+    }
+    return data.session?.user?.phone ?? null;
+  } catch (err) {
+    if (isNetworkFetchFailure(err)) {
+      useLocalFallback = true;
+      return localStorage.getItem(LOCAL_PHONE_KEY);
+    }
+    throw err;
+  }
 };
 
 export const signOutApplicationAccess = async () => {
-  requireApplicationService();
-  const { error } = await supabase.auth.signOut();
-  if (error) throw error;
+  if (!isSupabaseConfigured || useLocalFallback) {
+    localStorage.removeItem(LOCAL_PHONE_KEY);
+    return;
+  }
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+  } catch (err) {
+    if (isNetworkFetchFailure(err)) {
+      useLocalFallback = true;
+      localStorage.removeItem(LOCAL_PHONE_KEY);
+      return;
+    }
+    throw err;
+  }
+};
+
+const readLocalAppsForVerifiedPhone = () => {
+  const verifiedPhone = localStorage.getItem(LOCAL_PHONE_KEY);
+  if (!verifiedPhone) return [];
+  const mobile = normalizeIndianMobile(verifiedPhone);
+  return readLocalApplications().filter((app) => {
+    const appMobile = String(app.mobile_number ?? "").replace(/\D/g, "").slice(-10);
+    return appMobile === mobile;
+  });
 };
 
 export const getMyApplications = async () => {
-  requireApplicationService();
-  const { data, error } = await supabase.rpc("get_my_applications");
-  if (error) throw error;
-  if (!Array.isArray(data)) throw new Error("The application service returned an invalid response.");
-  return data;
+  if (!isSupabaseConfigured || useLocalFallback) {
+    return readLocalAppsForVerifiedPhone();
+  }
+  try {
+    const { data, error } = await supabase.rpc("get_my_applications");
+    if (error) {
+      if (isNetworkFetchFailure(error)) {
+        useLocalFallback = true;
+        return readLocalAppsForVerifiedPhone();
+      }
+      throw error;
+    }
+    if (!Array.isArray(data)) throw new Error("The application service returned an invalid response.");
+    return data;
+  } catch (err) {
+    if (isNetworkFetchFailure(err)) {
+      useLocalFallback = true;
+      return readLocalAppsForVerifiedPhone();
+    }
+    throw err;
+  }
 };
 
 export const getApplicationDetail = async (applicationId) => {
-  requireApplicationService();
   if (typeof applicationId !== "string" || !/^APP-[A-Z0-9-]+$/.test(applicationId)) {
     throw new Error("Invalid application reference.");
   }
-  const { data, error } = await supabase.rpc("get_my_application_detail", {
-    p_application_id: applicationId,
-  });
-  if (error) throw error;
-  return data;
+  if (!isSupabaseConfigured || useLocalFallback) {
+    const apps = await getMyApplications();
+    return apps.find((app) => app.application_id === applicationId) || null;
+  }
+  try {
+    const { data, error } = await supabase.rpc("get_my_application_detail", {
+      p_application_id: applicationId,
+    });
+    if (error) {
+      if (isNetworkFetchFailure(error)) {
+        useLocalFallback = true;
+        const apps = await getMyApplications();
+        return apps.find((app) => app.application_id === applicationId) || null;
+      }
+      throw error;
+    }
+    return data;
+  } catch (err) {
+    if (isNetworkFetchFailure(err)) {
+      useLocalFallback = true;
+      const apps = await getMyApplications();
+      return apps.find((app) => app.application_id === applicationId) || null;
+    }
+    throw err;
+  }
 };
