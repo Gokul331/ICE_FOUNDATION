@@ -1,7 +1,7 @@
 {
-  "installCommand": "npm --prefix frontend/my-react-app install",
-  "buildCommand": "npm --prefix frontend/my-react-app run build",
-  "outputDirectory": "frontend/my-react-app/dist",
+  "installCommand": "npm --prefix my-react-app install",
+  "buildCommand": "npm --prefix my-react-app run build",
+  "outputDirectory": "my-react-app/dist",
   "cleanUrls": true,
   "rewrites": [
     {
