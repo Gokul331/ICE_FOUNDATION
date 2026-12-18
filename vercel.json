@@ -1,7 +1,7 @@
 {
-  "installCommand": "cd frontend/my-react-app && npm install",
-  "buildCommand": "cd frontend/my-react-app && npm run build",
-  "outputDirectory": "frontend/my-react-app/dist",
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "cleanUrls": true,
   "rewrites": [
     {
