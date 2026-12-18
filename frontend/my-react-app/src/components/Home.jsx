@@ -407,12 +407,13 @@ function Home() {
                     to={service.to}
                     className="corner-frame-card p-5 sm:p-6 flex flex-col justify-between gap-4 group"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="w-12 h-12 rounded-2xl bg-[#0e3447] group-hover:bg-[#2459dc] text-amber-300 group-hover:text-white flex items-center justify-center text-lg shadow-sm transition-colors">
+                    <div className="flex flex-col gap-3">
+                      <div className="inline-flex flex-row flex-nowrap items-center gap-3 self-start">
+                        <span className="w-12 h-12 shrink-0 rounded-2xl bg-[#0e3447] group-hover:bg-[#2459dc] text-amber-300 group-hover:text-white inline-flex items-center justify-center text-lg shadow-sm transition-colors">
                           <Icon aria-hidden="true" />
                         </span>
-                        <span className="font-mono text-xs font-bold text-slate-400 tabular-nums">
+                        <span aria-hidden="true" className="h-6 w-px bg-slate-200 shrink-0" />
+                        <span className="font-mono text-base font-extrabold text-[#0e3447] group-hover:text-[#2459dc] tabular-nums shrink-0 leading-none transition-colors">
                           {service.num}
                         </span>
                       </div>
@@ -588,27 +589,29 @@ function Home() {
                         className="dark-glass-card w-[80vw] sm:w-[290px] shrink-0 snap-start flex flex-col justify-between overflow-hidden"
                       >
                         <div>
-                          <div className="relative h-36 bg-slate-900 overflow-hidden">
-                            <SafeImage
-                              src={college.displayImage || campusImages.campus}
-                              alt={`${college.college_name} campus`}
-                              fallbackTitle={college.short_name || college.college_name}
-                              className="w-full h-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-[#081b2f] via-[#081b2f]/25 to-transparent" />
-                            <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-end justify-between text-white text-[11px] font-semibold">
-                              <span className="truncate text-amber-300">
-                                {college.institution_type || 'Institution'}
-                              </span>
+                          <div className="relative">
+                            <div className="relative h-36 bg-slate-900 overflow-hidden">
+                              <SafeImage
+                                src={college.displayImage || campusImages.campus}
+                                alt={`${college.college_name} campus`}
+                                fallbackTitle={college.short_name || college.college_name}
+                                className="w-full h-full object-cover"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#081b2f] via-[#081b2f]/25 to-transparent" />
+                              <div className="absolute bottom-2.5 left-3.5 right-16 flex items-end text-white text-[11px] font-semibold">
+                                <span className="truncate text-amber-300">
+                                  {college.institution_type || 'Institution'}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Overlapping Crest Monogram (Ref 3 detail) */}
+                            <div className="w-10 h-10 rounded-xl bg-amber-400 text-[#081b2f] font-display font-extrabold text-xs flex items-center justify-center shadow-md border-2 border-[#0d2b42] absolute -bottom-4 right-3.5 z-10">
+                              {college.short_name?.slice(0, 3) || getInitials(college.college_name)}
                             </div>
                           </div>
 
-                          <div className="px-4 pt-3 pb-3 relative space-y-1.5">
-                            {/* Overlapping Crest Monogram (Ref 3 detail) */}
-                            <div className="w-10 h-10 rounded-xl bg-amber-400 text-[#081b2f] font-display font-extrabold text-xs flex items-center justify-center shadow-md border-2 border-[#0d2b42] -mt-8 mb-1 relative z-10">
-                              {college.short_name?.slice(0, 3) || getInitials(college.college_name)}
-                            </div>
-
+                          <div className="px-4 pt-5 pb-3 relative space-y-1.5">
                             <h3 className="text-sm sm:text-base font-bold text-white line-clamp-2 min-h-[42px]">
                               {college.college_name}
                             </h3>

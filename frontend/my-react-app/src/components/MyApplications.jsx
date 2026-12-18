@@ -6,13 +6,14 @@ import SafeImage from './SafeImage';
 import { campusImages } from '../data/campusImages';
 import {
   getApplicationAccessPhone,
+  getApplicationUserProfile,
   getMyApplications,
   isUsingLocalFallback,
   requestApplicationAccessCode,
   signOutApplicationAccess,
   verifyApplicationAccessCode,
 } from '../services/api';
-import { FaSearch, FaChevronRight, FaShieldAlt, FaSignOutAlt } from 'react-icons/fa';
+import { FaSearch, FaChevronRight, FaShieldAlt, FaSignOutAlt, FaWhatsapp } from 'react-icons/fa';
 
 const formatDate = (value) => {
   const date = new Date(value);
@@ -46,6 +47,7 @@ function MyApplications() {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [fullName, setFullName] = useState(() => getApplicationUserProfile()?.name || '');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [otpRequested, setOtpRequested] = useState(false);
@@ -60,12 +62,19 @@ function MyApplications() {
     const restoreAccess = async () => {
       try {
         const verifiedPhone = await getApplicationAccessPhone();
+        const storedProfile = getApplicationUserProfile();
         if (!active) return;
         if (verifiedPhone) {
           setPhone(verifiedPhone);
+          setFullName(storedProfile?.name || '');
           setAuthenticated(true);
           const records = await getMyApplications();
           if (active) setApplications(records);
+        } else {
+          setAuthenticated(false);
+          setApplications([]);
+          setPhone('');
+          setFullName('');
         }
       } catch (err) {
         if (active) setError(err.message || 'Could not load your applications.');
@@ -75,27 +84,38 @@ function MyApplications() {
     };
     restoreAccess();
     window.scrollTo(0, 0);
+
+    const handleAuthSync = () => {
+      restoreAccess();
+    };
+    window.addEventListener('levelup-auth-changed', handleAuthSync);
     return () => {
       active = false;
+      window.removeEventListener('levelup-auth-changed', handleAuthSync);
     };
   }, []);
 
   const handleRequestCode = async (event) => {
     event.preventDefault();
+    const cleanedName = fullName.trim();
+    if (cleanedName.length < 2) {
+      setError('Please enter your full name.');
+      return;
+    }
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const requestedPhone = await requestApplicationAccessCode(phone);
+      const requestedPhone = await requestApplicationAccessCode(phone, cleanedName);
       setPhone(requestedPhone);
       setOtpRequested(true);
       setNotice(
         isUsingLocalFallback()
-          ? `Local preview mode: enter any 4–6 digit code (e.g. 123456) to view applications for +91 ${requestedPhone}.`
-          : `A verification code was sent to +91 ${requestedPhone}.`
+          ? `Local preview mode: enter any 4–6 digit WhatsApp OTP (e.g. 123456) to view applications for +91 ${requestedPhone}.`
+          : `A WhatsApp verification code was sent to +91 ${requestedPhone}.`
       );
     } catch (err) {
-      setError(err.message || 'Could not send verification code. Please try again.');
+      setError(err.message || 'Could not send WhatsApp OTP. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -107,12 +127,12 @@ function MyApplications() {
     setError('');
     setNotice('');
     try {
-      await verifyApplicationAccessCode(phone, code);
+      await verifyApplicationAccessCode(phone, code, fullName.trim());
       setAuthenticated(true);
       setOtpRequested(false);
       setCode('');
       setApplications(await getMyApplications());
-      setNotice('Phone verified. Showing applications linked to your number.');
+      setNotice('WhatsApp verified. Showing applications linked to your number.');
     } catch (err) {
       setError(err.message || 'Could not verify the code. Please try again.');
     } finally {
@@ -126,6 +146,7 @@ function MyApplications() {
     try {
       await signOutApplicationAccess();
       setApplications([]);
+      setFullName('');
       setPhone('');
       setCode('');
       setOtpRequested(false);
@@ -163,7 +184,7 @@ function MyApplications() {
               My <span className="text-amber-300">Applications</span>
             </h1>
             <p className="text-sm text-slate-200 max-w-2xl">
-              Verify the mobile number submitted on your form to track review updates and print admission records.
+              Verify via WhatsApp OTP using your name and WhatsApp number to track review updates and print admission records.
             </p>
           </div>
           <Link
@@ -176,7 +197,7 @@ function MyApplications() {
 
         {loading && !authenticated && (
           <div className="corner-frame-card p-6 text-sm font-medium text-slate-600" role="status">
-            Checking verified phone session...
+            Checking verified WhatsApp session...
           </div>
         )}
 
@@ -192,7 +213,7 @@ function MyApplications() {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#081b2f] via-[#081b2f]/40 to-transparent" />
                 <div className="absolute bottom-3.5 left-5 right-5">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 inline-flex items-center gap-1.5">
-                    <FaShieldAlt aria-hidden="true" /> Private Access
+                    <FaShieldAlt aria-hidden="true" /> Private WhatsApp Access
                   </span>
                   <h2 className="text-lg font-extrabold text-white mt-0.5">
                     Track Your Admission Status
@@ -200,8 +221,8 @@ function MyApplications() {
                 </div>
               </div>
               <div className="p-5 sm:p-6 space-y-2.5 text-xs sm:text-sm text-slate-200">
-                <p>1. Enter the 10-digit Indian mobile number used when submitting your application.</p>
-                <p>2. Verify the one-time code to unlock all linked institution forms.</p>
+                <p>1. Enter your full name and the 10-digit WhatsApp number submitted on your form.</p>
+                <p>2. Verify the one-time WhatsApp OTP to unlock all linked institution forms.</p>
                 <div className="pt-2">
                   <Link
                     to="/application-form"
@@ -216,16 +237,17 @@ function MyApplications() {
 
             <div className="lg:col-span-7 corner-frame-card p-6 sm:p-8 flex flex-col justify-center space-y-5">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#2459dc]">
-                  {otpRequested ? 'Step 2 of 2' : 'Step 1 of 2'}
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 inline-flex items-center gap-1.5">
+                  <FaWhatsapp className="text-sm" aria-hidden="true" />
+                  {otpRequested ? 'WhatsApp OTP — Step 2 of 2' : 'WhatsApp OTP — Step 1 of 2'}
                 </p>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-[#081b2f] mt-0.5">
-                  {otpRequested ? 'Enter verification code' : 'Verify your phone number'}
+                  {otpRequested ? 'Enter WhatsApp verification code' : 'Login with WhatsApp OTP'}
                 </h2>
                 <p className="text-sm text-slate-600 mt-1">
                   {otpRequested
-                    ? `We prepared a one-time code for +91 ${phone}.`
-                    : 'Enter your 10-digit mobile number to view your submitted applications.'}
+                    ? `We prepared a one-time WhatsApp code for +91 ${phone}.`
+                    : 'Enter your full name and 10-digit WhatsApp number to view your submitted applications.'}
                 </p>
               </div>
 
@@ -233,7 +255,7 @@ function MyApplications() {
                 <form onSubmit={handleVerifyCode} className="space-y-4">
                   <div className="space-y-1.5">
                     <label htmlFor="application-otp" className="block text-xs font-bold text-[#081b2f]">
-                      Verification Code
+                      WhatsApp OTP Code
                     </label>
                     <input
                       id="application-otp"
@@ -274,8 +296,24 @@ function MyApplications() {
               ) : (
                 <form onSubmit={handleRequestCode} className="space-y-4">
                   <div className="space-y-1.5">
+                    <label htmlFor="application-full-name" className="block text-xs font-bold text-[#081b2f]">
+                      Full Name
+                    </label>
+                    <input
+                      id="application-full-name"
+                      type="text"
+                      autoComplete="name"
+                      placeholder="Enter your full name"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="w-full h-12 px-4 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#0e3447] text-sm text-[#081b2f] focus:outline-none"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
                     <label htmlFor="application-phone" className="block text-xs font-bold text-[#081b2f]">
-                      Mobile Number
+                      WhatsApp Number
                     </label>
                     <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 focus-within:bg-white focus-within:border-[#0e3447] overflow-hidden">
                       <span className="px-4 h-12 flex items-center bg-slate-100 border-r border-slate-200 text-sm font-bold text-[#081b2f]">
@@ -286,7 +324,7 @@ function MyApplications() {
                         type="tel"
                         inputMode="numeric"
                         autoComplete="tel-national"
-                        placeholder="10-digit mobile number"
+                        placeholder="10-digit WhatsApp number"
                         maxLength={10}
                         value={phone.replace(/\D/g, '').slice(-10)}
                         onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
@@ -297,10 +335,15 @@ function MyApplications() {
                   </div>
                   <button
                     type="submit"
-                    disabled={busy || phone.replace(/\D/g, '').length !== 10}
-                    className="min-h-[46px] px-7 rounded-full bg-[#0e3447] hover:bg-[#2459dc] disabled:opacity-50 text-white text-sm font-bold transition-colors"
+                    disabled={
+                      busy ||
+                      fullName.trim().length < 2 ||
+                      phone.replace(/\D/g, '').length !== 10
+                    }
+                    className="min-h-[46px] px-7 rounded-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-sm font-bold inline-flex items-center gap-2 transition-colors"
                   >
-                    {busy ? 'Sending code...' : 'Send verification code'}
+                    <FaWhatsapp className="text-base" aria-hidden="true" />
+                    {busy ? 'Sending OTP...' : 'Send WhatsApp OTP'}
                   </button>
                 </form>
               )}
@@ -323,11 +366,11 @@ function MyApplications() {
           <section className="space-y-4">
             <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#2459dc]">
-                  Verified Session
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 inline-flex items-center gap-1.5">
+                  <FaWhatsapp aria-hidden="true" /> Verified WhatsApp Session
                 </p>
                 <h2 className="text-lg font-extrabold text-[#081b2f] tabular-nums">
-                  Applications linked to +{phone.replace(/\D/g, '')}
+                  {fullName ? `${fullName} · ` : ''}Applications linked to +{phone.replace(/\D/g, '')}
                 </h2>
               </div>
               <div className="flex items-center gap-2.5">
