@@ -726,7 +726,11 @@ const submitContactLocally = (formData) => {
 };
 
 const formatSupabaseWriteError = (error, rpcName, fallback) => {
+  const rawMsg = String(error?.message || "");
   if (error?.code === "P0001") return error.message;
+  if (/invalid api key/i.test(rawMsg)) {
+    return "Invalid Supabase API key (401). Check VITE_SUPABASE_ANON_KEY in your Vercel/local environment variables and redeploy.";
+  }
   if (error?.code === "PGRST202" || error?.code === "42883") {
     return `Supabase database function '${rpcName}' is missing. Run supabase/schema.sql in Supabase SQL Editor.`;
   }
