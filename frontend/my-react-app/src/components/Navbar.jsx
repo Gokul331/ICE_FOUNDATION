@@ -27,7 +27,7 @@ const NAV_LINKS = [
   { to: '/contact', label: 'Contact' },
 ];
 
-function BrandCrest({ className = 'h-8 sm:h-9' }) {
+function BrandCrest({ className = 'h-10 sm:h-12' }) {
   return (
     <span className="inline-flex items-center whitespace-nowrap shrink-0">
       <img
@@ -228,7 +228,7 @@ function Navbar() {
           scrolled ? 'shadow-[0_12px_30px_-10px_rgba(8,27,47,0.65)]' : ''
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-4">
           {/* Zone 1: Official Brand Logo */}
           <Link to="/" className="shrink-0 focus-visible:outline-none py-1">
             <BrandCrest />
@@ -466,7 +466,7 @@ function Navbar() {
               <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3" />
               <div className="flex items-center justify-between mb-3">
                 <div className="bg-[#081b2f] px-3 py-1.5 rounded-xl inline-flex items-center">
-                  <BrandCrest className="h-7" />
+                  <BrandCrest className="h-10" />
                 </div>
                 <button
                   type="button"

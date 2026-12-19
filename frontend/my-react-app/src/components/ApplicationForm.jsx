@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import SafeImage from './SafeImage';
+import CollegeSelect from './CollegeSelect';
 import { campusImages } from '../data/campusImages';
 import {
   submitApplication,
@@ -54,7 +55,6 @@ function ApplicationForm() {
   const { college: passedCollege, course: passedCourse } = location.state || {};
 
   const [colleges, setColleges] = useState([]);
-  const [collegeSearch, setCollegeSearch] = useState('');
   const [selectedCollege, setSelectedCollege] = useState(
     passedCollege?.college_id ? String(passedCollege.college_id) : ''
   );
@@ -429,10 +429,10 @@ function ApplicationForm() {
     }
   }, [selectedDegreeType, degreeTypes]);
 
-  const handleCollegeChange = (e) => {
-    const collegeId = e.target.value;
+  const handleCollegeChange = (collegeId, collegeObj = null) => {
     setSelectedCollege(collegeId);
-    const college = colleges.find((c) => String(c.college_id) === String(collegeId));
+    const college =
+      collegeObj || colleges.find((c) => String(c.college_id) === String(collegeId));
     setCollegeName(college?.college_name || '');
     setSelectedCategory('');
     setSelectedDegreeType('');
@@ -926,44 +926,14 @@ function ApplicationForm() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div className="sm:col-span-2 space-y-1.5">
-                    <label htmlFor="college-filter-input" className="block text-xs font-bold text-[#081b2f]">
-                      Filter &amp; Choose College <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <input
-                        id="college-filter-input"
-                        type="text"
-                        placeholder="Type college name or district..."
-                        value={collegeSearch}
-                        onChange={(e) => setCollegeSearch(e.target.value)}
-                        className="h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm"
-                      />
-                      <select
-                        aria-label="Select College"
-                        value={selectedCollege}
-                        onChange={handleCollegeChange}
-                        className="h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-[#081b2f]"
-                      >
-                        <option value="">-- Choose College --</option>
-                        {colleges
-                          .filter((college) => {
-                            if (!collegeSearch.trim()) return true;
-                            const q = collegeSearch.toLowerCase();
-                            return (
-                              String(college.college_id) === String(selectedCollege) ||
-                              college.college_name?.toLowerCase().includes(q) ||
-                              college.location_city?.toLowerCase().includes(q)
-                            );
-                          })
-                          .map((college, index) => (
-                            <option key={`col-${college.college_id}-${index}`} value={college.college_id}>
-                              {college.location_city} - {college.college_name}
-                            </option>
-                          ))}
-                      </select>
-                    </div>
-                  </div>
+                  <CollegeSelect
+                    colleges={colleges}
+                    value={selectedCollege}
+                    onChange={handleCollegeChange}
+                    label="Filter & Choose College"
+                    placeholder="Search college name..."
+                    required
+                  />
 
                   <div className="space-y-1">
                     <label className="block text-xs font-bold text-[#081b2f]">

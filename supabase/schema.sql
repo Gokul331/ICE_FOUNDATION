@@ -125,6 +125,7 @@ create table if not exists public.applications (
   selected_category   text,
   selected_degree_type text,
   confirmation_email_sent_at timestamptz,
+  whatsapp_sent_at           timestamptz,
 
   constraint applications_mobile_chk check (mobile_number ~ '^[0-9]{10}$'),
   constraint applications_marks_chk check (
@@ -135,9 +136,11 @@ create table if not exists public.applications (
   )
 );
 
--- Safe migration if public.applications already exists without email tracking column
+-- Safe migration if public.applications already exists without notification tracking columns
 alter table public.applications
   add column if not exists confirmation_email_sent_at timestamptz;
+alter table public.applications
+  add column if not exists whatsapp_sent_at timestamptz;
 
 create index if not exists applications_created_idx on public.applications (created_at desc);
 create index if not exists applications_contact_idx on public.applications (mobile_number, created_at desc);
@@ -158,10 +161,17 @@ create table if not exists public.contact_messages (
   status                     text not null default 'new', -- new / contacted / resolved
   staff_notes                text,
   confirmation_email_sent_at timestamptz,
+  whatsapp_sent_at           timestamptz,
   created_at                 timestamptz not null default now(),
 
   constraint contact_messages_phone_chk check (phone ~ '^[0-9]{10}$')
 );
+
+-- Safe migration if public.contact_messages already exists without notification tracking columns
+alter table public.contact_messages
+  add column if not exists confirmation_email_sent_at timestamptz;
+alter table public.contact_messages
+  add column if not exists whatsapp_sent_at timestamptz;
 
 create index if not exists contact_messages_created_idx on public.contact_messages (created_at desc);
 

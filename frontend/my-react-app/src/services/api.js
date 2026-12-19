@@ -771,22 +771,28 @@ export const submitApplication = async (formData) => {
 
 // Triggers the server-side notify-application Edge Function (idempotent & secure).
 export const sendApplicationConfirmationEmail = async (applicationId) => {
-  if (!applicationId) return { sent: false, reason: "missing_id" };
-  if (!isSupabaseConfigured) return { sent: false, reason: "unconfigured" };
+  if (!applicationId) return { sent: false, whatsappSent: false, reason: "missing_id" };
+  if (!isSupabaseConfigured) return { sent: false, whatsappSent: false, reason: "unconfigured" };
   try {
     const { data, error } = await supabase.functions.invoke("notify-application", {
       body: { action: "application", application_id: applicationId },
     });
     if (error) {
-      console.warn("Confirmation email invoke warning:", error?.message || error);
-      return { sent: false, reason: "unavailable" };
+      console.warn("Application notification invoke warning:", error?.message || error);
+      return { sent: false, whatsappSent: false, reason: "unavailable" };
     }
-    return data?.sent
-      ? { sent: true, alreadySent: Boolean(data.alreadySent) }
-      : { sent: false, reason: data?.error || "failed" };
+    return {
+      sent: Boolean(data?.sent),
+      alreadySent: Boolean(data?.alreadySent),
+      emailConfigured: Boolean(data?.emailConfigured),
+      whatsappSent: Boolean(data?.whatsappSent),
+      whatsappAlreadySent: Boolean(data?.whatsappAlreadySent),
+      whatsappConfigured: Boolean(data?.whatsappConfigured),
+      reason: data?.sent || data?.whatsappSent ? undefined : data?.error || "failed",
+    };
   } catch (err) {
-    console.warn("Confirmation email request warning:", err?.message || err);
-    return { sent: false, reason: "unavailable" };
+    console.warn("Application notification request warning:", err?.message || err);
+    return { sent: false, whatsappSent: false, reason: "unavailable" };
   }
 };
 
@@ -840,22 +846,28 @@ export const submitContactMessage = async (formData) => {
 };
 
 export const sendContactConfirmationEmail = async (referenceId) => {
-  if (!referenceId) return { sent: false, reason: "missing_id" };
-  if (!isSupabaseConfigured) return { sent: false, reason: "unconfigured" };
+  if (!referenceId) return { sent: false, whatsappSent: false, reason: "missing_id" };
+  if (!isSupabaseConfigured) return { sent: false, whatsappSent: false, reason: "unconfigured" };
   try {
     const { data, error } = await supabase.functions.invoke("notify-application", {
       body: { action: "contact", reference_id: referenceId },
     });
     if (error) {
-      console.warn("Contact email invoke warning:", error?.message || error);
-      return { sent: false, reason: "unavailable" };
+      console.warn("Contact notification invoke warning:", error?.message || error);
+      return { sent: false, whatsappSent: false, reason: "unavailable" };
     }
-    return data?.sent
-      ? { sent: true, alreadySent: Boolean(data.alreadySent) }
-      : { sent: false, reason: data?.error || "failed" };
+    return {
+      sent: Boolean(data?.sent),
+      alreadySent: Boolean(data?.alreadySent),
+      emailConfigured: Boolean(data?.emailConfigured),
+      whatsappSent: Boolean(data?.whatsappSent),
+      whatsappAlreadySent: Boolean(data?.whatsappAlreadySent),
+      whatsappConfigured: Boolean(data?.whatsappConfigured),
+      reason: data?.sent || data?.whatsappSent ? undefined : data?.error || "failed",
+    };
   } catch (err) {
-    console.warn("Contact email request warning:", err?.message || err);
-    return { sent: false, reason: "unavailable" };
+    console.warn("Contact notification request warning:", err?.message || err);
+    return { sent: false, whatsappSent: false, reason: "unavailable" };
   }
 };
 

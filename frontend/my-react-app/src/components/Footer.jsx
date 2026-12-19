@@ -11,7 +11,7 @@ function Footer() {
           {/* Brand Column */}
           <div className="col-span-2 lg:col-span-4 space-y-3">
             <Link to="/" className="inline-flex">
-              <BrandCrest className="h-9 sm:h-10" />
+              <BrandCrest className="h-12 sm:h-14" />
             </Link>
             <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
               Clear, practical education guidance to help Tamil Nadu students discover verified colleges, courses, and career paths.

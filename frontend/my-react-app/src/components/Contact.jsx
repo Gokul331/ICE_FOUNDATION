@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { FiArrowUpRight, FiMail, FiMapPin, FiPhone } from 'react-icons/fi';
+import { FiAlertCircle, FiArrowUpRight, FiCheckCircle, FiMail, FiMapPin, FiMessageCircle, FiPhone } from 'react-icons/fi';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import SafeImage from './SafeImage';
 import { campusImages } from '../data/campusImages';
 import { submitContactMessage, sendContactConfirmationEmail } from '../services/api';
+import { isSupabaseConfigured, supabaseConfigIssue } from '../services/supabase';
 
 const FAQS = [
   {
@@ -30,7 +31,11 @@ function Contact() {
   const [submitError, setSubmitError] = useState('');
   const [referenceId, setReferenceId] = useState('');
   const [submittedEmail, setSubmittedEmail] = useState('');
+  const [submittedPhone, setSubmittedPhone] = useState('');
+  const [submittedStorage, setSubmittedStorage] = useState('supabase');
   const [emailStatus, setEmailStatus] = useState('idle');
+  const [whatsappStatus, setWhatsappStatus] = useState('idle');
+  const [retryingNotifications, setRetryingNotifications] = useState(false);
   const [activeFaq, setActiveFaq] = useState(0);
   const [phoneError, setPhoneError] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -112,25 +117,67 @@ function Contact() {
 
       const refId = result.reference_id || '';
       const emailUsed = formData.email.trim();
+      const phoneUsed = formData.phone.trim();
+      const storage = result.storage || 'supabase';
       setReferenceId(refId);
       setSubmittedEmail(emailUsed);
+      setSubmittedPhone(phoneUsed);
+      setSubmittedStorage(storage);
       setFormState('success');
       setSubmitAttempted(false);
       setFormData({ name: '', phone: '', email: '', subject: '', message: '' });
       setPhoneError('');
       setEmailError('');
 
-      if (result.storage === 'supabase') {
+      if (storage === 'supabase') {
         setEmailStatus('sending');
-        const emailResult = await sendContactConfirmationEmail(refId);
-        setEmailStatus(emailResult.sent ? 'sent' : 'pending');
+        setWhatsappStatus('sending');
+        const notifyResult = await sendContactConfirmationEmail(refId);
+        setEmailStatus(
+          notifyResult.sent
+            ? 'sent'
+            : notifyResult.emailConfigured === false
+              ? 'not_configured'
+              : 'pending'
+        );
+        setWhatsappStatus(
+          notifyResult.whatsappSent
+            ? 'sent'
+            : notifyResult.whatsappConfigured === false
+              ? 'not_configured'
+              : 'pending'
+        );
       } else {
         setEmailStatus('local');
+        setWhatsappStatus('local');
       }
     } catch {
       setSubmitError('Something went wrong. Please try again.');
       setFormState('error');
     }
+  };
+
+  const handleRetryNotifications = async () => {
+    if (!referenceId || retryingNotifications || submittedStorage !== 'supabase') return;
+    setRetryingNotifications(true);
+    if (emailStatus === 'pending') setEmailStatus('sending');
+    if (whatsappStatus === 'pending') setWhatsappStatus('sending');
+    const notifyResult = await sendContactConfirmationEmail(referenceId);
+    setEmailStatus(
+      notifyResult.sent
+        ? 'sent'
+        : notifyResult.emailConfigured === false
+          ? 'not_configured'
+          : 'pending'
+    );
+    setWhatsappStatus(
+      notifyResult.whatsappSent
+        ? 'sent'
+        : notifyResult.whatsappConfigured === false
+          ? 'not_configured'
+          : 'pending'
+    );
+    setRetryingNotifications(false);
   };
 
   const nameError =
@@ -164,6 +211,23 @@ function Contact() {
             <FiPhone aria-hidden="true" /> +91 90033 24560
           </a>
         </section>
+
+        {!isSupabaseConfigured && (
+          <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-900 flex items-start gap-2.5">
+            <FiAlertCircle className="text-amber-600 mt-0.5 shrink-0" aria-hidden="true" />
+            <div>
+              <strong className="font-bold">Supabase is not connected yet.</strong>{' '}
+              {supabaseConfigIssue === 'placeholder'
+                ? 'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY still contain placeholder values.'
+                : supabaseConfigIssue === 'service_role_key'
+                  ? 'VITE_SUPABASE_ANON_KEY must be the public anon/publishable key, not the service_role key.'
+                  : supabaseConfigIssue === 'invalid_url'
+                    ? 'VITE_SUPABASE_URL is not a valid URL.'
+                    : 'Set real VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY values to save enquiries in Supabase.'}{' '}
+              Enquiries are currently saved in browser preview mode only; email and WhatsApp delivery activate once Supabase and the Edge Function secrets are configured.
+            </div>
+          </div>
+        )}
 
         {/* Main Split Grid: Office & Map (Left L-Corner Frame) + Send a Message (Right Visual Card) */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -262,37 +326,115 @@ function Contact() {
 
             <div className="p-5 sm:p-6">
               {formState === 'success' ? (
-                <div className="py-6 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-xl font-bold">
-                    ✓
+                <div className="py-6 text-center space-y-4">
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto text-xl font-bold ${
+                    submittedStorage === 'supabase'
+                      ? 'bg-emerald-100 text-emerald-600'
+                      : 'bg-amber-100 text-amber-600'
+                  }`}>
+                    {submittedStorage === 'supabase' ? <FiCheckCircle /> : <FiAlertCircle />}
                   </div>
                   <h3 className="text-xl font-bold text-[#081b2f]">
-                    Message Sent Successfully!
+                    {submittedStorage === 'supabase'
+                      ? 'Message Sent Successfully!'
+                      : 'Saved in Preview Mode'}
                   </h3>
                   {referenceId && (
                     <p className="font-mono text-xs font-bold text-[#2459dc]">
                       Reference: {referenceId}
                     </p>
                   )}
-                  <p className="text-sm text-slate-600 max-w-md mx-auto">
-                    Thank you for reaching out. A counselor will contact you shortly.
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {emailStatus === 'sending' &&
-                      `Sending confirmation email to ${submittedEmail}...`}
-                    {emailStatus === 'sent' &&
-                      `Confirmation email sent to ${submittedEmail}.`}
-                    {emailStatus === 'pending' &&
-                      `Your enquiry is saved; email confirmation to ${submittedEmail} is pending.`}
-                    {emailStatus === 'local' &&
-                      'Saved in local preview mode. Email confirmation activates once Supabase is connected.'}
-                  </p>
+
+                  <div className="max-w-md mx-auto rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-left space-y-2.5 text-xs">
+                    <div className="flex items-start gap-2.5">
+                      {submittedStorage === 'supabase' ? (
+                        <FiCheckCircle className="text-emerald-600 mt-0.5 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <FiAlertCircle className="text-amber-600 mt-0.5 shrink-0" aria-hidden="true" />
+                      )}
+                      <div>
+                        <div className="font-bold text-[#081b2f]">
+                          {submittedStorage === 'supabase'
+                            ? '1. Enquiry Saved to Database'
+                            : '1. Saved Locally Only (Not in Supabase)'}
+                        </div>
+                        <div className="text-slate-600">
+                          {submittedStorage === 'supabase'
+                            ? 'Recorded securely in Supabase contact_messages.'
+                            : 'Connect real VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY values to save enquiries in Supabase.'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-2.5 pt-2 border-t border-slate-200/80">
+                      <FiMail
+                        className={`mt-0.5 shrink-0 ${
+                          emailStatus === 'sent'
+                            ? 'text-emerald-600'
+                            : emailStatus === 'sending'
+                              ? 'text-[#2459dc]'
+                              : 'text-amber-600'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <div className="font-bold text-[#081b2f]">2. Confirmation Email</div>
+                        <div className="text-slate-600 break-words">
+                          {emailStatus === 'sending' && `Sending confirmation email to ${submittedEmail}...`}
+                          {emailStatus === 'sent' && `Sent to ${submittedEmail}.`}
+                          {emailStatus === 'not_configured' && 'Email sending is not configured yet (set RESEND_API_KEY in Supabase Edge Function secrets).'}
+                          {emailStatus === 'pending' && `Delivery to ${submittedEmail} is pending.`}
+                          {emailStatus === 'local' && 'Activates once Supabase and Resend secrets are configured.'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-2.5 pt-2 border-t border-slate-200/80">
+                      <FiMessageCircle
+                        className={`mt-0.5 shrink-0 ${
+                          whatsappStatus === 'sent'
+                            ? 'text-emerald-600'
+                            : whatsappStatus === 'sending'
+                              ? 'text-[#2459dc]'
+                              : 'text-amber-600'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <div className="font-bold text-[#081b2f]">3. WhatsApp Confirmation</div>
+                        <div className="text-slate-600 break-words">
+                          {whatsappStatus === 'sending' && `Sending WhatsApp message to +91 ${submittedPhone}...`}
+                          {whatsappStatus === 'sent' && `Sent to +91 ${submittedPhone}.`}
+                          {whatsappStatus === 'not_configured' && 'WhatsApp messaging is not configured yet (set WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID in Supabase Edge Function secrets).'}
+                          {whatsappStatus === 'pending' && `WhatsApp delivery to +91 ${submittedPhone} is pending.`}
+                          {whatsappStatus === 'local' && 'Activates once Supabase and Meta WhatsApp Cloud API secrets are configured.'}
+                        </div>
+                      </div>
+                    </div>
+
+                    {submittedStorage === 'supabase' && (emailStatus === 'pending' || whatsappStatus === 'pending') && (
+                      <div className="pt-2 border-t border-slate-200/80 text-right">
+                        <button
+                          type="button"
+                          onClick={handleRetryNotifications}
+                          disabled={retryingNotifications}
+                          className="px-3 py-1.5 rounded-lg bg-[#0e3447] hover:bg-[#2459dc] disabled:opacity-50 text-white font-semibold transition-colors"
+                        >
+                          {retryingNotifications ? 'Retrying...' : 'Retry Notifications'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => {
                       setFormState('idle');
                       setReferenceId('');
+                      setSubmittedEmail('');
+                      setSubmittedPhone('');
                       setEmailStatus('idle');
+                      setWhatsappStatus('idle');
                     }}
                     className="min-h-[44px] px-5 rounded-full bg-[#0e3447] text-white text-sm font-semibold"
                   >

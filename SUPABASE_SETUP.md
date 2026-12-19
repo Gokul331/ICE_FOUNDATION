@@ -75,19 +75,43 @@ Table Editor -> `scholarships` -> insert rows (title, eligibility, amount,
 deadline, description). They are publicly readable. A scholarships page in the
 React app is not built yet.
 
-## 7. Emails (applications + contact enquiries via Resend)
+## 7. Emails (Resend) & WhatsApp Messages (Meta WhatsApp Cloud API)
+Both `ApplicationForm` and `Contact` save first to Supabase (`applications` / `contact_messages`) and then automatically invoke the `notify-application` Edge Function. Each channel is tracked separately (`confirmation_email_sent_at`, `whatsapp_sent_at`) so enabling only email or only WhatsApp works safely and sends at most once per submission.
+
+> **Important:** Keep all Resend and WhatsApp secrets **strictly inside Supabase Edge Function secrets**. Never put them in `.env` with a `VITE_` prefix.
+
 1. Install the Supabase CLI and log in: `supabase login`, `supabase link --project-ref YOUR-REF`.
-2. Set secrets:
+2. **Email secrets (Resend):**
    ```bash
-   supabase secrets set RESEND_API_KEY=... \
-     WEBHOOK_SECRET=a-long-random-string \
+   supabase secrets set RESEND_API_KEY=re_... \
      STAFF_NOTIFICATION_EMAIL=you@example.com \
-     FROM_EMAIL="LevelUp Consultancy <noreply@yourdomain.com>"
+     FROM_EMAIL="LevelUp Consultancy <noreply@yourdomain.com>" \
+     WEBHOOK_SECRET=a-long-random-string
    ```
-3. Deploy: `supabase functions deploy notify-application --no-verify-jwt`
-   - Both `ApplicationForm` and `Contact` invoke this function automatically right after saving to Supabase.
-   - It looks up the saved row server-side using `SUPABASE_SERVICE_ROLE_KEY` and marks `confirmation_email_sent_at` atomically so each submission sends at most one confirmation email.
-4. *(Optional backup)* Dashboard -> **Database -> Webhooks -> Create** for `applications` and `contact_messages` on **Insert**, pointing to the function URL with header `x-webhook-secret: <the same WEBHOOK_SECRET>`.
+   Verify your sending domain in **Resend Dashboard -> Domains** so confirmation emails arrive cleanly.
+3. **WhatsApp secrets (Meta WhatsApp Business Cloud API):**
+   From **Meta Developers -> Your App -> WhatsApp -> API Setup**:
+   ```bash
+   supabase secrets set WHATSAPP_ACCESS_TOKEN=EAAG... \
+     WHATSAPP_PHONE_NUMBER_ID=123456789012345 \
+     WHATSAPP_STAFF_NUMBER=919003324560 \
+     WHATSAPP_API_VERSION=v21.0
+   ```
+   For production business-initiated messages outside the 24-hour customer reply window, create approved message templates in WhatsApp Manager and set:
+   ```bash
+   supabase secrets set WHATSAPP_CONTACT_TEMPLATE_NAME=levelup_contact_received \
+     WHATSAPP_APP_TEMPLATE_NAME=levelup_application_received \
+     WHATSAPP_TEMPLATE_LANG=en
+   ```
+   - `levelup_contact_received` body parameters (3): `{{1}}` full name, `{{2}}` reference ID (`MSG-...`), `{{3}}` subject.
+   - `levelup_application_received` body parameters (4): `{{1}}` first name, `{{2}}` application ID (`APP-...`), `{{3}}` college name, `{{4}}` course name.
+   *(If template names are not set, the function sends plain text messages for active 24-hour test windows.)*
+4. **Deploy the Edge Function:**
+   ```bash
+   supabase functions deploy notify-application --no-verify-jwt
+   ```
+5. *(Optional backup)* Dashboard -> **Database -> Webhooks -> Create** for `applications` and `contact_messages` on **Insert**, pointing to the function URL with header `x-webhook-secret: <the same WEBHOOK_SECRET>`.
+6. *(Optional)* Restrict browser CORS origins by setting `ALLOWED_ORIGINS=https://your-domain.com,http://localhost:3000`.
 
 Submit a test application or contact enquiry and check **Dashboard -> Edge Functions -> Logs**.
 
