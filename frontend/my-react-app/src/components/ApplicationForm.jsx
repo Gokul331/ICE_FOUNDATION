@@ -7,11 +7,13 @@ import SafeImage from './SafeImage';
 import { campusImages } from '../data/campusImages';
 import {
   submitApplication,
+  sendApplicationConfirmationEmail,
   getColleges,
   getCollegeCategories,
   getCategoryDegreeTypes,
   getDegreeCourses,
 } from '../services/api';
+import { isSupabaseConfigured, supabaseConfigIssue } from '../services/supabase';
 import {
   FaGraduationCap,
   FaUserGraduate,
@@ -21,6 +23,7 @@ import {
   FaArrowRight,
   FaCheckCircle,
   FaExclamationCircle,
+  FaEnvelope,
 } from 'react-icons/fa';
 
 const resolveCourseId = (course) => {
@@ -112,7 +115,11 @@ function ApplicationForm() {
   const [touched, setTouched] = useState({});
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [submittedAppId, setSubmittedAppId] = useState('');
-  const [countdown, setCountdown] = useState(5);
+  const [submittedEmail, setSubmittedEmail] = useState('');
+  const [submittedStorage, setSubmittedStorage] = useState('supabase');
+  const [submitStage, setSubmitStage] = useState('idle');
+  const [emailStatus, setEmailStatus] = useState('idle');
+  const [retryingEmail, setRetryingEmail] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -529,6 +536,10 @@ function ApplicationForm() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (wizardStep < 4) {
+      handleNextStep();
+      return;
+    }
     setError(null);
 
     if (!isSelectionComplete) {
@@ -564,6 +575,7 @@ function ApplicationForm() {
     }
 
     setLoading(true);
+    setSubmitStage('saving');
     const selectedCollegeObj = colleges.find(
       (c) => String(c.college_id) === String(selectedCollege)
     );
@@ -609,34 +621,42 @@ function ApplicationForm() {
 
     try {
       const result = await submitApplication(submitData);
-      if (result.success) {
-        setSubmittedAppId(result.application_id || '');
-        setShowSuccessModal(true);
-        setCountdown(5);
-      } else {
+      if (!result.success) {
         setError(result.error || 'Failed to submit application.');
+        return;
+      }
+
+      const appId = result.application_id || '';
+      const storage = result.storage || 'supabase';
+      setSubmittedAppId(appId);
+      setSubmittedEmail(submitData.email_id);
+      setSubmittedStorage(storage);
+      setShowSuccessModal(true);
+
+      if (storage === 'supabase') {
+        setSubmitStage('emailing');
+        setEmailStatus('sending');
+        const emailResult = await sendApplicationConfirmationEmail(appId);
+        setEmailStatus(emailResult.sent ? 'sent' : 'pending');
+      } else {
+        setEmailStatus('local');
       }
     } catch (err) {
       setError(err.response?.data?.error || 'An error occurred. Please try again.');
     } finally {
       setLoading(false);
+      setSubmitStage('idle');
     }
   };
 
-  useEffect(() => {
-    if (!showSuccessModal) return undefined;
-    const interval = setInterval(() => {
-      setCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-    const timer = setTimeout(() => {
-      setShowSuccessModal(false);
-      navigate('/', { state: { success: true, message: 'Application submitted successfully!' } });
-    }, 5000);
-    return () => {
-      clearInterval(interval);
-      clearTimeout(timer);
-    };
-  }, [showSuccessModal, navigate]);
+  const handleRetryEmail = async () => {
+    if (!submittedAppId || retryingEmail) return;
+    setRetryingEmail(true);
+    setEmailStatus('sending');
+    const res = await sendApplicationConfirmationEmail(submittedAppId);
+    setEmailStatus(res.sent ? 'sent' : 'pending');
+    setRetryingEmail(false);
+  };
 
   const inputClass = (name) =>
     `w-full h-11 px-3 rounded-xl border text-sm text-[#081b2f] bg-slate-50 focus:bg-white transition-colors ${
@@ -710,24 +730,85 @@ function ApplicationForm() {
               animate={{ opacity: 1, scale: 1 }}
               className="corner-frame-card max-w-md w-full p-6 sm:p-8 text-center space-y-4"
             >
-              <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl">
-                <FaCheckCircle />
+              <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto text-3xl ${
+                submittedStorage === 'supabase'
+                  ? 'bg-emerald-100 text-emerald-600'
+                  : 'bg-amber-100 text-amber-600'
+              }`}>
+                {submittedStorage === 'supabase' ? <FaCheckCircle /> : <FaExclamationCircle />}
               </div>
               <h2 className="text-2xl font-extrabold text-[#081b2f]">
-                Application Submitted!
+                {submittedStorage === 'supabase'
+                  ? 'Application Submitted!'
+                  : 'Saved in Preview Mode'}
               </h2>
               {submittedAppId && (
                 <p className="font-mono text-xs font-bold text-[#2459dc]">
                   Reference: {submittedAppId}
                 </p>
               )}
-              <p className="text-sm text-slate-600">
-                Thank you for applying through LevelUp. Our advisory team will reach out shortly.
-              </p>
-              <p className="text-xs text-slate-500 tabular-nums">
-                Redirecting to Home in <strong>{countdown}</strong>s...
-              </p>
-              <div className="grid grid-cols-2 gap-2.5 pt-2">
+
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-left space-y-2.5 text-xs">
+                <div className="flex items-start gap-2.5">
+                  {submittedStorage === 'supabase' ? (
+                    <FaCheckCircle className="text-emerald-600 mt-0.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <FaExclamationCircle className="text-amber-600 mt-0.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <div>
+                    <div className="font-bold text-[#081b2f]">
+                      {submittedStorage === 'supabase'
+                        ? '1. Application Saved'
+                        : '1. Saved Locally Only (Not in Supabase)'}
+                    </div>
+                    <div className="text-slate-600">
+                      {submittedStorage === 'supabase'
+                        ? 'Your admission details have been recorded securely.'
+                        : 'Saved in your browser because real VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY values are not configured yet.'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5 pt-2 border-t border-slate-200/80">
+                  <FaEnvelope
+                    className={`mt-0.5 shrink-0 ${
+                      emailStatus === 'sent'
+                        ? 'text-emerald-600'
+                        : emailStatus === 'sending'
+                          ? 'text-[#2459dc]'
+                          : 'text-amber-600'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-[#081b2f]">
+                      2. Confirmation Email
+                    </div>
+                    <div className="text-slate-600 break-words">
+                      {emailStatus === 'sending' &&
+                        `Sending confirmation email to ${submittedEmail}...`}
+                      {emailStatus === 'sent' &&
+                        `Sent to ${submittedEmail}. Please check your inbox and spam folder.`}
+                      {emailStatus === 'pending' &&
+                        `Your application is saved, but email delivery to ${submittedEmail} is pending.`}
+                      {emailStatus === 'local' &&
+                        'Email delivery activates once Supabase and the email function are connected.'}
+                    </div>
+                    {emailStatus === 'pending' && submittedStorage === 'supabase' && (
+                      <button
+                        type="button"
+                        onClick={handleRetryEmail}
+                        disabled={retryingEmail}
+                        className="mt-2 px-3 py-1.5 rounded-lg bg-[#0e3447] hover:bg-[#2459dc] disabled:opacity-50 text-white font-semibold transition-colors"
+                      >
+                        {retryingEmail ? 'Sending...' : 'Retry Email'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -742,7 +823,9 @@ function ApplicationForm() {
                   type="button"
                   onClick={() => {
                     setShowSuccessModal(false);
-                    navigate('/', { state: { success: true, message: 'Application submitted successfully!' } });
+                    navigate('/', {
+                      state: { success: true, message: 'Application submitted successfully!' },
+                    });
                   }}
                   className="min-h-[44px] rounded-xl bg-[#0e3447] text-white text-xs font-semibold"
                 >
@@ -769,6 +852,23 @@ function ApplicationForm() {
             <span className="text-xs text-slate-300"> / 4</span>
           </div>
         </section>
+
+        {!isSupabaseConfigured && (
+          <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-900 flex items-start gap-2.5">
+            <FaExclamationCircle className="text-amber-600 mt-0.5 shrink-0" aria-hidden="true" />
+            <div>
+              <strong className="font-bold">Supabase is not connected yet.</strong>{' '}
+              {supabaseConfigIssue === 'placeholder'
+                ? 'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY still contain placeholder values. Replace them with your real Supabase Project URL and anon key so applications save to the database.'
+                : supabaseConfigIssue === 'service_role_key'
+                  ? 'VITE_SUPABASE_ANON_KEY is set to a service_role key. Replace it with your public anon/publishable key.'
+                  : supabaseConfigIssue === 'invalid_url'
+                    ? 'VITE_SUPABASE_URL is not a valid URL. Check your environment variables.'
+                    : 'Set real VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY values to store applications in Supabase.'}{' '}
+              Submissions are currently saved in browser preview storage only.
+            </div>
+          </div>
+        )}
 
         {/* Horizontal Step Stepper */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1071,6 +1171,7 @@ function ApplicationForm() {
 
               {wizardStep < 4 ? (
                 <button
+                  key="wizard-continue"
                   type="button"
                   onClick={handleNextStep}
                   className="min-h-[44px] px-6 rounded-full bg-[#0e3447] hover:bg-[#2459dc] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm transition-colors"
@@ -1079,11 +1180,16 @@ function ApplicationForm() {
                 </button>
               ) : (
                 <button
+                  key="wizard-submit"
                   type="submit"
                   disabled={loading}
                   className="min-h-[44px] px-7 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm transition-colors"
                 >
-                  {loading ? 'Submitting...' : 'Submit Application'}{' '}
+                  {loading
+                    ? submitStage === 'emailing'
+                      ? 'Sending Email...'
+                      : 'Submitting...'
+                    : 'Submit Application'}{' '}
                   <FaArrowRight className="text-xs" aria-hidden="true" />
                 </button>
               )}

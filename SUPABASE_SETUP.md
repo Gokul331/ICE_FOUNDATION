@@ -6,8 +6,9 @@ This repo's website now uses **Supabase** instead of the Django backend:
 |---|---|
 | College data fetched in the browser from a public API | Stored in your own Postgres tables, loaded with `get_institutions()` (falls back to the public API if Supabase is empty/unreachable) |
 | `POST /api/submit-application/` | `submit_application()` Postgres function (server-side validation) |
-| Django admin to view applications | Supabase **Table Editor** (`applications` table) |
-| Resend email from Django | `notify-application` Edge Function + Database Webhook |
+| Contact form enquiry | `submit_contact_message()` Postgres function + `contact_messages` table |
+| Django admin to view applications | Supabase **Table Editor** (`applications` and `contact_messages` tables) |
+| Resend email from Django | `notify-application` Edge Function (called after submission & optional Database Webhook) |
 | `/media` public file serving | Not needed (the form never uploaded files) |
 
 The `backend/` folder is no longer used by the frontend. Keep it until you have
@@ -34,13 +35,13 @@ Afterwards run this in the SQL Editor to spot duplicate spellings:
 `select distinct course from college_programmes order by 1;`
 
 ## 3. Connect the frontend
-Copy `frontend/.env.example` to `frontend/.env` and fill in:
+Copy `.env.example` (at the **repository root**, matching `envDir: '../../'` in `frontend/my-react-app/vite.config.js`) to `.env` and fill in:
 
 ```
 VITE_SUPABASE_URL=https://YOUR-REF.supabase.co
 VITE_SUPABASE_ANON_KEY=your anon / publishable key
 ```
-Vite loads these variables from `frontend/.env` for the app in
+Vite loads these variables from root `.env` for the app in
 `frontend/my-react-app`. Add the same two variables in **Vercel -> Project ->
 Settings -> Environment Variables**, then redeploy. Run locally with
 `npm run dev` from `frontend/my-react-app`.
@@ -74,21 +75,21 @@ Table Editor -> `scholarships` -> insert rows (title, eligibility, amount,
 deadline, description). They are publicly readable. A scholarships page in the
 React app is not built yet.
 
-## 7. Emails (optional, replaces the Django/Resend emails)
+## 7. Emails (applications + contact enquiries via Resend)
 1. Install the Supabase CLI and log in: `supabase login`, `supabase link --project-ref YOUR-REF`.
 2. Set secrets:
    ```bash
-   supabase secrets set RESEND_API_KEY=... WEBHOOK_SECRET=a-long-random-string \
+   supabase secrets set RESEND_API_KEY=... \
+     WEBHOOK_SECRET=a-long-random-string \
      STAFF_NOTIFICATION_EMAIL=you@example.com \
-     FROM_EMAIL="ACE CONSULTANCY <noreply@dsuvamshieducare.org>"
+     FROM_EMAIL="LevelUp Consultancy <noreply@yourdomain.com>"
    ```
 3. Deploy: `supabase functions deploy notify-application --no-verify-jwt`
-4. Dashboard -> **Database -> Webhooks -> Create**: table `applications`, event
-   **Insert**, type **Supabase Edge Functions** (or HTTP Request to the function
-   URL), and add the HTTP header `x-webhook-secret: <the same WEBHOOK_SECRET>`.
+   - Both `ApplicationForm` and `Contact` invoke this function automatically right after saving to Supabase.
+   - It looks up the saved row server-side using `SUPABASE_SERVICE_ROLE_KEY` and marks `confirmation_email_sent_at` atomically so each submission sends at most one confirmation email.
+4. *(Optional backup)* Dashboard -> **Database -> Webhooks -> Create** for `applications` and `contact_messages` on **Insert**, pointing to the function URL with header `x-webhook-secret: <the same WEBHOOK_SECRET>`.
 
-This function is untested against your account. Submit a test application and
-check the function logs (Dashboard -> Edge Functions -> Logs).
+Submit a test application or contact enquiry and check **Dashboard -> Edge Functions -> Logs**.
 
 ## 8. Clean up the repository (important)
 These were committed to git and should be removed from it:

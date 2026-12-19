@@ -1,5 +1,5 @@
 import axios from "axios";
-import { supabase, isSupabaseConfigured } from "./supabase";
+import { supabase, isSupabaseConfigured, supabaseHost } from "./supabase";
 
 // Public AICTE-based college list. Only used as a FALLBACK when Supabase is not
 // configured, is unreachable, or the colleges table is still empty.
@@ -278,9 +278,6 @@ export const loadInstitutionsData = async () => {
           if (payload.data.length > 0) return transformInstitutionsPayload(payload);
           console.warn("Supabase colleges table is empty - using the public college API instead.");
         } catch (error) {
-          if (isNetworkFetchFailure(error)) {
-            useLocalFallback = true;
-          }
           console.warn("Supabase unavailable - using the public college API instead:", error?.message || error);
         }
       }
@@ -680,32 +677,185 @@ const submitLocally = (formData) => {
   };
 };
 
+const LOCAL_CONTACTS_KEY = "levelup_local_contact_messages";
+
+const readLocalContactMessages = () => {
+  try {
+    const raw = localStorage.getItem(LOCAL_CONTACTS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLocalContactMessages = (messages) => {
+  try {
+    localStorage.setItem(LOCAL_CONTACTS_KEY, JSON.stringify(messages));
+  } catch {
+    // ignore storage quota errors in fallback mode
+  }
+};
+
+const submitContactLocally = (formData) => {
+  const phone = String(formData?.phone ?? "").replace(/\D/g, "");
+  if (!/^[6-9][0-9]{9}$/.test(phone)) {
+    return { success: false, error: "Enter a valid 10-digit mobile number." };
+  }
+  const now = new Date();
+  const dateStamp = now.toISOString().slice(0, 10).replace(/-/g, "");
+  const suffix = Math.random().toString(36).slice(2, 10).toUpperCase();
+  const referenceId = `MSG-${dateStamp}-${suffix}`;
+  const record = {
+    reference_id: referenceId,
+    full_name: String(formData?.name ?? "").trim(),
+    phone,
+    email: String(formData?.email ?? "").trim(),
+    subject: String(formData?.subject ?? "").trim(),
+    message: String(formData?.message ?? "").trim(),
+    status: "new",
+    created_at: now.toISOString(),
+  };
+  writeLocalContactMessages([record, ...readLocalContactMessages()]);
+  return {
+    success: true,
+    message: "Message saved in local preview mode.",
+    reference_id: referenceId,
+    storage: "local",
+  };
+};
+
 // Students submit through the validated Postgres function submit_application().
-// Falls back cleanly to local storage when Supabase is unconfigured or unreachable.
+// Only uses local storage when Supabase environment variables are not configured.
+// When Supabase IS configured, real database or network errors are surfaced clearly
+// instead of silently pretending the row was saved to Supabase.
 export const submitApplication = async (formData) => {
-  if (!isSupabaseConfigured || useLocalFallback) {
-    return submitLocally(formData);
+  if (!isSupabaseConfigured) {
+    return { ...submitLocally(formData), storage: "local" };
   }
   try {
     const { data, error } = await supabase.rpc("submit_application", { p: formData });
     if (error) {
-      if (isNetworkFetchFailure(error)) {
-        useLocalFallback = true;
-        return submitLocally(formData);
+      console.warn("Application submission error:", error?.code, error?.message || error);
+      let message = "Could not submit your application to the database. Please try again.";
+      if (error.code === "P0001") {
+        message = error.message;
+      } else if (error.code === "PGRST202" || error.code === "42883") {
+        message =
+          "Supabase database function 'submit_application' is missing. Run supabase/schema.sql in Supabase SQL Editor.";
+      } else if (isNetworkFetchFailure(error)) {
+        message = supabaseHost
+          ? `Could not reach Supabase (${supabaseHost}). Confirm the project is active (not paused) and VITE_SUPABASE_URL is correct.`
+          : "Could not reach the Supabase database. Check your internet connection and VITE_SUPABASE_URL.";
       }
-      console.warn("Application submission error:", error?.message || error);
-      return {
-        success: false,
-        error: error.code === "P0001" ? error.message : "Could not submit your application. Please try again.",
-      };
+      return { success: false, error: message };
     }
-    return { success: true, message: "Application submitted successfully", application_id: data };
+    return {
+      success: true,
+      message: "Application submitted successfully",
+      application_id: data,
+      storage: "supabase",
+    };
   } catch (err) {
-    if (isNetworkFetchFailure(err)) {
-      useLocalFallback = true;
-      return submitLocally(formData);
+    console.warn("Application submission exception:", err?.message || err);
+    return {
+      success: false,
+      error: isNetworkFetchFailure(err)
+        ? supabaseHost
+          ? `Could not reach Supabase (${supabaseHost}). Confirm the project is active (not paused) and VITE_SUPABASE_URL is correct.`
+          : "Could not reach the Supabase database. Please check your connection and try again."
+        : "Could not submit your application. Please try again.",
+    };
+  }
+};
+
+// Triggers the server-side notify-application Edge Function (idempotent & secure).
+export const sendApplicationConfirmationEmail = async (applicationId) => {
+  if (!applicationId) return { sent: false, reason: "missing_id" };
+  if (!isSupabaseConfigured) return { sent: false, reason: "unconfigured" };
+  try {
+    const { data, error } = await supabase.functions.invoke("notify-application", {
+      body: { action: "application", application_id: applicationId },
+    });
+    if (error) {
+      console.warn("Confirmation email invoke warning:", error?.message || error);
+      return { sent: false, reason: "unavailable" };
     }
-    return { success: false, error: "Could not submit your application. Please try again." };
+    return data?.sent
+      ? { sent: true, alreadySent: Boolean(data.alreadySent) }
+      : { sent: false, reason: data?.error || "failed" };
+  } catch (err) {
+    console.warn("Confirmation email request warning:", err?.message || err);
+    return { sent: false, reason: "unavailable" };
+  }
+};
+
+// Saves contact form enquiries via the validated Postgres function submit_contact_message().
+export const submitContactMessage = async (formData) => {
+  const payload = {
+    name: String(formData?.name ?? "").trim(),
+    phone: String(formData?.phone ?? "").replace(/\D/g, ""),
+    email: String(formData?.email ?? "").trim(),
+    subject: String(formData?.subject ?? "").trim(),
+    message: String(formData?.message ?? "").trim(),
+  };
+
+  if (!isSupabaseConfigured) {
+    return submitContactLocally(payload);
+  }
+  try {
+    const { data, error } = await supabase.rpc("submit_contact_message", { p: payload });
+    if (error) {
+      console.warn("Contact submission error:", error?.code, error?.message || error);
+      let message = "Could not save your enquiry right now. Please try again.";
+      if (error.code === "P0001") {
+        message = error.message;
+      } else if (error.code === "PGRST202" || error.code === "42883") {
+        message =
+          "Supabase database function 'submit_contact_message' is missing. Run the latest supabase/schema.sql in Supabase SQL Editor.";
+      } else if (isNetworkFetchFailure(error)) {
+        message = supabaseHost
+          ? `Could not reach Supabase (${supabaseHost}). Confirm the project is active (not paused) and VITE_SUPABASE_URL is correct.`
+          : "Could not reach the Supabase database. Check your connection and VITE_SUPABASE_URL.";
+      }
+      return { success: false, error: message };
+    }
+    return {
+      success: true,
+      message: "Message sent successfully",
+      reference_id: data,
+      storage: "supabase",
+    };
+  } catch (err) {
+    console.warn("Contact submission exception:", err?.message || err);
+    return {
+      success: false,
+      error: isNetworkFetchFailure(err)
+        ? supabaseHost
+          ? `Could not reach Supabase (${supabaseHost}). Confirm the project is active (not paused) and VITE_SUPABASE_URL is correct.`
+          : "Could not reach the Supabase database. Please check your connection and try again."
+        : "Could not send your message. Please try again.",
+    };
+  }
+};
+
+export const sendContactConfirmationEmail = async (referenceId) => {
+  if (!referenceId) return { sent: false, reason: "missing_id" };
+  if (!isSupabaseConfigured) return { sent: false, reason: "unconfigured" };
+  try {
+    const { data, error } = await supabase.functions.invoke("notify-application", {
+      body: { action: "contact", reference_id: referenceId },
+    });
+    if (error) {
+      console.warn("Contact email invoke warning:", error?.message || error);
+      return { sent: false, reason: "unavailable" };
+    }
+    return data?.sent
+      ? { sent: true, alreadySent: Boolean(data.alreadySent) }
+      : { sent: false, reason: data?.error || "failed" };
+  } catch (err) {
+    console.warn("Contact email request warning:", err?.message || err);
+    return { sent: false, reason: "unavailable" };
   }
 };
 

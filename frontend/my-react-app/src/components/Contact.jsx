@@ -4,6 +4,7 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 import SafeImage from './SafeImage';
 import { campusImages } from '../data/campusImages';
+import { submitContactMessage, sendContactConfirmationEmail } from '../services/api';
 
 const FAQS = [
   {
@@ -26,6 +27,10 @@ const FAQS = [
 
 function Contact() {
   const [formState, setFormState] = useState('idle');
+  const [submitError, setSubmitError] = useState('');
+  const [referenceId, setReferenceId] = useState('');
+  const [submittedEmail, setSubmittedEmail] = useState('');
+  const [emailStatus, setEmailStatus] = useState('idle');
   const [activeFaq, setActiveFaq] = useState(0);
   const [phoneError, setPhoneError] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -96,16 +101,35 @@ function Contact() {
     }
 
     setFormState('loading');
+    setSubmitError('');
     try {
-      await new Promise((resolve) => setTimeout(resolve, 900));
+      const result = await submitContactMessage(formData);
+      if (!result.success) {
+        setSubmitError(result.error || 'Could not send your message. Please try again.');
+        setFormState('error');
+        return;
+      }
+
+      const refId = result.reference_id || '';
+      const emailUsed = formData.email.trim();
+      setReferenceId(refId);
+      setSubmittedEmail(emailUsed);
       setFormState('success');
       setSubmitAttempted(false);
       setFormData({ name: '', phone: '', email: '', subject: '', message: '' });
       setPhoneError('');
       setEmailError('');
+
+      if (result.storage === 'supabase') {
+        setEmailStatus('sending');
+        const emailResult = await sendContactConfirmationEmail(refId);
+        setEmailStatus(emailResult.sent ? 'sent' : 'pending');
+      } else {
+        setEmailStatus('local');
+      }
     } catch {
+      setSubmitError('Something went wrong. Please try again.');
       setFormState('error');
-      setTimeout(() => setFormState('idle'), 3000);
     }
   };
 
@@ -245,12 +269,31 @@ function Contact() {
                   <h3 className="text-xl font-bold text-[#081b2f]">
                     Message Sent Successfully!
                   </h3>
-                  <p className="text-sm text-slate-600">
+                  {referenceId && (
+                    <p className="font-mono text-xs font-bold text-[#2459dc]">
+                      Reference: {referenceId}
+                    </p>
+                  )}
+                  <p className="text-sm text-slate-600 max-w-md mx-auto">
                     Thank you for reaching out. A counselor will contact you shortly.
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {emailStatus === 'sending' &&
+                      `Sending confirmation email to ${submittedEmail}...`}
+                    {emailStatus === 'sent' &&
+                      `Confirmation email sent to ${submittedEmail}.`}
+                    {emailStatus === 'pending' &&
+                      `Your enquiry is saved; email confirmation to ${submittedEmail} is pending.`}
+                    {emailStatus === 'local' &&
+                      'Saved in local preview mode. Email confirmation activates once Supabase is connected.'}
                   </p>
                   <button
                     type="button"
-                    onClick={() => setFormState('idle')}
+                    onClick={() => {
+                      setFormState('idle');
+                      setReferenceId('');
+                      setEmailStatus('idle');
+                    }}
                     className="min-h-[44px] px-5 rounded-full bg-[#0e3447] text-white text-sm font-semibold"
                   >
                     Send Another Message
@@ -354,8 +397,8 @@ function Contact() {
                   </div>
 
                   {formState === 'error' && (
-                    <p className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">
-                      Something went wrong. Please try again.
+                    <p className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700" role="alert">
+                      {submitError || 'Something went wrong. Please try again.'}
                     </p>
                   )}
 

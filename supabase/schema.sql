@@ -124,6 +124,7 @@ create table if not exists public.applications (
   department_name     text,
   selected_category   text,
   selected_degree_type text,
+  confirmation_email_sent_at timestamptz,
 
   constraint applications_mobile_chk check (mobile_number ~ '^[0-9]{10}$'),
   constraint applications_marks_chk check (
@@ -134,8 +135,35 @@ create table if not exists public.applications (
   )
 );
 
+-- Safe migration if public.applications already exists without email tracking column
+alter table public.applications
+  add column if not exists confirmation_email_sent_at timestamptz;
+
 create index if not exists applications_created_idx on public.applications (created_at desc);
 create index if not exists applications_contact_idx on public.applications (mobile_number, created_at desc);
+
+-- ---------------------------------------------------------------------------
+-- 3b. Contact form enquiries
+--     Public submits only via submit_contact_message(); staff view rows in
+--     the Supabase Table Editor.
+-- ---------------------------------------------------------------------------
+create table if not exists public.contact_messages (
+  id                         bigint generated always as identity primary key,
+  reference_id               text unique not null,
+  full_name                  text not null,
+  phone                      text not null,
+  email                      text not null,
+  subject                    text not null,
+  message                    text not null,
+  status                     text not null default 'new', -- new / contacted / resolved
+  staff_notes                text,
+  confirmation_email_sent_at timestamptz,
+  created_at                 timestamptz not null default now(),
+
+  constraint contact_messages_phone_chk check (phone ~ '^[0-9]{10}$')
+);
+
+create index if not exists contact_messages_created_idx on public.contact_messages (created_at desc);
 
 -- ---------------------------------------------------------------------------
 -- 4. Row Level Security
@@ -144,6 +172,7 @@ alter table public.colleges            enable row level security;
 alter table public.college_programmes  enable row level security;
 alter table public.scholarships        enable row level security;
 alter table public.applications        enable row level security;
+alter table public.contact_messages    enable row level security;
 
 drop policy if exists "public read active colleges" on public.colleges;
 create policy "public read active colleges"
@@ -160,9 +189,11 @@ create policy "public read active scholarships"
   on public.scholarships for select
   using (is_active);
 
--- Applications have no direct client policies; the scoped lookup RPCs are
--- granted to authenticated users separately in section 7. Belt and braces:
+-- Applications and contact messages have no direct client policies; writes go
+-- strictly through validated RPCs and reads are restricted to staff (or verified
+-- phone owners for applications via section 7).
 revoke all on public.applications from anon, authenticated;
+revoke all on public.contact_messages from anon, authenticated;
 revoke all on public.colleges, public.college_programmes, public.scholarships from anon, authenticated;
 grant select on public.colleges, public.college_programmes, public.scholarships to anon, authenticated;
 
@@ -223,7 +254,7 @@ create or replace function public.submit_application(p jsonb)
 returns text
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_first    text := nullif(btrim(p->>'first_name'), '');
@@ -341,6 +372,65 @@ $$;
 
 revoke execute on function public.submit_application(jsonb) from public;
 grant  execute on function public.submit_application(jsonb) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 6b. submit_contact_message(): validated entry point for Contact form.
+-- ---------------------------------------------------------------------------
+create or replace function public.submit_contact_message(p jsonb)
+returns text
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_name    text := nullif(btrim(coalesce(p->>'name', p->>'full_name')), '');
+  v_phone   text := nullif(regexp_replace(coalesce(p->>'phone', ''), '\D', '', 'g'), '');
+  v_email   text := nullif(btrim(coalesce(p->>'email', '')), '');
+  v_subject text := nullif(btrim(coalesce(p->>'subject', '')), '');
+  v_message text := nullif(btrim(coalesce(p->>'message', '')), '');
+  v_ref_id  text;
+begin
+  if v_name is null or length(v_name) < 2 or length(v_name) > 100 then
+    raise exception 'Please enter a valid full name.';
+  end if;
+  if v_phone is null or v_phone !~ '^[6-9][0-9]{9}$' then
+    raise exception 'Enter a valid 10-digit mobile number.';
+  end if;
+  if v_email is null or length(v_email) > 254 or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'Please enter a valid email address.';
+  end if;
+  if v_subject is null or length(v_subject) > 150 then
+    raise exception 'Please select a valid subject.';
+  end if;
+  if v_message is null or length(v_message) < 10 or length(v_message) > 2000 then
+    raise exception 'Message must be between 10 and 2000 characters.';
+  end if;
+
+  if exists (
+    select 1 from public.contact_messages m
+    where m.phone = v_phone
+      and m.email = v_email
+      and m.subject = v_subject
+      and m.created_at > now() - interval '2 minutes'
+  ) then
+    raise exception 'This enquiry was just sent. Please wait a couple of minutes before submitting again.';
+  end if;
+
+  v_ref_id := 'MSG-' || to_char(timezone('Asia/Kolkata', now()), 'YYYYMMDD')
+              || '-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+
+  insert into public.contact_messages (
+    reference_id, full_name, phone, email, subject, message
+  ) values (
+    v_ref_id, v_name, v_phone, v_email, v_subject, v_message
+  );
+
+  return v_ref_id;
+end;
+$$;
+
+revoke execute on function public.submit_contact_message(jsonb) from public;
+grant  execute on function public.submit_contact_message(jsonb) to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 7. Student application lookup via verified phone ownership
