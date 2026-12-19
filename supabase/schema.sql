@@ -199,16 +199,16 @@ set search_path = public
 as $$
   select coalesce(jsonb_agg(
     jsonb_build_object(
-      'aicte_id',         c.aicte_id,
-      'other_id',         c.other_id,
+      'aicte_id',         c.id::text,
+      'other_id',         '',
       'institute_name',   c.name,
       'address',          c.address,
       'district',         c.district,
       'state',            c.state,
       'institution_type', c.institution_type,
       'university',       coalesce(c.university, ''),
-      'women',            case when c.women_only then 'Y' else 'N' end,
-      'minority',         case when c.minority   then 'Y' else 'N' end,
+      'women',            'N',
+      'minority',         'N',
       'programmes', coalesce((
         select jsonb_agg(
                  jsonb_build_object(

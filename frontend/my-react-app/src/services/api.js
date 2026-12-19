@@ -725,6 +725,25 @@ const submitContactLocally = (formData) => {
   };
 };
 
+const formatSupabaseWriteError = (error, rpcName, fallback) => {
+  if (error?.code === "P0001") return error.message;
+  if (error?.code === "PGRST202" || error?.code === "42883") {
+    return `Supabase database function '${rpcName}' is missing. Run supabase/schema.sql in Supabase SQL Editor.`;
+  }
+  if (error?.code === "42703" || error?.code === "42P01" || error?.code === "23502") {
+    return `Database table mismatch (${error.code}): ${error.message}`;
+  }
+  if (error?.code === "42501") {
+    return `Database permission denied for '${rpcName}'. Re-run the GRANT EXECUTE line from supabase/schema.sql.`;
+  }
+  if (isNetworkFetchFailure(error)) {
+    return supabaseHost
+      ? `Could not reach Supabase (${supabaseHost}). Confirm the project is active (not paused) and VITE_SUPABASE_URL is correct.`
+      : "Could not reach the Supabase database. Check your internet connection and VITE_SUPABASE_URL.";
+  }
+  return error?.code ? `${fallback} (${error.code})` : fallback;
+};
+
 // Students submit through the validated Postgres function submit_application().
 // Only uses local storage when Supabase environment variables are not configured.
 // When Supabase IS configured, real database or network errors are surfaced clearly
@@ -737,18 +756,14 @@ export const submitApplication = async (formData) => {
     const { data, error } = await supabase.rpc("submit_application", { p: formData });
     if (error) {
       console.warn("Application submission error:", error?.code, error?.message || error);
-      let message = "Could not submit your application to the database. Please try again.";
-      if (error.code === "P0001") {
-        message = error.message;
-      } else if (error.code === "PGRST202" || error.code === "42883") {
-        message =
-          "Supabase database function 'submit_application' is missing. Run supabase/schema.sql in Supabase SQL Editor.";
-      } else if (isNetworkFetchFailure(error)) {
-        message = supabaseHost
-          ? `Could not reach Supabase (${supabaseHost}). Confirm the project is active (not paused) and VITE_SUPABASE_URL is correct.`
-          : "Could not reach the Supabase database. Check your internet connection and VITE_SUPABASE_URL.";
-      }
-      return { success: false, error: message };
+      return {
+        success: false,
+        error: formatSupabaseWriteError(
+          error,
+          "submit_application",
+          "Could not submit your application to the database. Please try again."
+        ),
+      };
     }
     return {
       success: true,
@@ -813,18 +828,14 @@ export const submitContactMessage = async (formData) => {
     const { data, error } = await supabase.rpc("submit_contact_message", { p: payload });
     if (error) {
       console.warn("Contact submission error:", error?.code, error?.message || error);
-      let message = "Could not save your enquiry right now. Please try again.";
-      if (error.code === "P0001") {
-        message = error.message;
-      } else if (error.code === "PGRST202" || error.code === "42883") {
-        message =
-          "Supabase database function 'submit_contact_message' is missing. Run the latest supabase/schema.sql in Supabase SQL Editor.";
-      } else if (isNetworkFetchFailure(error)) {
-        message = supabaseHost
-          ? `Could not reach Supabase (${supabaseHost}). Confirm the project is active (not paused) and VITE_SUPABASE_URL is correct.`
-          : "Could not reach the Supabase database. Check your connection and VITE_SUPABASE_URL.";
-      }
-      return { success: false, error: message };
+      return {
+        success: false,
+        error: formatSupabaseWriteError(
+          error,
+          "submit_contact_message",
+          "Could not save your enquiry right now. Please try again."
+        ),
+      };
     }
     return {
       success: true,
