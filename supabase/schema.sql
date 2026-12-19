@@ -4,8 +4,7 @@
 -- It is safe to re-run (uses IF NOT EXISTS / CREATE OR REPLACE).
 --
 -- Security model
---   * The public (anon key in the browser) can READ colleges, programmes and
---     scholarships.
+--   * The public (anon key in the browser) can READ colleges and programmes.
 --   * The public can NOT read or write the applications table directly.
 --     Students submit through submit_application(); verified phone owners can
 --     retrieve only their own records through the scoped lookup functions.
@@ -53,21 +52,6 @@ create table if not exists public.college_programmes (
 create index if not exists colleges_district_idx on public.colleges (district);
 create index if not exists programmes_college_idx on public.college_programmes (college_id);
 create index if not exists programmes_level_course_idx on public.college_programmes (level, course);
-
--- ---------------------------------------------------------------------------
--- 2. Scholarships (shown on the site; add rows in the Table Editor)
--- ---------------------------------------------------------------------------
-create table if not exists public.scholarships (
-  id          bigint generated always as identity primary key,
-  title       text not null,
-  eligibility text,
-  amount      text,
-  deadline    date,
-  description text,
-  college_id  bigint references public.colleges(id) on delete set null,
-  is_active   boolean not null default true,
-  created_at  timestamptz not null default now()
-);
 
 -- ---------------------------------------------------------------------------
 -- 3. Student applications
@@ -180,7 +164,6 @@ create index if not exists contact_messages_created_idx on public.contact_messag
 -- ---------------------------------------------------------------------------
 alter table public.colleges            enable row level security;
 alter table public.college_programmes  enable row level security;
-alter table public.scholarships        enable row level security;
 alter table public.applications        enable row level security;
 alter table public.contact_messages    enable row level security;
 
@@ -194,18 +177,13 @@ create policy "public read programmes of active colleges"
   on public.college_programmes for select
   using (exists (select 1 from public.colleges c where c.id = college_id and c.is_active));
 
-drop policy if exists "public read active scholarships" on public.scholarships;
-create policy "public read active scholarships"
-  on public.scholarships for select
-  using (is_active);
-
 -- Applications and contact messages have no direct client policies; writes go
 -- strictly through validated RPCs and reads are restricted to staff (or verified
 -- phone owners for applications via section 7).
 revoke all on public.applications from anon, authenticated;
 revoke all on public.contact_messages from anon, authenticated;
-revoke all on public.colleges, public.college_programmes, public.scholarships from anon, authenticated;
-grant select on public.colleges, public.college_programmes, public.scholarships to anon, authenticated;
+revoke all on public.colleges, public.college_programmes from anon, authenticated;
+grant select on public.colleges, public.college_programmes to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 5. get_institutions(): one call returns every college with its programmes,

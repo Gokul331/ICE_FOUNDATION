@@ -1,0 +1,12 @@
+{
+  "installCommand": "npm --prefix my-react-app install",
+  "buildCommand": "npm --prefix my-react-app run build",
+  "outputDirectory": "my-react-app/dist",
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/((?!assets/|.*\\..*).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

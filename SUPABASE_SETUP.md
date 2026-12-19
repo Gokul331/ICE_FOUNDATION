@@ -70,12 +70,7 @@ Never enable direct `SELECT` access or an RLS policy on `applications` for
    `fetch('https://YOUR-REF.supabase.co/rest/v1/applications', {headers:{apikey:'YOUR_ANON_KEY'}}).then(r=>r.status)`
    It must NOT return 200 with data (expect 401/403 or an empty/denied result).
 
-## 6. Add scholarships
-Table Editor -> `scholarships` -> insert rows (title, eligibility, amount,
-deadline, description). They are publicly readable. A scholarships page in the
-React app is not built yet.
-
-## 7. Emails (Resend) & WhatsApp Messages (Meta WhatsApp Cloud API)
+## 6. Emails (Resend) & WhatsApp Messages (Meta WhatsApp Cloud API)
 Both `ApplicationForm` and `Contact` save first to Supabase (`applications` / `contact_messages`) and then automatically invoke the `notify-application` Edge Function. Each channel is tracked separately (`confirmation_email_sent_at`, `whatsapp_sent_at`) so enabling only email or only WhatsApp works safely and sends at most once per submission.
 
 > **Important:** Keep all Resend and WhatsApp secrets **strictly inside Supabase Edge Function secrets**. Never put them in `.env` with a `VITE_` prefix.
@@ -115,7 +110,7 @@ Both `ApplicationForm` and `Contact` save first to Supabase (`applications` / `c
 
 Submit a test application or contact enquiry and check **Dashboard -> Edge Functions -> Logs**.
 
-## 8. Clean up the repository (important)
+## 7. Clean up the repository (important)
 These were committed to git and should be removed from it:
 
 ```bash
