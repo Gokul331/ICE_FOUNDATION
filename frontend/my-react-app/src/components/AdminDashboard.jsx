@@ -512,7 +512,7 @@ function AdminDashboard() {
                   autoComplete="email"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="admissions@aceconsultancy.org"
+                  placeholder="info@levelup-consultancy.org"
                   className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#2459dc] focus:outline-none focus:ring-2 focus:ring-[#2459dc]/20"
                 />
               </div>

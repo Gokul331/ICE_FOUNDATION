@@ -747,7 +747,7 @@ function Home() {
             <div className="corner-frame-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#2459dc]">
-                  Namakkal &amp; Online Across Tamil Nadu
+                  Puduchatram, Namakkal &amp; Online Across Tamil Nadu
                 </p>
                 <h3 className="text-lg sm:text-xl font-extrabold text-[#081b2f]">
                   Need personalised advice before applying?

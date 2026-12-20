@@ -244,11 +244,19 @@ function About() {
           <div className="space-y-2 text-sm tabular-nums">
             <div className="flex items-center gap-2.5">
               <FaPhoneAlt className="text-amber-300 text-xs" aria-hidden="true" />
-              <span>+91 89252 62724 · +91 93607 05445</span>
+              <span>
+                <a href="tel:+919003324560" className="hover:text-amber-300 transition-colors">
+                  +91 90033 24560
+                </a>
+                <span className="mx-2 text-white/40">&middot;</span>
+                <a href="tel:+918778635855" className="hover:text-amber-300 transition-colors">
+                  +91 87786 35855
+                </a>
+              </span>
             </div>
             <div className="flex items-center gap-2.5">
               <FaMapMarkerAlt className="text-amber-300 text-xs" aria-hidden="true" />
-              <span>Thiruvarur &amp; Namakkal, Tamil Nadu</span>
+              <span>Puduchatram, Namakkal, Tamil Nadu</span>
             </div>
           </div>
 

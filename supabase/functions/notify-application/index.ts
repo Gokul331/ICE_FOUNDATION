@@ -15,10 +15,10 @@
 // Server-side Edge Function secrets (configure via `supabase secrets set` or Dashboard):
 //
 //   Branding & URLs (optional):
-//     SITE_URL                         (defaults to https://www.aceconsultancy.org)
+//     SITE_URL                         (defaults to https://levelup-consultancy.org)
 //     BRAND_NAME                       (defaults to LevelUp Consultancy)
 //     SUPPORT_PHONE                    (defaults to +91 90033 24560)
-//     SUPPORT_EMAIL                    (defaults to info@levelup.in)
+//     SUPPORT_EMAIL                    (defaults to info@levelup-consultancy.org)
 //
 //   Email (Resend):
 //     RESEND_API_KEY
@@ -49,12 +49,12 @@ const WEBHOOK_SECRET = (Deno.env.get("WEBHOOK_SECRET") ?? "").trim();
 const STAFF_EMAIL = (Deno.env.get("STAFF_NOTIFICATION_EMAIL") ?? "").trim();
 const BRAND_NAME = (Deno.env.get("BRAND_NAME") ?? "LevelUp Consultancy").trim() || "LevelUp Consultancy";
 const SUPPORT_PHONE = (Deno.env.get("SUPPORT_PHONE") ?? "+91 90033 24560").trim() || "+91 90033 24560";
-const SUPPORT_EMAIL = (Deno.env.get("SUPPORT_EMAIL") ?? "info@levelup.in").trim() || "info@levelup.in";
+const SUPPORT_EMAIL = (Deno.env.get("SUPPORT_EMAIL") ?? "info@levelup-consultancy.org").trim() || "info@levelup-consultancy.org";
 const FROM_EMAIL =
-  (Deno.env.get("FROM_EMAIL") ?? "").trim() || `${BRAND_NAME} <noreply@levelup.in>`;
+  (Deno.env.get("FROM_EMAIL") ?? "").trim() || `${BRAND_NAME} <noreply@levelup-consultancy.org>`;
 
 function normalizeSiteUrl(raw: string): string {
-  const fallback = "https://www.aceconsultancy.org";
+  const fallback = "https://levelup-consultancy.org";
   try {
     const u = new URL((raw || fallback).trim());
     return u.protocol === "https:" ? u.origin : fallback;
@@ -311,7 +311,7 @@ async function generateApplicationPdf(a: Record<string, unknown>): Promise<Uint8
       color: PDF_COLORS.gold,
     });
     p.drawText(
-      `${BRAND_NAME}  |  Namakkal, Tamil Nadu  |  ${SUPPORT_PHONE}  |  ${SUPPORT_EMAIL}`,
+      `${BRAND_NAME}  |  Puduchatram, Namakkal, Tamil Nadu  |  ${SUPPORT_PHONE} / +91 87786 35855  |  ${SUPPORT_EMAIL}`,
       {
         x: MARGIN,
         y: 19,
@@ -792,7 +792,7 @@ function buildBrandedEmailShell({
           <tr>
             <td style="background:${HEX.navy};padding:18px 26px;text-align:center;color:#cbd5e1;font-size:12px;line-height:1.6;">
               <div style="font-weight:700;color:#ffffff;margin-bottom:3px;">${esc(BRAND_NAME)}</div>
-              <div>Namakkal, Tamil Nadu &middot; <a href="tel:${esc(SUPPORT_PHONE.replace(/\s+/g, ""))}" style="color:${HEX.gold};text-decoration:none;">${esc(SUPPORT_PHONE)}</a> &middot; <a href="mailto:${esc(SUPPORT_EMAIL)}" style="color:${HEX.gold};text-decoration:none;">${esc(SUPPORT_EMAIL)}</a></div>
+              <div>Puduchatram, Namakkal, Tamil Nadu &middot; <a href="tel:${esc(SUPPORT_PHONE.replace(/\s+/g, ""))}" style="color:${HEX.gold};text-decoration:none;">${esc(SUPPORT_PHONE)}</a> / <a href="tel:+918778635855" style="color:${HEX.gold};text-decoration:none;">+91 87786 35855</a> &middot; <a href="mailto:${esc(SUPPORT_EMAIL)}" style="color:${HEX.gold};text-decoration:none;">${esc(SUPPORT_EMAIL)}</a></div>
               <div style="font-size:11px;color:${HEX.lightMuted};margin-top:6px;">This is an automated confirmation email. Please keep your reference ID for future correspondence.</div>
             </td>
           </tr>

@@ -89,10 +89,10 @@ function Footer() {
               Direct Support
             </h3>
             <div className="space-y-1.5 text-sm text-slate-200">
-              <p>Namakkal, Tamil Nadu</p>
+              <p>Puduchatram, Namakkal, Tamil Nadu</p>
               <p>
-                <a href="mailto:info@levelup.in" className="hover:text-amber-300 transition-colors">
-                  info@levelup.in
+                <a href="mailto:info@levelup-consultancy.org" className="hover:text-amber-300 transition-colors">
+                  info@levelup-consultancy.org
                 </a>
               </p>
               <p className="tabular-nums">

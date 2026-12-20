@@ -277,16 +277,16 @@ function Contact() {
                   val: '+91 87786 35855',
                 },
                 {
-                  href: 'mailto:info@levelup.in',
+                  href: 'mailto:info@levelup-consultancy.org',
                   icon: FiMail,
                   title: 'Email us',
-                  val: 'info@levelup.in',
+                  val: 'info@levelup-consultancy.org',
                 },
                 {
                   href: 'https://www.google.com/maps/place/Puduchatram,+Tamil+Nadu',
                   icon: FiMapPin,
                   title: 'Visit office',
-                  val: 'Puduchatram, Namakkal, TN - 637018',
+                  val: 'Puduchatram, Namakkal, Tamil Nadu',
                   external: true,
                 },
               ].map((item) => {
