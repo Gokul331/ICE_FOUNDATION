@@ -800,6 +800,9 @@ export const sendApplicationConfirmationEmail = async (applicationId) => {
       console.warn("Application notification invoke warning:", error?.message || error);
       return { sent: false, whatsappSent: false, reason: "unavailable" };
     }
+    if (!data?.sent && !data?.whatsappSent && Array.isArray(data?.results)) {
+      console.warn("Application notification details:", data.results.join(" | "));
+    }
     return {
       sent: Boolean(data?.sent),
       alreadySent: Boolean(data?.alreadySent),
@@ -807,6 +810,7 @@ export const sendApplicationConfirmationEmail = async (applicationId) => {
       whatsappSent: Boolean(data?.whatsappSent),
       whatsappAlreadySent: Boolean(data?.whatsappAlreadySent),
       whatsappConfigured: Boolean(data?.whatsappConfigured),
+      results: Array.isArray(data?.results) ? data.results : [],
       reason: data?.sent || data?.whatsappSent ? undefined : data?.error || "failed",
     };
   } catch (err) {

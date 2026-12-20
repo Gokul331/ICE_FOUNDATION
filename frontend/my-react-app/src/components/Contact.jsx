@@ -6,7 +6,7 @@ import SafeImage from './SafeImage';
 import { campusImages } from '../data/campusImages';
 import { submitContactMessage, sendContactConfirmationEmail } from '../services/api';
 import { isSupabaseConfigured, supabaseConfigIssue } from '../services/supabase';
-import { downloadContactExcel } from '../utils/excelExport';
+import { downloadContactPdf } from '../utils/pdfExport';
 
 const FAQS = [
   {
@@ -35,7 +35,7 @@ function Contact() {
   const [submittedPhone, setSubmittedPhone] = useState('');
   const [submittedStorage, setSubmittedStorage] = useState('supabase');
   const [submittedRecord, setSubmittedRecord] = useState(null);
-  const [excelStatus, setExcelStatus] = useState('idle');
+  const [pdfStatus, setPdfStatus] = useState('idle');
   const [emailStatus, setEmailStatus] = useState('idle');
   const [whatsappStatus, setWhatsappStatus] = useState('idle');
   const [retryingNotifications, setRetryingNotifications] = useState(false);
@@ -138,9 +138,9 @@ function Contact() {
       setPhoneError('');
       setEmailError('');
 
-      downloadContactExcel(savedRecord)
-        .then(() => setExcelStatus('downloaded'))
-        .catch(() => setExcelStatus('failed'));
+      downloadContactPdf(savedRecord)
+        .then(() => setPdfStatus('downloaded'))
+        .catch(() => setPdfStatus('failed'));
 
       if (storage === 'supabase') {
         setEmailStatus('sending');
@@ -436,18 +436,18 @@ function Contact() {
                     <div className="flex items-start gap-2.5 pt-2 border-t border-slate-200/80">
                       <FiDownload
                         className={`mt-0.5 shrink-0 ${
-                          excelStatus === 'downloaded' ? 'text-emerald-600' : 'text-amber-600'
+                          pdfStatus === 'downloaded' ? 'text-emerald-600' : 'text-amber-600'
                         }`}
                         aria-hidden="true"
                       />
                       <div>
-                        <div className="font-bold text-[#081b2f]">4. Excel File (.xlsx)</div>
+                        <div className="font-bold text-[#081b2f]">4. Enquiry Receipt PDF</div>
                         <div className="text-slate-600">
-                          {excelStatus === 'downloaded'
-                            ? `LevelUp_Enquiry_${referenceId || 'record'}.xlsx downloaded automatically.`
-                            : excelStatus === 'failed'
-                              ? 'Automatic download was blocked by the browser. Click Download Excel below.'
-                              : 'Preparing Excel copy...'}
+                          {pdfStatus === 'downloaded'
+                            ? `LevelUp_Enquiry_${referenceId || 'Receipt'}.pdf downloaded automatically.`
+                            : pdfStatus === 'failed'
+                              ? 'Automatic download was blocked by the browser. Click Download PDF below.'
+                              : 'Generating PDF receipt...'}
                         </div>
                       </div>
                     </div>
@@ -471,14 +471,14 @@ function Contact() {
                       <button
                         type="button"
                         onClick={() =>
-                          downloadContactExcel(submittedRecord)
-                            .then(() => setExcelStatus('downloaded'))
-                            .catch(() => setExcelStatus('failed'))
+                          downloadContactPdf(submittedRecord)
+                            .then(() => setPdfStatus('downloaded'))
+                            .catch(() => setPdfStatus('failed'))
                         }
-                        className="min-h-[44px] px-5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold inline-flex items-center gap-2"
+                        className="min-h-[44px] px-5 rounded-full bg-[#081b2f] hover:bg-[#2459dc] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
                       >
-                        <FiDownload aria-hidden="true" />
-                        Download Excel
+                        <FiDownload className="text-amber-300" aria-hidden="true" />
+                        Download PDF
                       </button>
                     )}
                     <button
@@ -489,7 +489,7 @@ function Contact() {
                         setSubmittedEmail('');
                         setSubmittedPhone('');
                         setSubmittedRecord(null);
-                        setExcelStatus('idle');
+                        setPdfStatus('idle');
                         setEmailStatus('idle');
                         setWhatsappStatus('idle');
                       }}

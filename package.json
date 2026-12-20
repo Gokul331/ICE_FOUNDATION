@@ -12,6 +12,7 @@
     "preview": "npm run preview --workspace=frontend/my-react-app"
   },
   "dependencies": {
+    "pdf-lib": "^1.17.1",
     "write-excel-file": "^4.1.21"
   }
 }

@@ -839,7 +839,9 @@ async function sendEmail(
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    throw new Error(`Resend HTTP ${res.status}`);
+    const body = await res.json().catch(() => null);
+    const detail = String(body?.message || body?.name || "").slice(0, 140);
+    throw new Error(`Resend HTTP ${res.status}${detail ? `: ${detail}` : ""}`);
   }
 }
 
@@ -899,7 +901,9 @@ async function sendWhatsAppMessage(
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    throw new Error(`WhatsApp Cloud API HTTP ${res.status}`);
+    const body = await res.json().catch(() => null);
+    const detail = String(body?.error?.message || "").slice(0, 140);
+    throw new Error(`WhatsApp Cloud API HTTP ${res.status}${detail ? `: ${detail}` : ""}`);
   }
 }
 
@@ -966,8 +970,9 @@ async function dispatchApplicationEmails(a: Record<string, unknown>) {
     results.push("email:student:sent");
     userEmailSent = true;
   } catch (err) {
-    console.error("student email failed:", err instanceof Error ? err.message : "error");
-    results.push("email:student:failed");
+    const reason = err instanceof Error ? err.message : "error";
+    console.error("student email failed:", reason);
+    results.push(`email:student:failed:${reason}`);
   }
 
   // 2) Staff alert email with the same PDF attached (never includes Aadhaar number)
@@ -1006,8 +1011,9 @@ async function dispatchApplicationEmails(a: Record<string, unknown>) {
       );
       results.push("email:staff:sent");
     } catch (err) {
-      console.error("staff email failed:", err instanceof Error ? err.message : "error");
-      results.push("email:staff:failed");
+      const reason = err instanceof Error ? err.message : "error";
+      console.error("staff email failed:", reason);
+      results.push(`email:staff:failed:${reason}`);
     }
   }
 
@@ -1266,7 +1272,8 @@ async function processRecordNotifications(
         .maybeSingle();
 
       if (claimErr) {
-        results.push("email:db_error");
+        console.error("email claim db_error:", claimErr.message);
+        results.push(`email:db_error:${claimErr.code || "unknown"}`);
         shouldSend = false;
       } else if (!claimed) {
         const { data: existing } = await admin
@@ -1320,7 +1327,8 @@ async function processRecordNotifications(
         .maybeSingle();
 
       if (claimErr) {
-        results.push("whatsapp:db_error");
+        console.error("whatsapp claim db_error:", claimErr.message);
+        results.push(`whatsapp:db_error:${claimErr.code || "unknown"}`);
         shouldSend = false;
       } else if (!claimed) {
         const { data: existing } = await admin
@@ -1459,7 +1467,7 @@ Deno.serve(async (req) => {
     if (!outcome.recordFound) {
       return jsonResponse({ sent: false, error: "Application not found" }, 404, corsHeaders);
     }
-    return jsonResponse(outcome, outcome.sent || outcome.whatsappSent ? 200 : 502, corsHeaders);
+    return jsonResponse(outcome, 200, corsHeaders);
   }
 
   if (payload.action === "contact") {
@@ -1478,7 +1486,7 @@ Deno.serve(async (req) => {
     if (!outcome.recordFound) {
       return jsonResponse({ sent: false, error: "Enquiry not found" }, 404, corsHeaders);
     }
-    return jsonResponse(outcome, outcome.sent || outcome.whatsappSent ? 200 : 502, corsHeaders);
+    return jsonResponse(outcome, 200, corsHeaders);
   }
 
   return jsonResponse({ sent: false, error: "Unsupported action" }, 400, corsHeaders);

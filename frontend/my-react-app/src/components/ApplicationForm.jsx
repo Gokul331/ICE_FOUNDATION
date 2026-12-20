@@ -25,9 +25,9 @@ import {
   FaCheckCircle,
   FaExclamationCircle,
   FaEnvelope,
-  FaFileExcel,
+  FaFilePdf,
 } from 'react-icons/fa';
-import { downloadApplicationExcel } from '../utils/excelExport';
+import { downloadApplicationPdf } from '../utils/pdfExport';
 
 const resolveCourseId = (course) => {
   if (!course) return null;
@@ -120,7 +120,7 @@ function ApplicationForm() {
   const [submittedEmail, setSubmittedEmail] = useState('');
   const [submittedStorage, setSubmittedStorage] = useState('supabase');
   const [submittedRecord, setSubmittedRecord] = useState(null);
-  const [excelStatus, setExcelStatus] = useState('idle');
+  const [pdfStatus, setPdfStatus] = useState('idle');
   const [submitStage, setSubmitStage] = useState('idle');
   const [emailStatus, setEmailStatus] = useState('idle');
   const [retryingEmail, setRetryingEmail] = useState(false);
@@ -646,9 +646,9 @@ function ApplicationForm() {
       setSubmittedRecord(safeRecord);
       setShowSuccessModal(true);
 
-      downloadApplicationExcel(safeRecord)
-        .then(() => setExcelStatus('downloaded'))
-        .catch(() => setExcelStatus('failed'));
+      downloadApplicationPdf(safeRecord)
+        .then(() => setPdfStatus('downloaded'))
+        .catch(() => setPdfStatus('failed'));
 
       if (storage === 'supabase') {
         setSubmitStage('emailing');
@@ -825,33 +825,33 @@ function ApplicationForm() {
                 </div>
 
                 <div className="flex items-start gap-2.5 pt-2 border-t border-slate-200/80">
-                  <FaFileExcel
+                  <FaFilePdf
                     className={`mt-0.5 shrink-0 ${
-                      excelStatus === 'downloaded' ? 'text-emerald-600' : 'text-amber-600'
+                      pdfStatus === 'downloaded' ? 'text-emerald-600' : 'text-amber-600'
                     }`}
                     aria-hidden="true"
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="font-bold text-[#081b2f]">3. Excel File (.xlsx)</div>
+                    <div className="font-bold text-[#081b2f]">3. Application Form PDF</div>
                     <div className="text-slate-600">
-                      {excelStatus === 'downloaded'
-                        ? `LevelUp_Application_${submittedAppId || 'record'}.xlsx downloaded automatically.`
-                        : excelStatus === 'failed'
+                      {pdfStatus === 'downloaded'
+                        ? `LevelUp_Application_${submittedAppId || 'Receipt'}.pdf downloaded automatically.`
+                        : pdfStatus === 'failed'
                           ? 'Automatic download was blocked by the browser. Use the button below.'
-                          : 'Preparing Excel copy...'}
+                          : 'Generating PDF receipt...'}
                     </div>
                     {submittedRecord && (
                       <button
                         type="button"
                         onClick={() =>
-                          downloadApplicationExcel(submittedRecord)
-                            .then(() => setExcelStatus('downloaded'))
-                            .catch(() => setExcelStatus('failed'))
+                          downloadApplicationPdf(submittedRecord)
+                            .then(() => setPdfStatus('downloaded'))
+                            .catch(() => setPdfStatus('failed'))
                         }
-                        className="mt-2 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold inline-flex items-center gap-1.5 transition-colors"
+                        className="mt-2 px-3 py-1.5 rounded-lg bg-[#081b2f] hover:bg-[#2459dc] text-white font-semibold inline-flex items-center gap-1.5 transition-colors"
                       >
-                        <FaFileExcel aria-hidden="true" />
-                        Download Excel (.xlsx)
+                        <FaFilePdf className="text-amber-300" aria-hidden="true" />
+                        Download PDF
                       </button>
                     )}
                   </div>
