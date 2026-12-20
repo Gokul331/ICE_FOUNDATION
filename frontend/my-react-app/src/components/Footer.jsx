@@ -10,8 +10,13 @@ function Footer() {
         <div className="grid grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-8 pb-6 border-b border-white/10">
           {/* Brand Column */}
           <div className="col-span-2 lg:col-span-4 space-y-3">
-            <Link to="/" className="inline-flex">
-              <BrandCrest className="h-12 sm:h-14" />
+            <Link to="/" className="inline-flex items-center gap-3">
+              <img
+                src="/favicon-512.png"
+                alt="LevelUp Crest"
+                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl ring-1 ring-amber-400/30 shadow-md shrink-0 object-contain"
+              />
+              <BrandCrest className="h-10 sm:h-12" />
             </Link>
             <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
               Clear, practical education guidance to help Tamil Nadu students discover verified colleges, courses, and career paths.
@@ -70,6 +75,11 @@ function Footer() {
                   Book Consultation
                 </Link>
               </li>
+              <li>
+                <Link to="/admin" className="hover:text-amber-300 transition-colors">
+                  Staff Portal
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -99,7 +109,14 @@ function Footer() {
         </div>
 
         <div className="pt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-400">
-          <p>&copy; {year} LevelUp Education Consultancy. All rights reserved.</p>
+          <p className="inline-flex items-center gap-2">
+            <img
+              src="/favicon-512.png"
+              alt="LevelUp Crest"
+              className="w-5 h-5 rounded-md ring-1 ring-amber-400/20 shrink-0"
+            />
+            <span>&copy; {year} LevelUp Education Consultancy. All rights reserved.</span>
+          </p>
           <div className="flex items-center gap-4">
             <Link to="/about" className="hover:text-white transition-colors">
               Mission &amp; Values

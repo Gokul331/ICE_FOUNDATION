@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import Navbar from './Navbar';
+import Navbar, { BrandCrest } from './Navbar';
 import Footer from './Footer';
 import SafeImage from './SafeImage';
 import { getCollegeDetail, getCollegeCourses } from '../services/api';
@@ -632,9 +632,17 @@ function CollegeDetail() {
           </div>
 
           <aside className="lg:col-span-5 dark-sculpt-band rounded-3xl p-6 text-white flex flex-col justify-between gap-4 shadow-[var(--depth-md)]">
-            <div className="space-y-2">
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/favicon-512.png"
+                  alt="LevelUp Crest"
+                  className="w-7 h-7 rounded-lg ring-1 ring-amber-400/30 shrink-0"
+                />
+                <BrandCrest className="h-6 sm:h-7" />
+              </div>
               <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                LevelUp Admission Helpdesk
+                Admission Helpdesk
               </div>
               <h3 className="text-xl font-extrabold text-white leading-snug">
                 Need fee &amp; eligibility guidance for {displayCollege.short_name || 'this campus'}?

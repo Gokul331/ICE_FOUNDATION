@@ -33,7 +33,7 @@ function BrandCrest({ className = 'h-10 sm:h-12' }) {
       <img
         src="/levelup-logo-horizontal.png"
         alt="LevelUp Consultancy"
-        className={`${className} w-auto object-contain select-none`}
+        className={`${className} w-auto max-w-none shrink-0 object-contain select-none`}
       />
     </span>
   );
@@ -230,8 +230,13 @@ function Navbar() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-4">
           {/* Zone 1: Official Brand Logo */}
-          <Link to="/" className="shrink-0 focus-visible:outline-none py-1">
-            <BrandCrest />
+          <Link to="/" className="inline-flex items-center gap-2.5 shrink-0 focus-visible:outline-none py-1">
+            <img
+              src="/favicon-512.png"
+              alt="LevelUp Crest"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl ring-1 ring-amber-400/30 shadow-md shrink-0 object-contain"
+            />
+            <BrandCrest className="h-9 sm:h-10" />
           </Link>
 
           {/* Zone 2: Primary Desktop Navigation */}
@@ -465,8 +470,13 @@ function Navbar() {
             >
               <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3" />
               <div className="flex items-center justify-between mb-3">
-                <div className="bg-[#081b2f] px-3 py-1.5 rounded-xl inline-flex items-center">
-                  <BrandCrest className="h-10" />
+                <div className="bg-[#081b2f] px-3 py-1.5 rounded-xl inline-flex items-center gap-2.5">
+                  <img
+                    src="/favicon-512.png"
+                    alt="LevelUp Crest"
+                    className="w-8 h-8 rounded-lg ring-1 ring-amber-400/30 shrink-0 object-contain"
+                  />
+                  <BrandCrest className="h-8" />
                 </div>
                 <button
                   type="button"

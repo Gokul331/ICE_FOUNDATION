@@ -17,7 +17,7 @@
 //   Branding & URLs (optional):
 //     SITE_URL                         (defaults to https://www.aceconsultancy.org)
 //     BRAND_NAME                       (defaults to LevelUp Consultancy)
-//     SUPPORT_PHONE                    (defaults to +91 90033 23450)
+//     SUPPORT_PHONE                    (defaults to +91 90033 24560)
 //     SUPPORT_EMAIL                    (defaults to info@levelup.in)
 //
 //   Email (Resend):
@@ -48,7 +48,7 @@ const RESEND_API_KEY = (Deno.env.get("RESEND_API_KEY") ?? "").trim();
 const WEBHOOK_SECRET = (Deno.env.get("WEBHOOK_SECRET") ?? "").trim();
 const STAFF_EMAIL = (Deno.env.get("STAFF_NOTIFICATION_EMAIL") ?? "").trim();
 const BRAND_NAME = (Deno.env.get("BRAND_NAME") ?? "LevelUp Consultancy").trim() || "LevelUp Consultancy";
-const SUPPORT_PHONE = (Deno.env.get("SUPPORT_PHONE") ?? "+91 90033 23450").trim() || "+91 90033 23450";
+const SUPPORT_PHONE = (Deno.env.get("SUPPORT_PHONE") ?? "+91 90033 24560").trim() || "+91 90033 24560";
 const SUPPORT_EMAIL = (Deno.env.get("SUPPORT_EMAIL") ?? "info@levelup.in").trim() || "info@levelup.in";
 const FROM_EMAIL =
   (Deno.env.get("FROM_EMAIL") ?? "").trim() || `${BRAND_NAME} <noreply@levelup.in>`;

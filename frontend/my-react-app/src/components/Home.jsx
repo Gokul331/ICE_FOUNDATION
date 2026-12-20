@@ -387,8 +387,13 @@ function Home() {
         <section id="why-levelup" className="bg-white pt-6 pb-10 sm:pt-8 sm:pb-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
             <div className="text-center max-w-2xl mx-auto space-y-1.5">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#2459dc]">
-                Why Choose LevelUp
+              <p className="inline-flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#2459dc]">
+                <img
+                  src="/favicon-512.png"
+                  alt="LevelUp"
+                  className="w-5 h-5 rounded-md shadow-sm"
+                />
+                <span>Why Choose LevelUp</span>
               </p>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-[#081b2f]">
                 Services Designed Around Your Admission
@@ -476,24 +481,52 @@ function Home() {
                 ))}
               </div>
 
-              {/* Center Column: Tall Sculpted Oval Portrait Frame */}
+              {/* Center Column: Tall Sculpted Oval Brand Medallion */}
               <div className="lg:col-span-4 flex justify-center stage-3d">
                 <Tilt3DCard
                   maxTilt={3.5}
                   className="p-2.5 rounded-[999px] bg-white border border-slate-200 shadow-[var(--depth-lg)] max-w-[260px] sm:max-w-[290px] w-full"
                 >
-                  <div className="aspect-[3/4] rounded-[999px] overflow-hidden bg-[#0e3447] relative">
-                    <SafeImage
-                      src="/icon.png"
-                      alt="Confident Tamil Nadu higher education students"
-                      className="w-full h-full object-cover object-top"
+                  <div className="aspect-[3/4] rounded-[999px] overflow-hidden bg-gradient-to-b from-[#0b233b] via-[#081b2f] to-[#05111f] relative flex flex-col items-center justify-center px-6 py-9 text-center">
+                    {/* Ambient gold glow & delicate inner arch ring */}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(240,180,41,0.2),transparent_62%)] pointer-events-none"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#081b2f]/65 via-transparent to-transparent" />
-                    <div className="absolute bottom-5 inset-x-4 text-center text-white">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                        Student First
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-2.5 rounded-[999px] border border-amber-400/20 pointer-events-none"
+                    />
+
+                    <div className="relative z-10 flex flex-col items-center gap-4">
+                      <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-amber-300/90">
+                        Official Advisory
+                      </span>
+
+                      <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-[26px] overflow-hidden ring-1 ring-amber-400/30 shadow-[0_14px_34px_rgba(0,0,0,0.48)] bg-[#081b2f]">
+                        <SafeImage
+                          src="/favicon-512.png"
+                          alt="LevelUp Consultancy crest logo"
+                          className="w-full h-full object-contain"
+                        />
                       </div>
-                      <div className="text-xs font-bold">End-to-End Advising</div>
+
+                      <SafeImage
+                        src="/levelup-logo-horizontal.png"
+                        alt="LevelUp Consultancy"
+                        className="w-40 sm:w-44 h-auto object-contain select-none"
+                      />
+
+                      <span className="w-10 h-px bg-amber-400/50" aria-hidden="true" />
+
+                      <div className="space-y-0.5">
+                        <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">
+                          Student First
+                        </div>
+                        <div className="text-xs font-semibold text-white/95">
+                          End-to-End Advising
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </Tilt3DCard>

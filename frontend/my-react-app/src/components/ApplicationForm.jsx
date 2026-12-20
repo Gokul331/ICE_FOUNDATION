@@ -25,7 +25,9 @@ import {
   FaCheckCircle,
   FaExclamationCircle,
   FaEnvelope,
+  FaFileExcel,
 } from 'react-icons/fa';
+import { downloadApplicationExcel } from '../utils/excelExport';
 
 const resolveCourseId = (course) => {
   if (!course) return null;
@@ -117,6 +119,8 @@ function ApplicationForm() {
   const [submittedAppId, setSubmittedAppId] = useState('');
   const [submittedEmail, setSubmittedEmail] = useState('');
   const [submittedStorage, setSubmittedStorage] = useState('supabase');
+  const [submittedRecord, setSubmittedRecord] = useState(null);
+  const [excelStatus, setExcelStatus] = useState('idle');
   const [submitStage, setSubmitStage] = useState('idle');
   const [emailStatus, setEmailStatus] = useState('idle');
   const [retryingEmail, setRetryingEmail] = useState(false);
@@ -628,10 +632,23 @@ function ApplicationForm() {
 
       const appId = result.application_id || '';
       const storage = result.storage || 'supabase';
+      const safeRecord = {
+        ...submitData,
+        application_id: appId,
+        status: 'new',
+        created_at: new Date().toISOString(),
+      };
+      delete safeRecord.aadhar_number;
+
       setSubmittedAppId(appId);
       setSubmittedEmail(submitData.email_id);
       setSubmittedStorage(storage);
+      setSubmittedRecord(safeRecord);
       setShowSuccessModal(true);
+
+      downloadApplicationExcel(safeRecord)
+        .then(() => setExcelStatus('downloaded'))
+        .catch(() => setExcelStatus('failed'));
 
       if (storage === 'supabase') {
         setSubmitStage('emailing');
@@ -802,6 +819,39 @@ function ApplicationForm() {
                         className="mt-2 px-3 py-1.5 rounded-lg bg-[#0e3447] hover:bg-[#2459dc] disabled:opacity-50 text-white font-semibold transition-colors"
                       >
                         {retryingEmail ? 'Sending...' : 'Retry Email'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2.5 pt-2 border-t border-slate-200/80">
+                  <FaFileExcel
+                    className={`mt-0.5 shrink-0 ${
+                      excelStatus === 'downloaded' ? 'text-emerald-600' : 'text-amber-600'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-[#081b2f]">3. Excel File (.xlsx)</div>
+                    <div className="text-slate-600">
+                      {excelStatus === 'downloaded'
+                        ? `LevelUp_Application_${submittedAppId || 'record'}.xlsx downloaded automatically.`
+                        : excelStatus === 'failed'
+                          ? 'Automatic download was blocked by the browser. Use the button below.'
+                          : 'Preparing Excel copy...'}
+                    </div>
+                    {submittedRecord && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadApplicationExcel(submittedRecord)
+                            .then(() => setExcelStatus('downloaded'))
+                            .catch(() => setExcelStatus('failed'))
+                        }
+                        className="mt-2 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold inline-flex items-center gap-1.5 transition-colors"
+                      >
+                        <FaFileExcel aria-hidden="true" />
+                        Download Excel (.xlsx)
                       </button>
                     )}
                   </div>

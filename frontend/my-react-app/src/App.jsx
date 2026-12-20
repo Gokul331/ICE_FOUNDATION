@@ -8,21 +8,27 @@ import Contact from './components/Contact';
 import MyApplications from './components/MyApplications';
 import ApplicationDetail from './components/ApplicationDetail';
 import Courses from './components/Courses';
+import AdminDashboard from './components/AdminDashboard';
+import WhatsAppFloat from './components/WhatsAppFloat';
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/colleges" element={<Colleges />} />
-      <Route path="/colleges/:id" element={<CollegeDetail />} />
-      <Route path="/courses" element={<Courses />} />
-      <Route path="/application-form" element={<ApplicationForm />} />
-      <Route path="/contact" element={<Contact />} />
-      <Route path="/my-applications" element={<MyApplications />} />
-      <Route path="/applications/:id" element={<ApplicationDetail />} />
-      <Route path="*" element={<Home />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/colleges" element={<Colleges />} />
+        <Route path="/colleges/:id" element={<CollegeDetail />} />
+        <Route path="/courses" element={<Courses />} />
+        <Route path="/application-form" element={<ApplicationForm />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/my-applications" element={<MyApplications />} />
+        <Route path="/applications/:id" element={<ApplicationDetail />} />
+        <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="*" element={<Home />} />
+      </Routes>
+      <WhatsAppFloat />
+    </>
   );
 }
 

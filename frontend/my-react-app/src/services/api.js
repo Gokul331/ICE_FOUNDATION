@@ -1078,3 +1078,152 @@ export const getApplicationDetail = async (applicationId) => {
     throw err;
   }
 };
+
+// ---------------------------------------------------------------------------
+// Staff Admin Dashboard API (Supabase Auth + public.staff_users allowlist)
+// In preview mode (!isSupabaseConfigured), falls back to localStorage preview.
+// ---------------------------------------------------------------------------
+const LOCAL_COLLEGE_META_KEY = "levelup_local_college_meta";
+
+const readLocalCollegeMeta = () => {
+  try {
+    const raw = localStorage.getItem(LOCAL_COLLEGE_META_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeLocalCollegeMeta = (map) => {
+  try {
+    localStorage.setItem(LOCAL_COLLEGE_META_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage quota errors
+  }
+};
+
+export const getStaffSession = async () => {
+  if (!isSupabaseConfigured) return null;
+  const { data, error } = await supabase.auth.getSession();
+  if (error) return null;
+  return data?.session ?? null;
+};
+
+export const staffSignIn = async (email, password) => {
+  if (!isSupabaseConfigured) {
+    throw new Error("Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to use staff sign-in.");
+  }
+  const cleanEmail = String(email ?? "").trim();
+  const cleanPassword = String(password ?? "");
+  if (!cleanEmail || !cleanPassword) {
+    throw new Error("Enter both your staff email and password.");
+  }
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: cleanEmail,
+    password: cleanPassword,
+  });
+  if (error) throw error;
+  return data?.session ?? null;
+};
+
+export const staffSignOut = async () => {
+  if (!isSupabaseConfigured) return;
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+};
+
+export const adminListApplications = async () => {
+  if (!isSupabaseConfigured) {
+    return readLocalApplications().map((row) => {
+      const safe = { ...row };
+      delete safe.aadhar_number;
+      return safe;
+    });
+  }
+  const { data, error } = await supabase.rpc("admin_list_applications");
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+};
+
+export const adminUpdateApplicationStatus = async (applicationId, status, staffNotes) => {
+  const allowed = ["new", "contacted", "admitted", "rejected"];
+  const cleanStatus = String(status ?? "").trim().toLowerCase();
+  if (!allowed.includes(cleanStatus)) {
+    throw new Error("Invalid application status.");
+  }
+  if (!isSupabaseConfigured) {
+    const apps = readLocalApplications();
+    const idx = apps.findIndex((a) => a.application_id === applicationId);
+    if (idx === -1) throw new Error("Application not found.");
+    const updated = {
+      ...apps[idx],
+      status: cleanStatus,
+      ...(staffNotes !== undefined ? { staff_notes: String(staffNotes ?? "").trim().slice(0, 2000) } : {}),
+    };
+    apps[idx] = updated;
+    writeLocalApplications(apps);
+    const safe = { ...updated };
+    delete safe.aadhar_number;
+    return safe;
+  }
+  const payload = {
+    p_application_id: applicationId,
+    p_status: cleanStatus,
+    ...(staffNotes !== undefined ? { p_staff_notes: String(staffNotes ?? "").slice(0, 2000) } : {}),
+  };
+  const { data, error } = await supabase.rpc("admin_update_application_status", payload);
+  if (error) throw error;
+  return data;
+};
+
+export const adminListCollegesMeta = async () => {
+  if (!isSupabaseConfigured) {
+    const colleges = await getColleges();
+    const overrides = readLocalCollegeMeta();
+    return (Array.isArray(colleges) ? colleges : []).map((c, idx) => {
+      const id = c.id ?? c.aicte_id ?? String(idx + 1);
+      const ov = overrides[String(id)] || {};
+      return {
+        id,
+        name: c.college_name || c.name || "Unnamed College",
+        district: c.district || c.city || "",
+        institution_type: c.institution_type || c.college_type || "",
+        is_featured: ov.is_featured !== undefined ? Boolean(ov.is_featured) : Boolean(c.is_featured),
+        fees_range: ov.fees_range !== undefined ? ov.fees_range : (c.fees_range || ""),
+        is_active: ov.is_active !== undefined ? Boolean(ov.is_active) : c.is_active !== false,
+      };
+    });
+  }
+  const { data, error } = await supabase.rpc("admin_list_colleges_meta");
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+};
+
+export const adminUpdateCollegeMeta = async (collegeId, { is_featured, fees_range, is_active }) => {
+  const cleanFees = String(fees_range ?? "").trim().slice(0, 120);
+  if (!isSupabaseConfigured) {
+    const map = readLocalCollegeMeta();
+    map[String(collegeId)] = {
+      is_featured: Boolean(is_featured),
+      fees_range: cleanFees,
+      is_active: Boolean(is_active),
+    };
+    writeLocalCollegeMeta(map);
+    return {
+      id: collegeId,
+      is_featured: Boolean(is_featured),
+      fees_range: cleanFees,
+      is_active: Boolean(is_active),
+    };
+  }
+  const { data, error } = await supabase.rpc("admin_update_college_meta", {
+    p_college_id: Number(collegeId),
+    p_is_featured: Boolean(is_featured),
+    p_fees_range: cleanFees,
+    p_is_active: Boolean(is_active),
+  });
+  if (error) throw error;
+  return data;
+};
+

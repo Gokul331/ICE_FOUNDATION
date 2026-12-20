@@ -462,3 +462,179 @@ revoke execute on function public.get_my_applications() from public, anon;
 revoke execute on function public.get_my_application_detail(text) from public, anon;
 grant execute on function public.get_my_applications() to authenticated;
 grant execute on function public.get_my_application_detail(text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 8. Staff Admin Dashboard (allowlisted Supabase Auth users only)
+--    1) Create your staff account in: Supabase Dashboard -> Authentication -> Users
+--    2) Add that user to public.staff_users via SQL Editor:
+--         insert into public.staff_users (user_id, email)
+--         select id, email from auth.users where email = 'admin@yourdomain.com'
+--         on conflict (user_id) do nothing;
+--    Aadhaar numbers are intentionally excluded from staff listings.
+-- ---------------------------------------------------------------------------
+create table if not exists public.staff_users (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  email      text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.staff_users enable row level security;
+revoke all on table public.staff_users from public, anon, authenticated;
+
+create or replace function public.is_staff_user()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select auth.uid() is not null
+     and exists (
+       select 1 from public.staff_users s where s.user_id = auth.uid()
+     );
+$$;
+
+revoke execute on function public.is_staff_user() from public, anon;
+grant execute on function public.is_staff_user() to authenticated;
+
+create or replace function public.admin_list_applications()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not public.is_staff_user() then
+    raise exception 'Unauthorized' using errcode = '42501';
+  end if;
+
+  return coalesce((
+    select jsonb_agg(
+      to_jsonb(a) - 'aadhar_number'
+      order by a.created_at desc
+    )
+    from public.applications a
+  ), '[]'::jsonb);
+end;
+$$;
+
+create or replace function public.admin_update_application_status(
+  p_application_id text,
+  p_status text,
+  p_staff_notes text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_status text := lower(trim(coalesce(p_status, '')));
+  v_notes  text := nullif(left(trim(coalesce(p_staff_notes, '')), 2000), '');
+  v_row    jsonb;
+begin
+  if not public.is_staff_user() then
+    raise exception 'Unauthorized' using errcode = '42501';
+  end if;
+
+  if v_status not in ('new', 'contacted', 'admitted', 'rejected') then
+    raise exception 'Invalid status value.';
+  end if;
+
+  update public.applications
+  set status = v_status,
+      staff_notes = case when p_staff_notes is not null then v_notes else staff_notes end
+  where application_id = p_application_id
+  returning to_jsonb(applications) - 'aadhar_number' into v_row;
+
+  if v_row is null then
+    raise exception 'Application not found.';
+  end if;
+
+  return v_row;
+end;
+$$;
+
+create or replace function public.admin_list_colleges_meta()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if not public.is_staff_user() then
+    raise exception 'Unauthorized' using errcode = '42501';
+  end if;
+
+  return coalesce((
+    select jsonb_agg(
+      jsonb_build_object(
+        'id', c.id,
+        'name', c.name,
+        'district', c.district,
+        'institution_type', c.institution_type,
+        'is_featured', c.is_featured,
+        'fees_range', c.fees_range,
+        'is_active', c.is_active
+      )
+      order by c.is_featured desc, c.name asc
+    )
+    from public.colleges c
+  ), '[]'::jsonb);
+end;
+$$;
+
+create or replace function public.admin_update_college_meta(
+  p_college_id bigint,
+  p_is_featured boolean,
+  p_fees_range text,
+  p_is_active boolean
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_fees text := nullif(left(trim(coalesce(p_fees_range, '')), 120), '');
+  v_row  jsonb;
+begin
+  if not public.is_staff_user() then
+    raise exception 'Unauthorized' using errcode = '42501';
+  end if;
+
+  update public.colleges
+  set is_featured = coalesce(p_is_featured, is_featured),
+      fees_range  = v_fees,
+      is_active   = coalesce(p_is_active, is_active)
+  where id = p_college_id
+  returning jsonb_build_object(
+    'id', id,
+    'name', name,
+    'district', district,
+    'institution_type', institution_type,
+    'is_featured', is_featured,
+    'fees_range', fees_range,
+    'is_active', is_active
+  ) into v_row;
+
+  if v_row is null then
+    raise exception 'College not found.';
+  end if;
+
+  return v_row;
+end;
+$$;
+
+revoke execute on function public.admin_list_applications() from public, anon;
+revoke execute on function public.admin_update_application_status(text, text, text) from public, anon;
+revoke execute on function public.admin_list_colleges_meta() from public, anon;
+revoke execute on function public.admin_update_college_meta(bigint, boolean, text, boolean) from public, anon;
+
+grant execute on function public.admin_list_applications() to authenticated;
+grant execute on function public.admin_update_application_status(text, text, text) to authenticated;
+grant execute on function public.admin_list_colleges_meta() to authenticated;
+grant execute on function public.admin_update_college_meta(bigint, boolean, text, boolean) to authenticated;
+

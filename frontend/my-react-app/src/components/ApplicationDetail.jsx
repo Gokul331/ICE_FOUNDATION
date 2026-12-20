@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { getApplicationAccessPhone, getApplicationDetail } from '../services/api';
-import Navbar from './Navbar';
+import Navbar, { BrandCrest } from './Navbar';
 import Footer from './Footer';
 import SafeImage from './SafeImage';
 import { campusImages } from '../data/campusImages';
@@ -115,7 +115,15 @@ function ApplicationDetail() {
 
         {/* Sculpted Portal Header Card */}
         <section className="dark-sculpt-band rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[var(--depth-lg)]">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/favicon-512.png"
+                alt="LevelUp Crest"
+                className="w-7 h-7 rounded-lg ring-1 ring-amber-400/30 shrink-0"
+              />
+              <BrandCrest className="h-6 sm:h-7" />
+            </div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
               Application Record · Ref #{application.application_id}
             </p>

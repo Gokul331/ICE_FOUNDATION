@@ -10,5 +10,8 @@
     "build": "npm run build --workspace=frontend/my-react-app",
     "lint": "npm run lint --workspace=frontend/my-react-app",
     "preview": "npm run preview --workspace=frontend/my-react-app"
+  },
+  "dependencies": {
+    "write-excel-file": "^4.1.21"
   }
 }

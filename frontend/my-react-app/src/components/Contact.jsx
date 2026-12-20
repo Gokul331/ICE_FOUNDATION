@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { FiAlertCircle, FiArrowUpRight, FiCheckCircle, FiMail, FiMapPin, FiMessageCircle, FiPhone } from 'react-icons/fi';
-import Navbar from './Navbar';
+import { FiAlertCircle, FiArrowUpRight, FiCheckCircle, FiDownload, FiMail, FiMapPin, FiMessageCircle, FiPhone } from 'react-icons/fi';
+import Navbar, { BrandCrest } from './Navbar';
 import Footer from './Footer';
 import SafeImage from './SafeImage';
 import { campusImages } from '../data/campusImages';
 import { submitContactMessage, sendContactConfirmationEmail } from '../services/api';
 import { isSupabaseConfigured, supabaseConfigIssue } from '../services/supabase';
+import { downloadContactExcel } from '../utils/excelExport';
 
 const FAQS = [
   {
@@ -33,6 +34,8 @@ function Contact() {
   const [submittedEmail, setSubmittedEmail] = useState('');
   const [submittedPhone, setSubmittedPhone] = useState('');
   const [submittedStorage, setSubmittedStorage] = useState('supabase');
+  const [submittedRecord, setSubmittedRecord] = useState(null);
+  const [excelStatus, setExcelStatus] = useState('idle');
   const [emailStatus, setEmailStatus] = useState('idle');
   const [whatsappStatus, setWhatsappStatus] = useState('idle');
   const [retryingNotifications, setRetryingNotifications] = useState(false);
@@ -119,15 +122,25 @@ function Contact() {
       const emailUsed = formData.email.trim();
       const phoneUsed = formData.phone.trim();
       const storage = result.storage || 'supabase';
+      const savedRecord = {
+        ...formData,
+        reference_id: refId,
+        created_at: new Date().toISOString(),
+      };
       setReferenceId(refId);
       setSubmittedEmail(emailUsed);
       setSubmittedPhone(phoneUsed);
       setSubmittedStorage(storage);
+      setSubmittedRecord(savedRecord);
       setFormState('success');
       setSubmitAttempted(false);
       setFormData({ name: '', phone: '', email: '', subject: '', message: '' });
       setPhoneError('');
       setEmailError('');
+
+      downloadContactExcel(savedRecord)
+        .then(() => setExcelStatus('downloaded'))
+        .catch(() => setExcelStatus('failed'));
 
       if (storage === 'supabase') {
         setEmailStatus('sending');
@@ -196,10 +209,18 @@ function Contact() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
         {/* Dark Sculpted Header */}
         <section className="dark-sculpt-band rounded-3xl p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[var(--depth-lg)]">
-          <div className="space-y-1.5">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-300">
-              Contact LevelUp · Free 30-Min Consultation
-            </p>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <img
+                src="/favicon-512.png"
+                alt="LevelUp Crest"
+                className="w-7 h-7 rounded-lg ring-1 ring-amber-400/30 shrink-0"
+              />
+              <BrandCrest className="h-6 sm:h-7" />
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-amber-300 sm:border-l sm:border-white/20 sm:pl-2.5">
+                Free 30-Min Consultation
+              </span>
+            </div>
             <h1 className="text-2xl sm:text-4xl font-extrabold text-white">
               Get in touch. <span className="text-amber-300">Plan your next step.</span>
             </h1>
@@ -412,6 +433,25 @@ function Contact() {
                       </div>
                     </div>
 
+                    <div className="flex items-start gap-2.5 pt-2 border-t border-slate-200/80">
+                      <FiDownload
+                        className={`mt-0.5 shrink-0 ${
+                          excelStatus === 'downloaded' ? 'text-emerald-600' : 'text-amber-600'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <div className="font-bold text-[#081b2f]">4. Excel File (.xlsx)</div>
+                        <div className="text-slate-600">
+                          {excelStatus === 'downloaded'
+                            ? `LevelUp_Enquiry_${referenceId || 'record'}.xlsx downloaded automatically.`
+                            : excelStatus === 'failed'
+                              ? 'Automatic download was blocked by the browser. Click Download Excel below.'
+                              : 'Preparing Excel copy...'}
+                        </div>
+                      </div>
+                    </div>
+
                     {submittedStorage === 'supabase' && (emailStatus === 'pending' || whatsappStatus === 'pending') && (
                       <div className="pt-2 border-t border-slate-200/80 text-right">
                         <button
@@ -426,20 +466,38 @@ function Contact() {
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFormState('idle');
-                      setReferenceId('');
-                      setSubmittedEmail('');
-                      setSubmittedPhone('');
-                      setEmailStatus('idle');
-                      setWhatsappStatus('idle');
-                    }}
-                    className="min-h-[44px] px-5 rounded-full bg-[#0e3447] text-white text-sm font-semibold"
-                  >
-                    Send Another Message
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {submittedRecord && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadContactExcel(submittedRecord)
+                            .then(() => setExcelStatus('downloaded'))
+                            .catch(() => setExcelStatus('failed'))
+                        }
+                        className="min-h-[44px] px-5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold inline-flex items-center gap-2"
+                      >
+                        <FiDownload aria-hidden="true" />
+                        Download Excel
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormState('idle');
+                        setReferenceId('');
+                        setSubmittedEmail('');
+                        setSubmittedPhone('');
+                        setSubmittedRecord(null);
+                        setExcelStatus('idle');
+                        setEmailStatus('idle');
+                        setWhatsappStatus('idle');
+                      }}
+                      className="min-h-[44px] px-5 rounded-full bg-[#0e3447] text-white text-sm font-semibold"
+                    >
+                      Send Another Message
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate className="space-y-3.5">

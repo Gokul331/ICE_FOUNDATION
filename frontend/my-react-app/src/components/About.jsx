@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import Navbar from './Navbar';
+import Navbar, { BrandCrest } from './Navbar';
 import Footer from './Footer';
 import SafeImage from './SafeImage';
 import { campusImages } from '../data/campusImages';
@@ -89,6 +89,16 @@ function About() {
           </div>
 
           <div className="text-center max-w-2xl mx-auto space-y-3">
+            <div className="flex justify-center pb-1">
+              <span className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-[#081b2f] shadow-md ring-1 ring-amber-400/25">
+                <img
+                  src="/favicon-512.png"
+                  alt="LevelUp Crest"
+                  className="w-7 h-7 rounded-lg"
+                />
+                <BrandCrest className="h-6 sm:h-7" />
+              </span>
+            </div>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-[#081b2f] leading-tight">
               Helping students make confident college choices
             </h2>
@@ -220,7 +230,8 @@ function About() {
 
         {/* Band 4: Connect With Us (Dark Sculpted Band, Zero Tabs) */}
         <section className="dark-sculpt-band rounded-3xl p-6 sm:p-8 text-white grid grid-cols-1 md:grid-cols-3 gap-5 items-center shadow-[var(--depth-lg)]">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
+            <BrandCrest className="h-8 sm:h-9" />
             <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
               Connect With Us
             </div>
