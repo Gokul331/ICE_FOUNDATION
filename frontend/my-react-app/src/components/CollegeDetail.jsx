@@ -645,10 +645,10 @@ function CollegeDetail() {
             </div>
             <div className="flex flex-wrap gap-2.5">
               <a
-                href="tel:+919003323450"
+                href="tel:+919003324560"
                 className="min-h-[42px] px-4 rounded-full bg-amber-400 hover:bg-amber-300 text-[#081b2f] text-xs font-bold inline-flex items-center gap-2 tabular-nums"
               >
-                <FaPhoneAlt className="text-[11px]" aria-hidden="true" /> +91 90033 23450
+                <FaPhoneAlt className="text-[11px]" aria-hidden="true" /> +91 90033 24560
               </a>
               <Link
                 to="/contact"

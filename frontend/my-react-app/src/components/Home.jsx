@@ -484,7 +484,7 @@ function Home() {
                 >
                   <div className="aspect-[3/4] rounded-[999px] overflow-hidden bg-[#0e3447] relative">
                     <SafeImage
-                      src="/1.jpg"
+                      src="/icon.png"
                       alt="Confident Tamil Nadu higher education students"
                       className="w-full h-full object-cover object-top"
                     />
@@ -725,13 +725,13 @@ function Home() {
               </div>
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 <a
-                  href="tel:+919003323450"
+                  href="tel:+919003324560"
                   className="min-h-[44px] px-4 rounded-full bg-[#0e3447] hover:bg-[#081b2f] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors tabular-nums"
                 >
-                  <FaPhoneAlt className="text-xs text-amber-300" aria-hidden="true" /> +91 90033 23450
+                  <FaPhoneAlt className="text-xs text-amber-300" aria-hidden="true" /> +91 90033 24560
                 </a>
                 <a
-                  href="https://wa.me/919003323450"
+                  href="https://wa.me/919003324560"
                   target="_blank"
                   rel="noreferrer"
                   className="min-h-[44px] px-4 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"

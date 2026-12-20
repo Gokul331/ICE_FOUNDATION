@@ -11,7 +11,7 @@ import { TbTargetArrow } from 'react-icons/tb';
 const PILLARS = [
   {
     title: 'Our Vision',
-    image: '/5.jpeg',
+    image: '/vision.png',
     alt: 'Modern university building facade',
     badgeIcon: FaBullseye,
     thumb: campusImages.campus,
@@ -21,7 +21,7 @@ const PILLARS = [
   },
   {
     title: 'Our Mission',
-    image: '/2.jpg',
+    image: '/mission.png',
     alt: 'Students collaborating in a science lab',
     badgeIcon: TbTargetArrow,
     thumb: campusImages.academic,
@@ -31,7 +31,7 @@ const PILLARS = [
   },
   {
     title: 'Our Impact',
-    image: '/1.jpg',
+    image: '/impact.png',
     alt: 'Smiling higher education students',
     badgeIcon: FaHandshakeSimple,
     thumb: campusImages.counselling,
@@ -243,7 +243,7 @@ function About() {
 
           <div className="flex flex-wrap gap-2.5 md:justify-end">
             <a
-              href="https://wa.me/919003323450"
+              href="https://wa.me/919003324560"
               target="_blank"
               rel="noreferrer"
               className="min-h-[44px] px-5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"

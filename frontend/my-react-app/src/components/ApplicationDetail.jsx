@@ -379,10 +379,10 @@ function ApplicationDetail() {
                 </p>
                 <div className="flex flex-col gap-2">
                   <a
-                    href="tel:+919003323450"
+                    href="tel:+919003324560"
                     className="min-h-[42px] rounded-full bg-[#0e3447] hover:bg-[#2459dc] text-white font-bold inline-flex items-center justify-center gap-2 tabular-nums transition-colors"
                   >
-                    <FaPhoneAlt className="text-[11px]" aria-hidden="true" /> +91 90033 23450
+                    <FaPhoneAlt className="text-[11px]" aria-hidden="true" /> +91 90033 24560
                   </a>
                   <Link
                     to="/contact"
