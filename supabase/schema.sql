@@ -466,6 +466,69 @@ revoke execute on function public.get_my_application_detail(text) from public, a
 grant execute on function public.get_my_applications() to authenticated;
 grant execute on function public.get_my_application_detail(text) to authenticated;
 
+-- Custom 5-minute Email OTP storage (strictly service_role only; Edge Function
+-- student-email-otp stores salted SHA-256 hashes — never plaintext OTP codes).
+create table if not exists public.email_otp_codes (
+  id          bigint generated always as identity primary key,
+  email       text not null,
+  code_salt   text not null,
+  code_hash   text not null,
+  attempts    integer not null default 0,
+  expires_at  timestamptz not null,
+  consumed_at timestamptz,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists email_otp_codes_lookup_idx
+  on public.email_otp_codes (lower(email), created_at desc);
+
+alter table public.email_otp_codes enable row level security;
+revoke all on table public.email_otp_codes from public, anon, authenticated;
+
+-- Exact case-insensitive check used by the student-email-otp Edge Function.
+-- Returns only applicant name & staff flag (never Aadhaar, phone, or notes).
+create or replace function public.find_application_owner_by_email(p_email text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_email    text := lower(trim(coalesce(p_email, '')));
+  v_name     text;
+  v_found    boolean := false;
+  v_is_staff boolean := false;
+begin
+  if v_email = '' or length(v_email) > 254 then
+    return jsonb_build_object('found', false, 'is_staff', false, 'full_name', '');
+  end if;
+
+  select exists (
+    select 1 from public.staff_users s
+    where lower(trim(coalesce(s.email, ''))) = v_email
+  ) into v_is_staff;
+
+  select trim(concat_ws(' ', a.first_name, a.last_name))
+    into v_name
+  from public.applications a
+  where lower(trim(a.email_id)) = v_email
+  order by a.created_at desc
+  limit 1;
+
+  v_found := found;
+
+  return jsonb_build_object(
+    'found', v_found,
+    'is_staff', v_is_staff,
+    'full_name', coalesce(v_name, '')
+  );
+end;
+$$;
+
+revoke execute on function public.find_application_owner_by_email(text) from public, anon, authenticated;
+grant execute on function public.find_application_owner_by_email(text) to service_role;
+
 -- ---------------------------------------------------------------------------
 -- 8. Staff Admin Dashboard (allowlisted Supabase Auth users only)
 --    1) Create your staff account in: Supabase Dashboard -> Authentication -> Users

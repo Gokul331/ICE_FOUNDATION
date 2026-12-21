@@ -898,35 +898,89 @@ const normalizeEmailAddress = (value) => {
   return email;
 };
 
+const extractFunctionError = async (error, fallback) => {
+  try {
+    if (error?.context && typeof error.context.json === "function") {
+      const body = await error.context.json();
+      if (typeof body?.error === "string" && body.error.trim()) {
+        return { message: body.error.trim(), code: body.code || null, retryAfter: body.retry_after || 0 };
+      }
+    }
+  } catch {
+    // ignore JSON parse errors and fall back to error.message
+  }
+  const msg = String(error?.message || "").trim();
+  if (/failed to fetch|failed to send a request to the edge function/i.test(msg)) {
+    return {
+      message:
+        "Could not reach the email verification service. Please ensure the student-email-otp Edge Function is deployed.",
+      code: "UNAVAILABLE",
+      retryAfter: 0,
+    };
+  }
+  return { message: msg || fallback, code: null, retryAfter: 0 };
+};
+
+const findLocalAppByEmail = (email) =>
+  readLocalApplications().find(
+    (app) => String(app.email_id ?? "").trim().toLowerCase() === email
+  ) || null;
+
 export const requestApplicationAccessCode = async (emailInput, fullName = "") => {
   const email = normalizeEmailAddress(emailInput);
-  if (fullName && String(fullName).trim().length >= 2) {
-    saveApplicationUserProfile(fullName, email);
-  }
   if (!isSupabaseConfigured || useLocalFallback) {
-    return email;
-  }
-  try {
-    const options = { shouldCreateUser: true };
-    if (fullName && String(fullName).trim()) {
-      options.data = { full_name: String(fullName).trim() };
+    const matched = findLocalAppByEmail(email);
+    if (!matched) {
+      const err = new Error(
+        "No data found in our database for this email address. Please submit an application first or use the email entered on your form."
+      );
+      err.code = "NOT_FOUND";
+      throw err;
     }
-    const { error } = await supabase.auth.signInWithOtp({
+    const dbName = [matched.first_name, matched.last_name].filter(Boolean).join(" ").trim();
+    if (dbName || (fullName && String(fullName).trim().length >= 2)) {
+      saveApplicationUserProfile(dbName || fullName, email);
+    }
+    return {
       email,
-      options,
+      fullName: dbName || String(fullName ?? "").trim(),
+      expiresIn: 300,
+      expiresAt: new Date(Date.now() + 300 * 1000).toISOString(),
+    };
+  }
+
+  try {
+    const { data, error } = await supabase.functions.invoke("student-email-otp", {
+      body: {
+        action: "request",
+        email,
+        name: String(fullName ?? "").trim(),
+      },
     });
     if (error) {
-      if (isNetworkFetchFailure(error)) {
-        useLocalFallback = true;
-        return email;
-      }
-      throw error;
+      const parsed = await extractFunctionError(
+        error,
+        "Could not send verification code. Please try again."
+      );
+      const err = new Error(parsed.message);
+      if (parsed.code) err.code = parsed.code;
+      if (parsed.retryAfter) err.retryAfter = parsed.retryAfter;
+      throw err;
     }
-    return email;
+    if (!data?.sent) {
+      const err = new Error(data?.error || "Could not send verification code. Please try again.");
+      if (data?.code) err.code = data.code;
+      throw err;
+    }
+    return {
+      email: data.email || email,
+      fullName: String(data.full_name || fullName || "").trim(),
+      expiresIn: Number(data.expires_in) || 300,
+      expiresAt: data.expires_at || new Date(Date.now() + 300 * 1000).toISOString(),
+    };
   } catch (err) {
     if (isNetworkFetchFailure(err)) {
-      useLocalFallback = true;
-      return email;
+      throw new Error("Could not reach the verification service. Check your connection and try again.");
     }
     throw err;
   }
@@ -937,12 +991,17 @@ export const isUsingLocalFallback = () => !isSupabaseConfigured || useLocalFallb
 export const verifyApplicationAccessCode = async (emailInput, code, fullName = "") => {
   const email = normalizeEmailAddress(emailInput);
   const token = String(code ?? "").trim();
-  if (!/^[0-9]{6,8}$/.test(token)) {
+  if (!/^[0-9]{6}$/.test(token)) {
     throw new Error("Enter the 6-digit verification code sent to your email.");
   }
   const verifyLocal = () => {
+    const matched = findLocalAppByEmail(email);
+    if (!matched) {
+      throw new Error("No data found in our database for this email address.");
+    }
+    const dbName = [matched.first_name, matched.last_name].filter(Boolean).join(" ").trim();
     localStorage.setItem(LOCAL_EMAIL_KEY, email);
-    saveApplicationUserProfile(fullName, email);
+    saveApplicationUserProfile(dbName || fullName, email);
     notifyAuthChanged();
     return { user: { email } };
   };
@@ -950,25 +1009,57 @@ export const verifyApplicationAccessCode = async (emailInput, code, fullName = "
     return verifyLocal();
   }
   try {
-    const { data, error } = await supabase.auth.verifyOtp({
-      email,
-      token,
-      type: "email",
+    const { data, error } = await supabase.functions.invoke("student-email-otp", {
+      body: {
+        action: "verify",
+        email,
+        code: token,
+        name: String(fullName ?? "").trim(),
+      },
     });
     if (error) {
-      if (isNetworkFetchFailure(error)) {
-        useLocalFallback = true;
-        return verifyLocal();
-      }
-      throw error;
+      const parsed = await extractFunctionError(
+        error,
+        "Could not verify the code. Please try again."
+      );
+      const err = new Error(parsed.message);
+      if (parsed.code) err.code = parsed.code;
+      throw err;
     }
-    saveApplicationUserProfile(fullName || data?.user?.user_metadata?.full_name || "", email);
+    if (!data?.verified) {
+      const err = new Error(data?.error || "Invalid or expired verification code.");
+      if (data?.code) err.code = data.code;
+      throw err;
+    }
+
+    let session = null;
+    if (data.session?.access_token && data.session?.refresh_token) {
+      const { data: setRes, error: setErr } = await supabase.auth.setSession({
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+      });
+      if (setErr) throw setErr;
+      session = setRes?.session ?? null;
+    } else if (data.token_hash) {
+      const { data: verifyRes, error: verifyErr } = await supabase.auth.verifyOtp({
+        token_hash: data.token_hash,
+        type: data.verification_type || "magiclink",
+      });
+      if (verifyErr) throw verifyErr;
+      session = verifyRes?.session ?? null;
+    } else {
+      throw new Error("Verification succeeded, but no session was returned. Please try again.");
+    }
+
+    const resolvedName = String(
+      data.full_name || session?.user?.user_metadata?.full_name || fullName || ""
+    ).trim();
+    saveApplicationUserProfile(resolvedName, email);
     notifyAuthChanged();
-    return data.session;
+    return session;
   } catch (err) {
     if (isNetworkFetchFailure(err)) {
-      useLocalFallback = true;
-      return verifyLocal();
+      throw new Error("Could not reach the verification service. Check your connection and try again.");
     }
     throw err;
   }

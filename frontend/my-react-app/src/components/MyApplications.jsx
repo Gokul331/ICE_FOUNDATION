@@ -55,7 +55,24 @@ function MyApplications() {
   const [searchTerm, setSearchTerm] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [otpSecondsLeft, setOtpSecondsLeft] = useState(0);
+  const [resendCooldown, setResendCooldown] = useState(0);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!otpRequested || (otpSecondsLeft <= 0 && resendCooldown <= 0)) return undefined;
+    const timer = setInterval(() => {
+      setOtpSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+      setResendCooldown((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [otpRequested, otpSecondsLeft, resendCooldown]);
+
+  const formatCountdown = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  };
 
   useEffect(() => {
     let active = true;
@@ -96,9 +113,9 @@ function MyApplications() {
   }, []);
 
   const handleRequestCode = async (event) => {
-    event.preventDefault();
+    if (event) event.preventDefault();
     const cleanedName = fullName.trim();
-    if (cleanedName.length < 2) {
+    if (!otpRequested && cleanedName.length < 2) {
       setError('Please enter your full name.');
       return;
     }
@@ -106,15 +123,20 @@ function MyApplications() {
     setError('');
     setNotice('');
     try {
-      const requestedEmail = await requestApplicationAccessCode(email, cleanedName);
-      setEmail(requestedEmail);
+      const result = await requestApplicationAccessCode(email, cleanedName);
+      setEmail(result.email);
+      if (result.fullName) setFullName(result.fullName);
+      setCode('');
       setOtpRequested(true);
+      setOtpSecondsLeft(result.expiresIn || 300);
+      setResendCooldown(45);
       setNotice(
         isUsingLocalFallback()
-          ? `Local preview mode: enter any 6-digit code (e.g. 123456) to view applications for ${requestedEmail}.`
-          : `A 6-digit verification code was sent to ${requestedEmail}. Check your inbox and spam folder.`
+          ? `Local preview mode: enter any 6-digit code (e.g. 123456) to view applications for ${result.email}.`
+          : `A 6-digit OTP was sent from info@levelup-consultancy.org to ${result.email}. Valid for 5 minutes.`
       );
     } catch (err) {
+      if (err.retryAfter) setResendCooldown(Number(err.retryAfter));
       setError(err.message || 'Could not send verification code. Please try again.');
     } finally {
       setBusy(false);
@@ -130,6 +152,8 @@ function MyApplications() {
       await verifyApplicationAccessCode(email, code, fullName.trim());
       setAuthenticated(true);
       setOtpRequested(false);
+      setOtpSecondsLeft(0);
+      setResendCooldown(0);
       setCode('');
       setApplications(await getMyApplications());
       setNotice('Email verified. Showing applications linked to your email address.');
@@ -246,26 +270,37 @@ function MyApplications() {
                 </h2>
                 <p className="text-sm text-slate-600 mt-1">
                   {otpRequested
-                    ? `We sent a 6-digit verification code to ${email}.`
-                    : 'Enter your full name and email address to view your submitted applications.'}
+                    ? `We sent a 6-digit OTP from info@levelup-consultancy.org to ${email}. It expires in 5 minutes.`
+                    : 'Only emails with a submitted application will receive a 5-minute OTP code from info@levelup-consultancy.org.'}
                 </p>
               </div>
 
               {otpRequested ? (
                 <form onSubmit={handleVerifyCode} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="application-otp" className="block text-xs font-bold text-[#081b2f]">
-                      Email Verification Code
-                    </label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="application-otp" className="block text-xs font-bold text-[#081b2f]">
+                        6-Digit OTP Code
+                      </label>
+                      <span
+                        className={`text-[11px] font-bold tabular-nums ${
+                          otpSecondsLeft > 0 ? 'text-amber-700' : 'text-rose-600'
+                        }`}
+                      >
+                        {otpSecondsLeft > 0
+                          ? `Expires in ${formatCountdown(otpSecondsLeft)}`
+                          : 'OTP expired'}
+                      </span>
+                    </div>
                     <input
                       id="application-otp"
                       type="text"
                       inputMode="numeric"
                       autoComplete="one-time-code"
-                      maxLength={8}
+                      maxLength={6}
                       placeholder="Enter 6-digit code"
                       value={code}
-                      onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                      onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       className="w-full h-12 px-4 rounded-xl border border-slate-200 bg-slate-50 text-base font-mono tracking-widest text-[#081b2f]"
                       required
                     />
@@ -273,7 +308,7 @@ function MyApplications() {
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="submit"
-                      disabled={busy || code.length < 6}
+                      disabled={busy || code.length !== 6 || otpSecondsLeft === 0}
                       className="min-h-[46px] px-7 rounded-full bg-[#0e3447] hover:bg-[#2459dc] disabled:opacity-50 text-white text-sm font-bold transition-colors"
                     >
                       {busy ? 'Verifying...' : 'Verify and continue'}
@@ -284,12 +319,25 @@ function MyApplications() {
                       onClick={() => {
                         setOtpRequested(false);
                         setCode('');
+                        setOtpSecondsLeft(0);
+                        setResendCooldown(0);
                         setError('');
                         setNotice('');
                       }}
                       className="min-h-[46px] px-5 rounded-full border border-slate-200 text-xs sm:text-sm font-semibold text-[#081b2f]"
                     >
                       Change email
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-slate-600 pt-1">
+                    <span>Didn&apos;t receive the code from info@levelup-consultancy.org?</span>
+                    <button
+                      type="button"
+                      disabled={busy || resendCooldown > 0}
+                      onClick={() => handleRequestCode(null)}
+                      className="font-bold text-[#2459dc] hover:underline disabled:text-slate-400 disabled:no-underline"
+                    >
+                      {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
                     </button>
                   </div>
                 </form>
@@ -393,7 +441,7 @@ function MyApplications() {
               <div className="corner-frame-card p-8 text-center space-y-3">
                 <h3 className="text-lg font-bold text-[#081b2f]">No applications found</h3>
                 <p className="text-sm text-slate-600 max-w-md mx-auto">
-                  No submitted applications were found for this verified mobile number yet.
+                  No submitted applications were found for this verified email address yet.
                 </p>
                 <button
                   type="button"

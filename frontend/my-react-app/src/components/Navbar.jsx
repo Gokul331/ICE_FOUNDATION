@@ -66,6 +66,23 @@ function Navbar() {
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [loginNotice, setLoginNotice] = useState('');
+  const [otpSecondsLeft, setOtpSecondsLeft] = useState(0);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (!otpStep || (otpSecondsLeft <= 0 && resendCooldown <= 0)) return undefined;
+    const timer = setInterval(() => {
+      setOtpSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+      setResendCooldown((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [otpStep, otpSecondsLeft, resendCooldown]);
+
+  const formatCountdown = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  };
 
   const profileContainerRef = useRef(null);
   const location = useLocation();
@@ -156,13 +173,15 @@ function Navbar() {
     setLoginNotice('');
     setOtpStep(false);
     setLoginOtp('');
+    setOtpSecondsLeft(0);
+    setResendCooldown(0);
     setLoginModalOpen(true);
   };
 
   const handleRequestOtp = async (event) => {
-    event.preventDefault();
+    if (event) event.preventDefault();
     const cleanedName = loginName.trim();
-    if (cleanedName.length < 2) {
+    if (!otpStep && cleanedName.length < 2) {
       setLoginError('Please enter your full name.');
       return;
     }
@@ -170,15 +189,20 @@ function Navbar() {
     setLoginError('');
     setLoginNotice('');
     try {
-      const email = await requestApplicationAccessCode(loginEmail, cleanedName);
-      setLoginEmail(email);
+      const result = await requestApplicationAccessCode(loginEmail, cleanedName);
+      setLoginEmail(result.email);
+      if (result.fullName) setLoginName(result.fullName);
+      setLoginOtp('');
       setOtpStep(true);
+      setOtpSecondsLeft(result.expiresIn || 300);
+      setResendCooldown(45);
       setLoginNotice(
         isUsingLocalFallback()
-          ? `Preview mode: enter any 6-digit code (e.g. 123456) for ${email}.`
-          : `A 6-digit verification code has been sent to ${email}. Check your inbox and spam folder.`
+          ? `Preview mode: enter any 6-digit code (e.g. 123456) for ${result.email}.`
+          : `A 6-digit OTP was sent from info@levelup-consultancy.org to ${result.email}. Valid for 5 minutes.`
       );
     } catch (err) {
+      if (err.retryAfter) setResendCooldown(Number(err.retryAfter));
       setLoginError(err.message || 'Could not send verification code. Please try again.');
     } finally {
       setLoginBusy(false);
@@ -196,6 +220,8 @@ function Navbar() {
       setLoginModalOpen(false);
       setOtpStep(false);
       setLoginOtp('');
+      setOtpSecondsLeft(0);
+      setResendCooldown(0);
     } catch (err) {
       setLoginError(err.message || 'Could not verify code. Please try again.');
     } finally {
@@ -642,18 +668,29 @@ function Navbar() {
                 ) : (
                   <form onSubmit={handleVerifyOtp} className="space-y-4">
                     <div className="space-y-1.5">
-                      <label htmlFor="navbar-login-otp" className="block text-xs font-bold text-[#081b2f]">
-                        Email Verification Code
-                      </label>
+                      <div className="flex items-center justify-between gap-2">
+                        <label htmlFor="navbar-login-otp" className="block text-xs font-bold text-[#081b2f]">
+                          6-Digit OTP Code
+                        </label>
+                        <span
+                          className={`text-[11px] font-bold tabular-nums ${
+                            otpSecondsLeft > 0 ? 'text-amber-700' : 'text-rose-600'
+                          }`}
+                        >
+                          {otpSecondsLeft > 0
+                            ? `Expires in ${formatCountdown(otpSecondsLeft)}`
+                            : 'OTP expired'}
+                        </span>
+                      </div>
                       <input
                         id="navbar-login-otp"
                         type="text"
                         inputMode="numeric"
                         autoComplete="one-time-code"
-                        maxLength={8}
+                        maxLength={6}
                         placeholder="Enter 6-digit code"
                         value={loginOtp}
-                        onChange={(e) => setLoginOtp(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                        onChange={(e) => setLoginOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                         className="w-full h-12 px-4 rounded-xl border border-slate-200 bg-slate-50 text-base font-mono tracking-widest text-[#081b2f] focus:outline-none focus:border-[#0e3447]"
                         required
                       />
@@ -661,7 +698,7 @@ function Navbar() {
                     <div className="flex items-center gap-2.5">
                       <button
                         type="submit"
-                        disabled={loginBusy || loginOtp.length < 6}
+                        disabled={loginBusy || loginOtp.length !== 6 || otpSecondsLeft === 0}
                         className="flex-1 min-h-[46px] rounded-full bg-[#0e3447] hover:bg-[#2459dc] disabled:opacity-50 text-white text-sm font-bold transition-colors"
                       >
                         {loginBusy ? 'Verifying...' : 'Verify & Login'}
@@ -672,12 +709,25 @@ function Navbar() {
                         onClick={() => {
                           setOtpStep(false);
                           setLoginOtp('');
+                          setOtpSecondsLeft(0);
+                          setResendCooldown(0);
                           setLoginError('');
                           setLoginNotice('');
                         }}
                         className="min-h-[46px] px-4 rounded-full border border-slate-200 text-xs font-semibold text-[#081b2f]"
                       >
                         Change
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-slate-600 pt-1">
+                      <span>Didn&apos;t receive the code?</span>
+                      <button
+                        type="button"
+                        disabled={loginBusy || resendCooldown > 0}
+                        onClick={() => handleRequestOtp(null)}
+                        className="font-bold text-[#2459dc] hover:underline disabled:text-slate-400 disabled:no-underline"
+                      >
+                        {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
                       </button>
                     </div>
                   </form>
