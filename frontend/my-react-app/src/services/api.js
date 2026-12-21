@@ -597,7 +597,7 @@ export const getApplicationFormData = async () => {
 // ==================== APPLICATION FORM (Supabase + Local Fallback) ====================
 
 const LOCAL_APPS_KEY = "levelup_local_applications";
-const LOCAL_PHONE_KEY = "levelup_local_verified_phone";
+const LOCAL_EMAIL_KEY = "levelup_local_verified_email";
 const LOCAL_PROFILE_KEY = "levelup_user_profile";
 
 const notifyAuthChanged = () => {
@@ -617,15 +617,15 @@ export const getApplicationUserProfile = () => {
   }
 };
 
-export const saveApplicationUserProfile = (name, phone) => {
+export const saveApplicationUserProfile = (name, email) => {
   try {
     const cleanedName = String(name ?? "").trim();
-    const cleanedPhone = String(phone ?? "").replace(/\D/g, "").slice(-10);
-    if (!cleanedName && !cleanedPhone) return null;
+    const cleanedEmail = String(email ?? "").trim().toLowerCase();
+    if (!cleanedName && !cleanedEmail) return null;
     const existing = getApplicationUserProfile() || {};
     const next = {
       name: cleanedName || existing.name || "",
-      phone: cleanedPhone ? `+91${cleanedPhone}` : existing.phone || "",
+      email: cleanedEmail || existing.email || "",
     };
     localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(next));
     notifyAuthChanged();
@@ -890,22 +890,21 @@ export const sendContactConfirmationEmail = async (referenceId) => {
   }
 };
 
-const normalizeIndianMobile = (value) => {
-  const digits = String(value ?? "").replace(/\D/g, "");
-  const mobile = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
-  if (!/^[0-9]{10}$/.test(mobile)) {
-    throw new Error("Enter a valid 10-digit WhatsApp mobile number.");
+const normalizeEmailAddress = (value) => {
+  const email = String(value ?? "").trim().toLowerCase();
+  if (!email || email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    throw new Error("Enter a valid email address.");
   }
-  return mobile;
+  return email;
 };
 
-export const requestApplicationAccessCode = async (mobileNumber, fullName = "") => {
-  const mobile = normalizeIndianMobile(mobileNumber);
+export const requestApplicationAccessCode = async (emailInput, fullName = "") => {
+  const email = normalizeEmailAddress(emailInput);
   if (fullName && String(fullName).trim().length >= 2) {
-    saveApplicationUserProfile(fullName, mobile);
+    saveApplicationUserProfile(fullName, email);
   }
   if (!isSupabaseConfigured || useLocalFallback) {
-    return mobile;
+    return email;
   }
   try {
     const options = { shouldCreateUser: true };
@@ -913,21 +912,21 @@ export const requestApplicationAccessCode = async (mobileNumber, fullName = "") 
       options.data = { full_name: String(fullName).trim() };
     }
     const { error } = await supabase.auth.signInWithOtp({
-      phone: `+91${mobile}`,
+      email,
       options,
     });
     if (error) {
       if (isNetworkFetchFailure(error)) {
         useLocalFallback = true;
-        return mobile;
+        return email;
       }
       throw error;
     }
-    return mobile;
+    return email;
   } catch (err) {
     if (isNetworkFetchFailure(err)) {
       useLocalFallback = true;
-      return mobile;
+      return email;
     }
     throw err;
   }
@@ -935,27 +934,26 @@ export const requestApplicationAccessCode = async (mobileNumber, fullName = "") 
 
 export const isUsingLocalFallback = () => !isSupabaseConfigured || useLocalFallback;
 
-export const verifyApplicationAccessCode = async (mobileNumber, code, fullName = "") => {
-  const mobile = normalizeIndianMobile(mobileNumber);
+export const verifyApplicationAccessCode = async (emailInput, code, fullName = "") => {
+  const email = normalizeEmailAddress(emailInput);
   const token = String(code ?? "").trim();
-  if (!/^[0-9]{4,8}$/.test(token)) {
-    throw new Error("Enter the verification code sent to your WhatsApp.");
+  if (!/^[0-9]{6,8}$/.test(token)) {
+    throw new Error("Enter the 6-digit verification code sent to your email.");
   }
   const verifyLocal = () => {
-    const phone = `+91${mobile}`;
-    localStorage.setItem(LOCAL_PHONE_KEY, phone);
-    saveApplicationUserProfile(fullName, mobile);
+    localStorage.setItem(LOCAL_EMAIL_KEY, email);
+    saveApplicationUserProfile(fullName, email);
     notifyAuthChanged();
-    return { user: { phone } };
+    return { user: { email } };
   };
   if (!isSupabaseConfigured || useLocalFallback) {
     return verifyLocal();
   }
   try {
     const { data, error } = await supabase.auth.verifyOtp({
-      phone: `+91${mobile}`,
+      email,
       token,
-      type: "sms",
+      type: "email",
     });
     if (error) {
       if (isNetworkFetchFailure(error)) {
@@ -964,7 +962,7 @@ export const verifyApplicationAccessCode = async (mobileNumber, code, fullName =
       }
       throw error;
     }
-    saveApplicationUserProfile(fullName || data?.user?.user_metadata?.full_name || "", mobile);
+    saveApplicationUserProfile(fullName || data?.user?.user_metadata?.full_name || "", email);
     notifyAuthChanged();
     return data.session;
   } catch (err) {
@@ -976,31 +974,32 @@ export const verifyApplicationAccessCode = async (mobileNumber, code, fullName =
   }
 };
 
-export const getApplicationAccessPhone = async () => {
+export const getApplicationAccessEmail = async () => {
   if (!isSupabaseConfigured || useLocalFallback) {
-    return localStorage.getItem(LOCAL_PHONE_KEY);
+    return localStorage.getItem(LOCAL_EMAIL_KEY);
   }
   try {
     const { data, error } = await supabase.auth.getSession();
     if (error) {
       if (isNetworkFetchFailure(error)) {
         useLocalFallback = true;
-        return localStorage.getItem(LOCAL_PHONE_KEY);
+        return localStorage.getItem(LOCAL_EMAIL_KEY);
       }
       throw error;
     }
-    return data.session?.user?.phone ?? null;
+    return data.session?.user?.email?.trim().toLowerCase() ?? null;
   } catch (err) {
     if (isNetworkFetchFailure(err)) {
       useLocalFallback = true;
-      return localStorage.getItem(LOCAL_PHONE_KEY);
+      return localStorage.getItem(LOCAL_EMAIL_KEY);
     }
     throw err;
   }
 };
 
 export const signOutApplicationAccess = async () => {
-  localStorage.removeItem(LOCAL_PHONE_KEY);
+  localStorage.removeItem(LOCAL_EMAIL_KEY);
+  localStorage.removeItem("levelup_local_verified_phone");
   localStorage.removeItem(LOCAL_PROFILE_KEY);
   notifyAuthChanged();
   if (!isSupabaseConfigured || useLocalFallback) {
@@ -1018,26 +1017,25 @@ export const signOutApplicationAccess = async () => {
   }
 };
 
-const readLocalAppsForVerifiedPhone = () => {
-  const verifiedPhone = localStorage.getItem(LOCAL_PHONE_KEY);
-  if (!verifiedPhone) return [];
-  const mobile = normalizeIndianMobile(verifiedPhone);
+const readLocalAppsForVerifiedEmail = () => {
+  const verifiedEmail = String(localStorage.getItem(LOCAL_EMAIL_KEY) ?? "").trim().toLowerCase();
+  if (!verifiedEmail) return [];
   return readLocalApplications().filter((app) => {
-    const appMobile = String(app.mobile_number ?? "").replace(/\D/g, "").slice(-10);
-    return appMobile === mobile;
+    const appEmail = String(app.email_id ?? "").trim().toLowerCase();
+    return appEmail === verifiedEmail;
   });
 };
 
 export const getMyApplications = async () => {
   if (!isSupabaseConfigured || useLocalFallback) {
-    return readLocalAppsForVerifiedPhone();
+    return readLocalAppsForVerifiedEmail();
   }
   try {
     const { data, error } = await supabase.rpc("get_my_applications");
     if (error) {
       if (isNetworkFetchFailure(error)) {
         useLocalFallback = true;
-        return readLocalAppsForVerifiedPhone();
+        return readLocalAppsForVerifiedEmail();
       }
       throw error;
     }
@@ -1046,7 +1044,7 @@ export const getMyApplications = async () => {
   } catch (err) {
     if (isNetworkFetchFailure(err)) {
       useLocalFallback = true;
-      return readLocalAppsForVerifiedPhone();
+      return readLocalAppsForVerifiedEmail();
     }
     throw err;
   }

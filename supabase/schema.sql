@@ -421,10 +421,13 @@ revoke execute on function public.submit_contact_message(jsonb) from public;
 grant  execute on function public.submit_contact_message(jsonb) to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
--- 7. Student application lookup via verified phone ownership
---    Enable Phone Auth/SMS in Supabase before using the public lookup form.
+-- 7. Student application lookup via verified email ownership (Email OTP)
+--    Enable Email Auth / Magic Link or OTP in Supabase Authentication.
 --    These functions never expose Aadhaar numbers or staff-only notes.
 -- ---------------------------------------------------------------------------
+create index if not exists applications_email_lower_idx
+  on public.applications (lower(email_id), created_at desc);
+
 create or replace function public.get_my_applications()
 returns jsonb
 language sql
@@ -438,8 +441,8 @@ as $$
   ), '[]'::jsonb)
   from public.applications a
   where auth.uid() is not null
-    and length(right(regexp_replace(coalesce(auth.jwt()->>'phone', ''), '\D', '', 'g'), 10)) = 10
-    and a.mobile_number = right(regexp_replace(coalesce(auth.jwt()->>'phone', ''), '\D', '', 'g'), 10);
+    and lower(trim(coalesce(auth.jwt()->>'email', ''))) <> ''
+    and lower(trim(a.email_id)) = lower(trim(coalesce(auth.jwt()->>'email', '')));
 $$;
 
 create or replace function public.get_my_application_detail(p_application_id text)
@@ -452,8 +455,8 @@ as $$
   select to_jsonb(a) - 'aadhar_number' - 'staff_notes'
   from public.applications a
   where auth.uid() is not null
-    and length(right(regexp_replace(coalesce(auth.jwt()->>'phone', ''), '\D', '', 'g'), 10)) = 10
-    and a.mobile_number = right(regexp_replace(coalesce(auth.jwt()->>'phone', ''), '\D', '', 'g'), 10)
+    and lower(trim(coalesce(auth.jwt()->>'email', ''))) <> ''
+    and lower(trim(a.email_id)) = lower(trim(coalesce(auth.jwt()->>'email', '')))
     and a.application_id = p_application_id
   limit 1;
 $$;

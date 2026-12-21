@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { getApplicationAccessPhone, getApplicationDetail } from '../services/api';
+import { getApplicationAccessEmail, getApplicationDetail } from '../services/api';
 import Navbar, { BrandCrest } from './Navbar';
 import Footer from './Footer';
 import SafeImage from './SafeImage';
@@ -34,8 +34,8 @@ function ApplicationDetail() {
       setLoading(true);
       setError('');
       try {
-        const verifiedPhone = await getApplicationAccessPhone();
-        if (!verifiedPhone) {
+        const verifiedEmail = await getApplicationAccessEmail();
+        if (!verifiedEmail) {
           navigate('/my-applications', { replace: true });
           return;
         }
@@ -73,7 +73,7 @@ function ApplicationDetail() {
         <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 text-center space-y-4">
           <h1 className="text-2xl font-extrabold text-[#081b2f]">Application Not Found</h1>
           <p className="text-sm text-slate-600">
-            {error || 'No application with that reference was found for this verified phone number.'}
+            {error || 'No application with that reference was found for this verified email address.'}
           </p>
           <button
             type="button"

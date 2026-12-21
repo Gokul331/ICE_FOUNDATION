@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   FaUser,
-  FaWhatsapp,
+  FaEnvelope,
   FaClipboardList,
   FaChevronRight,
   FaSignOutAlt,
@@ -11,7 +11,7 @@ import {
   FaFileAlt,
 } from 'react-icons/fa';
 import {
-  getApplicationAccessPhone,
+  getApplicationAccessEmail,
   getApplicationUserProfile,
   isUsingLocalFallback,
   requestApplicationAccessCode,
@@ -49,23 +49,18 @@ const getInitials = (name) => {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
 
-const formatDisplayPhone = (phone) => {
-  const digits = String(phone ?? '').replace(/\D/g, '').slice(-10);
-  return digits ? `+91 ${digits}` : '';
-};
-
 function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [authPhone, setAuthPhone] = useState(null);
+  const [authEmail, setAuthEmail] = useState(null);
   const [profileName, setProfileName] = useState('');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profileHovered, setProfileHovered] = useState(false);
 
-  // WhatsApp OTP modal state
+  // Email OTP modal state
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [loginName, setLoginName] = useState('');
-  const [loginPhone, setLoginPhone] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');
   const [loginOtp, setLoginOtp] = useState('');
   const [otpStep, setOtpStep] = useState(false);
   const [loginBusy, setLoginBusy] = useState(false);
@@ -77,17 +72,17 @@ function Navbar() {
 
   const syncAuthProfile = useCallback(async () => {
     try {
-      const verifiedPhone = await getApplicationAccessPhone();
+      const verifiedEmail = await getApplicationAccessEmail();
       const storedProfile = getApplicationUserProfile();
-      if (verifiedPhone) {
-        setAuthPhone(verifiedPhone);
+      if (verifiedEmail) {
+        setAuthEmail(verifiedEmail);
         setProfileName(storedProfile?.name || '');
       } else {
-        setAuthPhone(null);
+        setAuthEmail(null);
         setProfileName('');
       }
     } catch {
-      setAuthPhone(null);
+      setAuthEmail(null);
       setProfileName('');
     }
   }, []);
@@ -175,16 +170,16 @@ function Navbar() {
     setLoginError('');
     setLoginNotice('');
     try {
-      const mobile = await requestApplicationAccessCode(loginPhone, cleanedName);
-      setLoginPhone(mobile);
+      const email = await requestApplicationAccessCode(loginEmail, cleanedName);
+      setLoginEmail(email);
       setOtpStep(true);
       setLoginNotice(
         isUsingLocalFallback()
-          ? `Preview mode: enter any 4–6 digit WhatsApp OTP (e.g. 123456) for +91 ${mobile}.`
-          : `WhatsApp OTP sent to +91 ${mobile}.`
+          ? `Preview mode: enter any 6-digit code (e.g. 123456) for ${email}.`
+          : `A 6-digit verification code has been sent to ${email}. Check your inbox and spam folder.`
       );
     } catch (err) {
-      setLoginError(err.message || 'Could not send WhatsApp OTP. Please try again.');
+      setLoginError(err.message || 'Could not send verification code. Please try again.');
     } finally {
       setLoginBusy(false);
     }
@@ -196,13 +191,13 @@ function Navbar() {
     setLoginError('');
     setLoginNotice('');
     try {
-      await verifyApplicationAccessCode(loginPhone, loginOtp, loginName.trim());
+      await verifyApplicationAccessCode(loginEmail, loginOtp, loginName.trim());
       await syncAuthProfile();
       setLoginModalOpen(false);
       setOtpStep(false);
       setLoginOtp('');
     } catch (err) {
-      setLoginError(err.message || 'Could not verify WhatsApp OTP. Please try again.');
+      setLoginError(err.message || 'Could not verify code. Please try again.');
     } finally {
       setLoginBusy(false);
     }
@@ -211,14 +206,14 @@ function Navbar() {
   const handleSignOut = async () => {
     setProfileMenuOpen(false);
     await signOutApplicationAccess();
-    setAuthPhone(null);
+    setAuthEmail(null);
     setProfileName('');
   };
 
-  const isLoggedIn = Boolean(authPhone);
+  const isLoggedIn = Boolean(authEmail);
   const initials = getInitials(profileName);
   const hoverLabel = isLoggedIn
-    ? profileName || formatDisplayPhone(authPhone)
+    ? profileName || authEmail
     : 'Profile & Applications';
 
   return (
@@ -313,7 +308,7 @@ function Navbar() {
                 )}
               </button>
 
-              {/* Hover Tooltip showing Full Name when logged in via WhatsApp OTP */}
+              {/* Hover Tooltip showing Full Name when logged in via Email */}
               <AnimatePresence>
                 {profileHovered && !profileMenuOpen && (
                   <motion.div
@@ -325,18 +320,18 @@ function Navbar() {
                     className="pointer-events-none absolute right-0 top-full mt-2 z-50 px-3 py-1.5 rounded-lg bg-[#081b2f] border border-amber-400/40 text-white shadow-lg whitespace-nowrap"
                   >
                     <p className="text-xs font-bold text-amber-300 leading-tight">
-                      {isLoggedIn ? profileName || formatDisplayPhone(authPhone) : 'Student Profile'}
+                      {isLoggedIn ? profileName || authEmail : 'Student Profile'}
                     </p>
                     {!isLoggedIn && (
                       <p className="text-[10px] text-slate-300 leading-tight mt-0.5">
-                        Click for Applications &amp; WhatsApp Login
+                        Click for Applications &amp; Email Login
                       </p>
                     )}
                   </motion.div>
                 )}
               </AnimatePresence>
 
-              {/* Click Dropdown showing Applications link & WhatsApp OTP Login */}
+              {/* Click Dropdown showing Applications link & Email Login */}
               <AnimatePresence>
                 {profileMenuOpen && (
                   <motion.div
@@ -356,8 +351,9 @@ function Navbar() {
                           <p className="text-sm font-extrabold text-white truncate">
                             {profileName || 'Verified Student'}
                           </p>
-                          <p className="text-xs text-amber-300 font-medium inline-flex items-center gap-1 tabular-nums">
-                            <FaWhatsapp aria-hidden="true" /> {formatDisplayPhone(authPhone)}
+                          <p className="text-xs text-amber-300 font-medium inline-flex items-center gap-1.5 truncate max-w-full">
+                            <FaEnvelope className="shrink-0" aria-hidden="true" />
+                            <span className="truncate">{authEmail}</span>
                           </p>
                         </div>
                       </div>
@@ -365,7 +361,7 @@ function Navbar() {
                       <div className="bg-[#081b2f] text-white px-4 py-3.5">
                         <p className="text-sm font-extrabold text-white">Student Profile</p>
                         <p className="text-xs text-slate-300 mt-0.5">
-                          Sign in with WhatsApp OTP to track applications
+                          Sign in with your email to track applications
                         </p>
                       </div>
                     )}
@@ -411,9 +407,9 @@ function Navbar() {
                           type="button"
                           onClick={openLoginModal}
                           role="menuitem"
-                          className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center gap-2 text-xs font-bold shadow-sm transition-colors"
+                          className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[#0e3447] hover:bg-[#2459dc] text-white flex items-center justify-center gap-2 text-xs font-bold shadow-sm transition-colors"
                         >
-                          <FaWhatsapp className="text-base" aria-hidden="true" /> Login with WhatsApp OTP
+                          <FaEnvelope className="text-sm text-amber-300" aria-hidden="true" /> Login with Email
                         </button>
                       )}
                     </div>
@@ -533,9 +529,9 @@ function Navbar() {
                   <button
                     type="button"
                     onClick={openLoginModal}
-                    className="min-h-[46px] rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center justify-center gap-1.5"
+                    className="min-h-[46px] rounded-xl bg-[#2459dc] text-white text-sm font-semibold flex items-center justify-center gap-1.5"
                   >
-                    <FaWhatsapp className="text-base" aria-hidden="true" /> WhatsApp Login
+                    <FaEnvelope className="text-sm" aria-hidden="true" /> Email Login
                   </button>
                 )}
                 <Link
@@ -551,7 +547,7 @@ function Navbar() {
         )}
       </AnimatePresence>
 
-      {/* WhatsApp OTP Login Modal (Name + WhatsApp Number) */}
+      {/* Email OTP Login Modal (Name + Email Address) */}
       <AnimatePresence>
         {loginModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -568,20 +564,20 @@ function Navbar() {
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               role="dialog"
               aria-modal="true"
-              aria-labelledby="whatsapp-login-title"
+              aria-labelledby="email-login-title"
               className="relative z-10 w-full max-w-md rounded-3xl bg-white text-[#081b2f] shadow-[0_28px_60px_-14px_rgba(8,27,47,0.5)] border border-slate-200 overflow-hidden"
             >
               <div className="bg-[#081b2f] text-white px-6 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
-                    <FaWhatsapp className="text-lg" aria-hidden="true" />
+                  <span className="w-9 h-9 rounded-full bg-amber-400/20 text-amber-300 flex items-center justify-center">
+                    <FaEnvelope className="text-base" aria-hidden="true" />
                   </span>
                   <div>
-                    <h2 id="whatsapp-login-title" className="text-base font-extrabold text-white">
-                      WhatsApp OTP Login
+                    <h2 id="email-login-title" className="text-base font-extrabold text-white">
+                      Email Login
                     </h2>
                     <p className="text-xs text-slate-300">
-                      {otpStep ? 'Enter the code sent to WhatsApp' : 'Enter your name and WhatsApp number'}
+                      {otpStep ? 'Enter the 6-digit code sent to your email' : 'Enter your name and email address'}
                     </p>
                   </div>
                 </div>
@@ -599,11 +595,11 @@ function Navbar() {
                 {!otpStep ? (
                   <form onSubmit={handleRequestOtp} className="space-y-4">
                     <div className="space-y-1.5">
-                      <label htmlFor="navbar-whatsapp-name" className="block text-xs font-bold text-[#081b2f]">
+                      <label htmlFor="navbar-login-name" className="block text-xs font-bold text-[#081b2f]">
                         Full Name
                       </label>
                       <input
-                        id="navbar-whatsapp-name"
+                        id="navbar-login-name"
                         type="text"
                         autoComplete="name"
                         placeholder="Enter your full name"
@@ -615,26 +611,19 @@ function Navbar() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label htmlFor="navbar-whatsapp-phone" className="block text-xs font-bold text-[#081b2f]">
-                        WhatsApp Number
+                      <label htmlFor="navbar-login-email" className="block text-xs font-bold text-[#081b2f]">
+                        Email Address
                       </label>
-                      <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 focus-within:bg-white focus-within:border-[#0e3447] overflow-hidden">
-                        <span className="px-3.5 h-11 flex items-center bg-slate-100 border-r border-slate-200 text-sm font-bold text-[#081b2f]">
-                          +91
-                        </span>
-                        <input
-                          id="navbar-whatsapp-phone"
-                          type="tel"
-                          inputMode="numeric"
-                          autoComplete="tel-national"
-                          placeholder="10-digit WhatsApp number"
-                          maxLength={10}
-                          value={loginPhone.replace(/\D/g, '').slice(-10)}
-                          onChange={(e) => setLoginPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                          className="flex-1 h-11 px-3.5 bg-transparent text-sm text-[#081b2f] focus:outline-none tabular-nums"
-                          required
-                        />
-                      </div>
+                      <input
+                        id="navbar-login-email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="you@example.com"
+                        value={loginEmail}
+                        onChange={(e) => setLoginEmail(e.target.value)}
+                        className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#0e3447] text-sm text-[#081b2f] focus:outline-none"
+                        required
+                      />
                     </div>
 
                     <button
@@ -642,27 +631,27 @@ function Navbar() {
                       disabled={
                         loginBusy ||
                         loginName.trim().length < 2 ||
-                        loginPhone.replace(/\D/g, '').length !== 10
+                        !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(loginEmail.trim())
                       }
                       className="w-full min-h-[46px] rounded-full bg-[#0e3447] hover:bg-[#2459dc] disabled:opacity-50 text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors"
                     >
-                      <FaWhatsapp className="text-base" aria-hidden="true" />
-                      {loginBusy ? 'Sending OTP...' : 'Send WhatsApp OTP'}
+                      <FaEnvelope className="text-sm text-amber-300" aria-hidden="true" />
+                      {loginBusy ? 'Sending Code...' : 'Send Verification Code'}
                     </button>
                   </form>
                 ) : (
                   <form onSubmit={handleVerifyOtp} className="space-y-4">
                     <div className="space-y-1.5">
-                      <label htmlFor="navbar-whatsapp-otp" className="block text-xs font-bold text-[#081b2f]">
-                        WhatsApp Verification Code
+                      <label htmlFor="navbar-login-otp" className="block text-xs font-bold text-[#081b2f]">
+                        Email Verification Code
                       </label>
                       <input
-                        id="navbar-whatsapp-otp"
+                        id="navbar-login-otp"
                         type="text"
                         inputMode="numeric"
                         autoComplete="one-time-code"
                         maxLength={8}
-                        placeholder="Enter 4–8 digit code"
+                        placeholder="Enter 6-digit code"
                         value={loginOtp}
                         onChange={(e) => setLoginOtp(e.target.value.replace(/\D/g, '').slice(0, 8))}
                         className="w-full h-12 px-4 rounded-xl border border-slate-200 bg-slate-50 text-base font-mono tracking-widest text-[#081b2f] focus:outline-none focus:border-[#0e3447]"
@@ -672,7 +661,7 @@ function Navbar() {
                     <div className="flex items-center gap-2.5">
                       <button
                         type="submit"
-                        disabled={loginBusy || loginOtp.length < 4}
+                        disabled={loginBusy || loginOtp.length < 6}
                         className="flex-1 min-h-[46px] rounded-full bg-[#0e3447] hover:bg-[#2459dc] disabled:opacity-50 text-white text-sm font-bold transition-colors"
                       >
                         {loginBusy ? 'Verifying...' : 'Verify & Login'}
