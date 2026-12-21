@@ -99,10 +99,6 @@ function Footer() {
                 <a href="tel:+919003324560" className="hover:text-amber-300 transition-colors">
                   +91 90033 24560
                 </a>
-                <span className="mx-2 text-white/30">·</span>
-                <a href="tel:+918778635855" className="hover:text-amber-300 transition-colors">
-                  +91 87786 35855
-                </a>
               </p>
             </div>
           </div>

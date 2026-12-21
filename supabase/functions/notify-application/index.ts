@@ -311,7 +311,7 @@ async function generateApplicationPdf(a: Record<string, unknown>): Promise<Uint8
       color: PDF_COLORS.gold,
     });
     p.drawText(
-      `${BRAND_NAME}  |  Puduchatram, Namakkal, Tamil Nadu  |  ${SUPPORT_PHONE} / +91 87786 35855  |  ${SUPPORT_EMAIL}`,
+      `${BRAND_NAME}  |  Puduchatram, Namakkal, Tamil Nadu  |  ${SUPPORT_PHONE}  |  ${SUPPORT_EMAIL}`,
       {
         x: MARGIN,
         y: 19,
@@ -792,7 +792,7 @@ function buildBrandedEmailShell({
           <tr>
             <td style="background:${HEX.navy};padding:18px 26px;text-align:center;color:#cbd5e1;font-size:12px;line-height:1.6;">
               <div style="font-weight:700;color:#ffffff;margin-bottom:3px;">${esc(BRAND_NAME)}</div>
-              <div>Puduchatram, Namakkal, Tamil Nadu &middot; <a href="tel:${esc(SUPPORT_PHONE.replace(/\s+/g, ""))}" style="color:${HEX.gold};text-decoration:none;">${esc(SUPPORT_PHONE)}</a> / <a href="tel:+918778635855" style="color:${HEX.gold};text-decoration:none;">+91 87786 35855</a> &middot; <a href="mailto:${esc(SUPPORT_EMAIL)}" style="color:${HEX.gold};text-decoration:none;">${esc(SUPPORT_EMAIL)}</a></div>
+              <div>Puduchatram, Namakkal, Tamil Nadu &middot; <a href="tel:${esc(SUPPORT_PHONE.replace(/\s+/g, ""))}" style="color:${HEX.gold};text-decoration:none;">${esc(SUPPORT_PHONE)}</a> &middot; <a href="mailto:${esc(SUPPORT_EMAIL)}" style="color:${HEX.gold};text-decoration:none;">${esc(SUPPORT_EMAIL)}</a></div>
               <div style="font-size:11px;color:${HEX.lightMuted};margin-top:6px;">This is an automated confirmation email. Please keep your reference ID for future correspondence.</div>
             </td>
           </tr>

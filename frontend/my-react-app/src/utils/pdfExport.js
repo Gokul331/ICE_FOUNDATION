@@ -18,7 +18,7 @@ const MARGIN = 40;
 const CONTENT_W = PAGE_W - MARGIN * 2;
 const BRAND_NAME = 'LevelUp Consultancy';
 const SUPPORT_LINE =
-  'LevelUp Consultancy  |  Puduchatram, Namakkal, Tamil Nadu  |  +91 90033 24560 / +91 87786 35855  |  info@levelup-consultancy.org';
+  'LevelUp Consultancy  |  Puduchatram, Namakkal, Tamil Nadu  |  +91 90033 24560  |  info@levelup-consultancy.org';
 
 const pdfSafe = (value, fallback = '—') => {
   const raw = String(value ?? '').trim();

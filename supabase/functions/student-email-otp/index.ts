@@ -38,7 +38,6 @@ const RESEND_API_KEY = (Deno.env.get("RESEND_API_KEY") ?? "").trim();
 const BRAND_NAME = (Deno.env.get("BRAND_NAME") ?? "LevelUp Consultancy").trim() || "LevelUp Consultancy";
 const SUPPORT_EMAIL = (Deno.env.get("SUPPORT_EMAIL") ?? "info@levelup-consultancy.org").trim() || "info@levelup-consultancy.org";
 const SUPPORT_PHONE = (Deno.env.get("SUPPORT_PHONE") ?? "+91 90033 24560").trim() || "+91 90033 24560";
-const SECONDARY_PHONE = "+91 87786 35855";
 const OFFICE_ADDRESS = "Puduchatram, Namakkal, Tamil Nadu";
 const OTP_FROM_EMAIL =
   (Deno.env.get("OTP_FROM_EMAIL") ?? "").trim() || `${BRAND_NAME} <info@levelup-consultancy.org>`;
@@ -172,7 +171,6 @@ function buildOtpEmailTemplate(params: {
   const safeExpiry = esc(expiryLabel);
   const safeSupportEmail = esc(SUPPORT_EMAIL);
   const safeSupportPhone = esc(SUPPORT_PHONE);
-  const safeSecondaryPhone = esc(SECONDARY_PHONE);
   const safeAddress = esc(OFFICE_ADDRESS);
   const safeSiteUrl = esc(SITE_URL);
   const safeLogoUrl = esc(LOGO_URL);
@@ -292,7 +290,7 @@ function buildOtpEmailTemplate(params: {
                 ${safeAddress}
               </p>
               <p style="margin:0 0 10px 0;font-size:12px;line-height:1.5;color:#94a3b8;">
-                ${safeSupportPhone} &nbsp;|&nbsp; ${safeSecondaryPhone} &nbsp;|&nbsp;
+                ${safeSupportPhone} &nbsp;|&nbsp;
                 <a href="${safeSiteUrl}" style="color:#f0b429;text-decoration:none;font-weight:600;">levelup-consultancy.org</a>
               </p>
               <p style="margin:0;font-size:11px;color:#64748b;">
@@ -320,7 +318,7 @@ function buildOtpEmailTemplate(params: {
     ``,
     `Need help? Contact us:`,
     `Email: ${SUPPORT_EMAIL}`,
-    `Phone: ${SUPPORT_PHONE} | ${SECONDARY_PHONE}`,
+    `Phone: ${SUPPORT_PHONE}`,
     `Address: ${OFFICE_ADDRESS}`,
     `Website: ${SITE_URL}`,
   ].join("\n");

@@ -271,12 +271,6 @@ function Contact() {
                   val: '+91 90033 24560',
                 },
                 {
-                  href: 'tel:+918778635855',
-                  icon: FiPhone,
-                  title: 'Alternate number',
-                  val: '+91 87786 35855',
-                },
-                {
                   href: 'mailto:info@levelup-consultancy.org',
                   icon: FiMail,
                   title: 'Email us',
