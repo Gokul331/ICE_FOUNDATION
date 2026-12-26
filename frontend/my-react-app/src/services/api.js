@@ -269,6 +269,34 @@ const fetchFromSupabase = async () => {
   return { source: "supabase", state: "Tamil Nadu", data: Array.isArray(data) ? data : [] };
 };
 
+const ALLOWED_FALLBACK_DISTRICTS = new Set([
+  "SALEM",
+  "TIRUCHIRAPPALLI",
+  "TRICHY",
+  "TIRUPPUR",
+  "TIRUPUR",
+  "COIMBATORE",
+  "DINDIGUL",
+  "NAMAKKAL",
+  "ERODE",
+  "KARUR",
+  "PERAMBALUR",
+]);
+
+const filterByAllowedDistricts = (payload) => {
+  const rawList = Array.isArray(payload?.data)
+    ? payload.data
+    : Array.isArray(payload)
+      ? payload
+      : [];
+  const filtered = rawList.filter((item) =>
+    ALLOWED_FALLBACK_DISTRICTS.has(String(item?.district ?? "").trim().toUpperCase())
+  );
+  return Array.isArray(payload?.data)
+    ? { ...payload, data: filtered }
+    : filtered;
+};
+
 export const loadInstitutionsData = async () => {
   if (!institutionsCachePromise) {
     institutionsCachePromise = (async () => {
@@ -282,7 +310,7 @@ export const loadInstitutionsData = async () => {
         }
       }
       const res = await axios.get(TAMIL_NADU_COLLEGES_API_URL);
-      return transformInstitutionsPayload(res.data);
+      return transformInstitutionsPayload(filterByAllowedDistricts(res.data));
     })().catch((error) => {
       institutionsCachePromise = null;
       console.warn("Error loading institutions:", error?.message || error);
