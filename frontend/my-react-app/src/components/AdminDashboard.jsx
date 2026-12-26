@@ -418,8 +418,9 @@ function AdminDashboard() {
           <div>
             <div className="inline-flex items-center gap-2.5 mb-2.5">
               <img
-                src="/favicon-512.png"
+                src="/favicon-192.png"
                 alt="LevelUp Crest"
+                decoding="async"
                 className="w-8 h-8 rounded-lg ring-1 ring-amber-400/30 shadow-md"
               />
               <BrandCrest className="h-7 sm:h-8" />
@@ -481,8 +482,9 @@ function AdminDashboard() {
           <div className="max-w-md mx-auto corner-frame-card p-6 sm:p-8">
             <div className="flex items-center gap-3.5 mb-5">
               <img
-                src="/favicon-512.png"
+                src="/favicon-192.png"
                 alt="LevelUp Consultancy"
+                decoding="async"
                 className="w-12 h-12 rounded-xl ring-1 ring-amber-400/30 shadow-md shrink-0"
               />
               <div>

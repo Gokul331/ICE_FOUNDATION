@@ -428,7 +428,7 @@ function CollegeDetail() {
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 flex items-center justify-center font-display font-black text-[92px] sm:text-[148px] leading-none tracking-[0.12em] text-white/[0.11] select-none pointer-events-none"
+              className="absolute inset-0 flex items-center justify-center font-display font-black text-[68px] sm:text-[148px] leading-none tracking-[0.12em] text-white/[0.11] select-none pointer-events-none"
             >
               {monogram}
             </div>
@@ -681,7 +681,7 @@ function CollegeDetail() {
             </div>
 
             {/* 3-Column Quick Action Cards (no stock photos) */}
-            <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
+            <div className="mt-5 sm:mt-6 grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 no-print">
               {showcaseTiles.map((tile) => {
                 const TileIcon = tile.icon;
                 return (
@@ -689,25 +689,25 @@ function CollegeDetail() {
                     key={tile.title}
                     type="button"
                     onClick={() => handleTileAction(tile.action)}
-                    className="rounded-2xl bg-slate-50 hover:bg-white border border-slate-200/80 hover:border-[#2459dc]/50 p-5 group text-left shadow-sm hover:shadow-[var(--depth-md)] transition-all flex items-start justify-between gap-3"
+                    className="rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-white border border-slate-200/80 hover:border-[#2459dc]/50 p-3.5 sm:p-5 group text-left shadow-sm hover:shadow-[var(--depth-md)] transition-all flex items-center md:items-start justify-between gap-3"
                   >
-                    <div className="space-y-2 min-w-0">
+                    <div className="flex items-center md:items-start md:flex-col gap-3 md:gap-2 min-w-0">
                       <span
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-base ${tile.tone}`}
+                        className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-sm sm:text-base shrink-0 ${tile.tone}`}
                       >
                         <TileIcon aria-hidden="true" />
                       </span>
-                      <div>
-                        <h2 className="text-base font-extrabold text-[#081b2f] group-hover:text-[#2459dc] transition-colors">
+                      <div className="min-w-0">
+                        <h2 className="text-[13.5px] sm:text-base font-extrabold text-[#081b2f] group-hover:text-[#2459dc] transition-colors">
                           {tile.title}
                         </h2>
-                        <p className="text-xs text-slate-600 line-clamp-2 mt-1 leading-relaxed">
+                        <p className="text-[11px] sm:text-xs text-slate-600 line-clamp-2 mt-0.5 sm:mt-1 leading-relaxed">
                           {tile.desc}
                         </p>
                       </div>
                     </div>
-                    <span className="w-8 h-8 rounded-full border border-slate-200 group-hover:bg-[#0e3447] group-hover:border-[#0e3447] group-hover:text-amber-300 text-slate-500 flex items-center justify-center shrink-0 mt-1 transition-colors">
-                      <FaArrowRight className="text-[10px]" aria-hidden="true" />
+                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-slate-200 group-hover:bg-[#0e3447] group-hover:border-[#0e3447] group-hover:text-amber-300 text-slate-500 flex items-center justify-center shrink-0 transition-colors">
+                      <FaArrowRight className="text-[9px] sm:text-[10px]" aria-hidden="true" />
                     </span>
                   </button>
                 );
@@ -845,12 +845,12 @@ function CollegeDetail() {
                 return (
                   <article
                     key={course.id || course.course_id || idx}
-                    className="corner-frame-card p-5 flex flex-col justify-between gap-4 hover:shadow-[var(--depth-md)] transition-shadow"
+                    className="corner-frame-card p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4 hover:shadow-[var(--depth-md)] transition-shadow"
                   >
-                    <div className="flex flex-col flex-1 gap-2.5">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider min-w-0">
+                    <div className="flex flex-col flex-1 gap-2 sm:gap-2.5">
+                      <div className="flex items-center gap-1 sm:gap-1.5 text-[9.5px] sm:text-[11px] font-bold uppercase tracking-wider min-w-0">
                         <span
-                          className={`px-2 py-0.5 rounded shrink-0 ${getDegreeBadgeClass(
+                          className={`px-1.5 py-0.5 sm:px-2 rounded shrink-0 ${getDegreeBadgeClass(
                             course.degree_type
                           )}`}
                         >
@@ -861,47 +861,47 @@ function CollegeDetail() {
                         )}
                       </div>
 
-                      <h3 className="text-base font-extrabold text-[#081b2f] line-clamp-2 leading-snug">
+                      <h3 className="text-[13.5px] sm:text-base font-extrabold text-[#081b2f] line-clamp-2 leading-snug">
                         {courseTitle}
                       </h3>
 
                       {(showCourseType || showShiftBadge || showModeBadge) && (
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                        <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-semibold">
                           {showCourseType && (
-                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                            <span className="px-1.5 py-0.5 sm:px-2 rounded bg-slate-100 text-slate-700">
                               {course.course_type}
                             </span>
                           )}
                           {showShiftBadge && (
-                            <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800">
+                            <span className="px-1.5 py-0.5 sm:px-2 rounded bg-amber-50 text-amber-800">
                               {course.shift}
                             </span>
                           )}
                           {showModeBadge && (
-                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                            <span className="px-1.5 py-0.5 sm:px-2 rounded bg-slate-100 text-slate-700">
                               {course.availability}
                             </span>
                           )}
                         </div>
                       )}
 
-                      <div className="mt-auto pt-2.5 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
-                        <div className="rounded-lg bg-slate-50 px-2.5 py-1.5 flex items-center gap-1.5 min-w-0">
+                      <div className="mt-auto pt-2 sm:pt-2.5 border-t border-slate-100 grid grid-cols-2 gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
+                        <div className="rounded-lg bg-slate-50 px-2 py-1.5 sm:px-2.5 flex items-center gap-1 min-w-0">
                           <FaClock
-                            className="text-[10px] text-slate-400 shrink-0"
+                            className="text-[9px] sm:text-[10px] text-slate-400 shrink-0"
                             aria-hidden="true"
                           />
-                          <span className="text-slate-500">Duration</span>
+                          <span className="text-slate-500 truncate">Duration</span>
                           <strong className="text-[#081b2f] ml-auto truncate">
                             {getDegreeDuration(course.degree_type, course.course_name)}
                           </strong>
                         </div>
-                        <div className="rounded-lg bg-slate-50 px-2.5 py-1.5 flex items-center gap-1.5 min-w-0 tabular-nums">
+                        <div className="rounded-lg bg-slate-50 px-2 py-1.5 sm:px-2.5 flex items-center gap-1 min-w-0 tabular-nums">
                           <FaUsers
-                            className="text-[10px] text-slate-400 shrink-0"
+                            className="text-[9px] sm:text-[10px] text-slate-400 shrink-0"
                             aria-hidden="true"
                           />
-                          <span className="text-slate-500">Seats</span>
+                          <span className="text-slate-500 truncate">Seats</span>
                           <strong className="text-[#081b2f] ml-auto">
                             {course.intake || '—'}
                           </strong>
@@ -909,13 +909,13 @@ function CollegeDetail() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 no-print">
+                    <div className="flex items-center gap-1.5 sm:gap-2 no-print">
                       <button
                         type="button"
                         onClick={() => handleApplyCourse(course)}
-                        className="flex-1 min-h-[42px] rounded-xl bg-[#0e3447] hover:bg-[#2459dc] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                        className="flex-1 min-h-[34px] sm:min-h-[40px] rounded-lg sm:rounded-xl bg-[#0e3447] hover:bg-[#2459dc] text-white text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
                       >
-                        Apply Now <FaChevronRight className="text-[10px]" aria-hidden="true" />
+                        Apply Now <FaChevronRight className="text-[9px] sm:text-[10px]" aria-hidden="true" />
                       </button>
                       <a
                         href={courseWaUrl}
@@ -923,7 +923,7 @@ function CollegeDetail() {
                         rel="noopener noreferrer"
                         aria-label={`Ask about ${courseTitle} on WhatsApp`}
                         title="Ask about this course on WhatsApp"
-                        className="w-[42px] min-h-[42px] rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-base shrink-0 transition-colors"
+                        className="w-[34px] min-h-[34px] sm:w-[40px] sm:min-h-[40px] rounded-lg sm:rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm sm:text-base shrink-0 transition-colors"
                       >
                         <FaWhatsapp aria-hidden="true" />
                       </a>
@@ -1027,8 +1027,10 @@ function CollegeDetail() {
             <div className="space-y-2.5">
               <div className="flex items-center gap-2.5">
                 <img
-                  src="/favicon-512.png"
+                  src="/favicon-192.png"
                   alt="LevelUp Crest"
+                  loading="lazy"
+                  decoding="async"
                   className="w-7 h-7 rounded-lg ring-1 ring-amber-400/30 shrink-0"
                 />
                 <BrandCrest className="h-6 sm:h-7" />
@@ -1089,37 +1091,37 @@ function CollegeDetail() {
                   <Link
                     key={simId}
                     to={`/colleges/${encodeURIComponent(simId)}`}
-                    className="bg-white rounded-3xl border border-slate-200/80 hover:border-[#2459dc] shadow-[var(--depth-sm)] overflow-hidden flex flex-col justify-between transition-all group"
+                    className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 hover:border-[#2459dc] shadow-[var(--depth-sm)] overflow-hidden flex flex-col justify-between transition-all group"
                   >
                     <div className={`h-1 w-full ${simTheme.bar}`} />
-                    <div className="p-5 flex-1 flex flex-col justify-between gap-3">
-                      <div className="flex items-start gap-3">
+                    <div className="p-3.5 sm:p-5 flex-1 flex flex-col justify-between gap-2.5 sm:gap-3">
+                      <div className="flex items-start gap-2.5 sm:gap-3">
                         <div
-                          className={`w-10 h-10 rounded-xl border font-display font-extrabold text-[11px] flex items-center justify-center shrink-0 ${simTheme.crest}`}
+                          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border font-display font-extrabold text-[10px] sm:text-[11px] flex items-center justify-center shrink-0 ${simTheme.crest}`}
                           aria-hidden="true"
                         >
                           {getCollegeMonogram(sim.college_name, sim.short_name)}
                         </div>
-                        <div className="space-y-1 min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider">
+                        <div className="space-y-0.5 sm:space-y-1 min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">
                             <span className="text-[#2459dc] truncate">
                               {sim.institution_type || 'Institution'}
                             </span>
                             {sim.is_featured && (
                               <span className="text-amber-700 inline-flex items-center gap-0.5 shrink-0">
-                                <FaStar className="text-[9px]" aria-hidden="true" /> Featured
+                                <FaStar className="text-[8px] sm:text-[9px]" aria-hidden="true" /> Featured
                               </span>
                             )}
                           </div>
-                          <h3 className="text-sm sm:text-base font-extrabold text-[#081b2f] group-hover:text-[#2459dc] line-clamp-2 leading-snug transition-colors">
+                          <h3 className="text-[13px] sm:text-base font-extrabold text-[#081b2f] group-hover:text-[#2459dc] line-clamp-2 leading-snug transition-colors">
                             {sim.college_name}
                           </h3>
-                          <p className="text-xs text-slate-600 line-clamp-1">
+                          <p className="text-[11px] sm:text-xs text-slate-600 line-clamp-1">
                             {sim.university || `${sim.location_city}, Tamil Nadu`}
                           </p>
                         </div>
                       </div>
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600 tabular-nums">
+                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] sm:text-xs text-slate-600 tabular-nums">
                         <span>
                           <strong className="text-[#081b2f]">{sim.courses_count || 0}</strong> courses
                         </span>

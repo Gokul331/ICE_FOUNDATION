@@ -227,8 +227,9 @@ function Contact() {
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2.5">
               <img
-                src="/favicon-512.png"
+                src="/favicon-192.png"
                 alt="LevelUp Crest"
+                decoding="async"
                 className="w-7 h-7 rounded-lg ring-1 ring-amber-400/30 shrink-0"
               />
               <BrandCrest className="h-6 sm:h-7" />

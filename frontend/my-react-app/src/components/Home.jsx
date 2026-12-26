@@ -115,14 +115,14 @@ const STREAM_SHOWCASE = [
   {
     title: 'Medical & Allied Health',
     subtitle: 'Guided admission clarity for healthcare & life-science degrees',
-    image: '/1.jpg',
+    image: '/1.webp',
     alt: 'Medical and allied health students',
     to: '/colleges',
   },
   {
     title: 'Direct Campus Admissions',
     subtitle: 'Apply cleanly in 4 guided steps with zero consultancy fee',
-    image: '/5.jpeg',
+    image: '/5.webp',
     alt: 'Modern university architecture at dusk',
     to: '/application-form',
   },
@@ -308,6 +308,7 @@ function Home() {
                         src={campusImages.main}
                         alt="South Indian university campus courtyard"
                         loading="eager"
+                        fetchPriority="high"
                         fallbackTitle="LevelUp Campus"
                         className="w-full h-full object-cover"
                       />
@@ -378,8 +379,10 @@ function Home() {
             <div className="text-center max-w-2xl mx-auto space-y-1.5">
               <p className="inline-flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#2459dc]">
                 <img
-                  src="/favicon-512.png"
+                  src="/favicon-192.png"
                   alt="LevelUp"
+                  loading="lazy"
+                  decoding="async"
                   className="w-5 h-5 rounded-md shadow-sm"
                 />
                 <span>Why Choose LevelUp</span>
@@ -494,7 +497,7 @@ function Home() {
 
                       <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-[26px] overflow-hidden ring-1 ring-amber-400/30 shadow-[0_14px_34px_rgba(0,0,0,0.48)] bg-[#081b2f]">
                         <SafeImage
-                          src="/favicon-512.png"
+                          src="/favicon-192.png"
                           alt="LevelUp Consultancy crest logo"
                           className="w-full h-full object-contain"
                         />
@@ -554,21 +557,21 @@ function Home() {
         <section className="py-4 sm:py-6">
           <div className="max-w-7xl mx-auto px-3 sm:px-6">
             <div className="dark-sculpt-band rounded-3xl sm:rounded-[32px] p-5 sm:p-8 space-y-5 shadow-[var(--depth-lg)]">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-300">
+              <div className="flex items-end justify-between gap-2 sm:gap-4">
+                <div className="min-w-0">
+                  <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.16em] text-amber-300">
                     Tamil Nadu Directory
                   </p>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">
+                  <h2 className="text-lg sm:text-3xl font-extrabold text-white mt-0.5 leading-tight">
                     Featured Colleges For You
                   </h2>
                 </div>
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => scrollRail(-1)}
                     aria-label="Scroll colleges left"
-                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-amber-400 text-white hover:text-[#081b2f] border border-white/20 flex items-center justify-center transition-colors"
+                    className="hidden sm:flex w-10 h-10 rounded-full bg-white/10 hover:bg-amber-400 text-white hover:text-[#081b2f] border border-white/20 items-center justify-center transition-colors"
                   >
                     <FaChevronLeft className="text-xs" />
                   </button>
@@ -576,15 +579,15 @@ function Home() {
                     type="button"
                     onClick={() => scrollRail(1)}
                     aria-label="Scroll colleges right"
-                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-amber-400 text-white hover:text-[#081b2f] border border-white/20 flex items-center justify-center transition-colors"
+                    className="hidden sm:flex w-10 h-10 rounded-full bg-white/10 hover:bg-amber-400 text-white hover:text-[#081b2f] border border-white/20 items-center justify-center transition-colors"
                   >
                     <FaChevronRight className="text-xs" />
                   </button>
                   <Link
                     to="/colleges"
-                    className="min-h-[40px] px-4 rounded-full bg-amber-400 hover:bg-amber-300 text-[#081b2f] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap ml-1"
+                    className="h-8 sm:min-h-[40px] px-3 sm:px-4 rounded-full bg-amber-400 hover:bg-amber-300 text-[#081b2f] text-[11px] sm:text-sm font-bold inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap sm:ml-1"
                   >
-                    All Colleges <FaArrowRight className="text-xs" aria-hidden="true" />
+                    All Colleges <FaArrowRight className="text-[10px] sm:text-xs" aria-hidden="true" />
                   </Link>
                 </div>
               </div>
@@ -622,28 +625,28 @@ function Home() {
                       return (
                         <article
                           key={college.college_id}
-                          className={`dark-glass-card w-[80vw] sm:w-[295px] shrink-0 snap-start flex flex-col justify-between overflow-hidden ${
+                          className={`dark-glass-card w-[78vw] max-w-[272px] sm:w-[295px] sm:max-w-none shrink-0 snap-start flex flex-col justify-between overflow-hidden ${
                             college.is_featured ? 'ring-1 ring-amber-400/50' : ''
                           }`}
                         >
-                          <div className={`h-1.5 w-full shrink-0 ${barClass}`} />
+                          <div className={`h-1 sm:h-1.5 w-full shrink-0 ${barClass}`} />
 
-                          <div className="p-4 sm:p-5 flex-1 flex flex-col gap-3">
-                            <div className="flex items-start gap-3">
+                          <div className="p-3.5 sm:p-5 flex-1 flex flex-col gap-2.5 sm:gap-3">
+                            <div className="flex items-start gap-2.5 sm:gap-3">
                               <div
-                                className="w-11 h-11 rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-300 font-display font-extrabold text-xs tracking-wide flex items-center justify-center shrink-0"
+                                className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-300 font-display font-extrabold text-[10px] sm:text-xs tracking-wide flex items-center justify-center shrink-0"
                                 aria-hidden="true"
                               >
                                 {monogram}
                               </div>
-                              <div className="min-w-0 flex-1 space-y-1">
-                                <div className="flex flex-wrap items-center gap-1.5">
+                              <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
+                                <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
                                   {college.is_featured && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-400 text-[#081b2f] text-[10px] font-extrabold uppercase tracking-wider shrink-0">
-                                      <FaStar className="text-[8px]" aria-hidden="true" /> Featured
+                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 sm:px-2 rounded bg-amber-400 text-[#081b2f] text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                                      <FaStar className="text-[7px] sm:text-[8px]" aria-hidden="true" /> Featured
                                     </span>
                                   )}
-                                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 truncate">
+                                  <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-amber-300 truncate">
                                     {college.institution_type || 'Institution'}
                                   </span>
                                 </div>
@@ -651,17 +654,17 @@ function Home() {
                                   to={`/colleges/${college.college_id}`}
                                   className="block group"
                                 >
-                                  <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-amber-300 line-clamp-2 leading-snug min-h-[42px] transition-colors">
+                                  <h3 className="text-[13px] sm:text-base font-bold text-white group-hover:text-amber-300 line-clamp-2 leading-snug min-h-[36px] sm:min-h-[42px] transition-colors">
                                     {college.college_name}
                                   </h3>
                                 </Link>
                               </div>
                             </div>
 
-                            <div className="space-y-1 text-xs">
-                              <p className="text-slate-200 inline-flex items-center gap-1.5 max-w-full">
+                            <div className="space-y-1 text-[11px] sm:text-xs">
+                              <p className="text-slate-200 flex items-center gap-1.5 max-w-full">
                                 <FaMapMarkerAlt
-                                  className="text-[10px] text-amber-300 shrink-0"
+                                  className="text-[9px] sm:text-[10px] text-amber-300 shrink-0"
                                   aria-hidden="true"
                                 />
                                 <span className="truncate">
@@ -669,9 +672,9 @@ function Home() {
                                 </span>
                               </p>
                               {college.university && (
-                                <p className="text-slate-300/85 inline-flex items-center gap-1.5 max-w-full">
+                                <p className="text-slate-300/85 flex items-center gap-1.5 max-w-full">
                                   <FaUniversity
-                                    className="text-[10px] text-slate-400 shrink-0"
+                                    className="text-[9px] sm:text-[10px] text-slate-400 shrink-0"
                                     aria-hidden="true"
                                   />
                                   <span className="truncate">{college.university}</span>
@@ -679,24 +682,24 @@ function Home() {
                               )}
                             </div>
 
-                            <div className="mt-auto pt-2.5 border-t border-white/10 space-y-2">
-                              <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
-                                <div className="rounded-lg bg-white/10 px-2.5 py-1.5 flex items-center gap-1.5">
+                            <div className="mt-auto pt-2 sm:pt-2.5 border-t border-white/10 space-y-1.5 sm:space-y-2">
+                              <div className="grid grid-cols-2 gap-1.5 sm:gap-2 text-[10.5px] sm:text-xs tabular-nums">
+                                <div className="rounded-lg bg-white/10 px-2 py-1.5 sm:px-2.5 flex items-center gap-1 min-w-0">
                                   <FaBookOpen
-                                    className="text-[10px] text-amber-300 shrink-0"
+                                    className="text-[9px] sm:text-[10px] text-amber-300 shrink-0"
                                     aria-hidden="true"
                                   />
-                                  <span className="text-slate-300">Courses</span>
+                                  <span className="text-slate-300 truncate">Courses</span>
                                   <strong className="text-white ml-auto">
                                     {college.courses_count || 0}
                                   </strong>
                                 </div>
-                                <div className="rounded-lg bg-white/10 px-2.5 py-1.5 flex items-center gap-1.5">
+                                <div className="rounded-lg bg-white/10 px-2 py-1.5 sm:px-2.5 flex items-center gap-1 min-w-0">
                                   <FaUsers
-                                    className="text-[10px] text-sky-300 shrink-0"
+                                    className="text-[9px] sm:text-[10px] text-sky-300 shrink-0"
                                     aria-hidden="true"
                                   />
-                                  <span className="text-slate-300">Intake</span>
+                                  <span className="text-slate-300 truncate">Intake</span>
                                   <strong className="text-white ml-auto">
                                     {college.total_intake
                                       ? college.total_intake.toLocaleString()
@@ -706,25 +709,25 @@ function Home() {
                               </div>
 
                               {college.fees_range && (
-                                <p className="text-[11px] font-bold text-emerald-300 inline-flex items-center gap-1 tabular-nums">
-                                  <FaRupeeSign className="text-[9px]" aria-hidden="true" />
+                                <p className="text-[10.5px] sm:text-[11px] font-bold text-emerald-300 inline-flex items-center gap-1 tabular-nums">
+                                  <FaRupeeSign className="text-[8px] sm:text-[9px]" aria-hidden="true" />
                                   <span>{college.fees_range}</span>
                                 </p>
                               )}
                             </div>
                           </div>
 
-                          <div className="px-4 sm:px-5 pb-4 sm:pb-5 flex items-center gap-2">
+                          <div className="px-3.5 sm:px-5 pb-3.5 sm:pb-5 grid grid-cols-2 items-center gap-2">
                             <Link
                               to={`/colleges/${college.college_id}`}
-                              className="flex-1 min-h-[40px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white flex items-center justify-center transition-colors"
+                              className="min-h-[34px] sm:min-h-[40px] px-2 rounded-lg sm:rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] sm:text-xs font-semibold text-white flex items-center justify-center transition-colors whitespace-nowrap"
                             >
                               Details
                             </Link>
                             <Link
                               to="/application-form"
                               state={{ college }}
-                              className="flex-1 min-h-[40px] rounded-xl bg-amber-400 hover:bg-amber-300 text-xs font-bold text-[#081b2f] flex items-center justify-center transition-colors"
+                              className="min-h-[34px] sm:min-h-[40px] px-2 rounded-lg sm:rounded-xl bg-amber-400 hover:bg-amber-300 text-[11px] sm:text-xs font-bold text-[#081b2f] flex items-center justify-center transition-colors whitespace-nowrap"
                             >
                               Apply
                             </Link>

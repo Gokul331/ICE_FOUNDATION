@@ -33,6 +33,10 @@ function BrandCrest({ className = 'h-10 sm:h-12' }) {
       <img
         src="/levelup-logo-horizontal.png"
         alt="LevelUp Consultancy"
+        width="520"
+        height="205"
+        decoding="async"
+        fetchPriority="high"
         className={`${className} w-auto max-w-none shrink-0 object-contain select-none`}
       />
     </span>
@@ -249,15 +253,19 @@ function Navbar() {
           scrolled ? 'shadow-[0_12px_30px_-10px_rgba(8,27,47,0.65)]' : ''
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-4">
-          {/* Zone 1: Official Brand Logo */}
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
+          {/* Zone 1: Official Brand Logo (hide square icon on mobile) */}
           <Link to="/" className="inline-flex items-center gap-2.5 shrink-0 focus-visible:outline-none py-1">
             <img
-              src="/favicon-512.png"
+              src="/favicon-192.png"
               alt="LevelUp Crest"
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl ring-1 ring-amber-400/30 shadow-md shrink-0 object-contain"
+              width="44"
+              height="44"
+              decoding="async"
+              fetchPriority="high"
+              className="hidden sm:block w-10 h-10 sm:w-11 sm:h-11 rounded-xl ring-1 ring-amber-400/30 shadow-md shrink-0 object-contain"
             />
-            <BrandCrest className="h-9 sm:h-10" />
+            <BrandCrest className="h-7 sm:h-10" />
           </Link>
 
           {/* Zone 2: Primary Desktop Navigation */}
@@ -287,7 +295,7 @@ function Navbar() {
           </nav>
 
           {/* Zone 3: Primary CTA + Profile Icon + Mobile Controls */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <Link
               to="/application-form"
               className="hidden sm:inline-flex items-center justify-center h-10 px-5 rounded-full bg-amber-400 hover:bg-amber-300 text-[#081b2f] text-sm font-bold whitespace-nowrap shrink-0 shadow-[0_8px_20px_-6px_rgba(240,180,41,0.55)] transition-all active:scale-[0.98]"
@@ -297,7 +305,7 @@ function Navbar() {
 
             <Link
               to="/application-form"
-              className="sm:hidden inline-flex items-center justify-center min-h-[40px] px-3.5 rounded-full bg-amber-400 text-[#081b2f] text-xs font-bold whitespace-nowrap shrink-0 shadow-sm"
+              className="sm:hidden inline-flex items-center justify-center h-8 px-3 rounded-full bg-amber-400 text-[#081b2f] text-[11px] font-bold whitespace-nowrap shrink-0 shadow-sm"
             >
               Apply
             </Link>
@@ -321,9 +329,9 @@ function Navbar() {
                 aria-expanded={profileMenuOpen}
                 aria-haspopup="menu"
                 title={hoverLabel}
-                className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all active:scale-95 shrink-0 ${
+                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full border flex items-center justify-center transition-all active:scale-95 shrink-0 ${
                   isLoggedIn
-                    ? 'bg-amber-400/20 border-amber-400 text-amber-300 hover:bg-amber-400/30 font-extrabold text-xs'
+                    ? 'bg-amber-400/20 border-amber-400 text-amber-300 hover:bg-amber-400/30 text-[11px] sm:text-xs font-extrabold'
                     : 'bg-white/10 border-white/25 text-white hover:bg-white/20'
                 }`}
               >
@@ -449,9 +457,9 @@ function Navbar() {
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
-              className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl border border-white/20 bg-white/10 text-white active:scale-95 transition-transform"
+              className="lg:hidden inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl border border-white/20 bg-white/10 text-white active:scale-95 transition-transform shrink-0"
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                 {mobileOpen ? (
                   <>
                     <line x1="18" y1="6" x2="6" y2="18" />
@@ -494,8 +502,11 @@ function Navbar() {
               <div className="flex items-center justify-between mb-3">
                 <div className="bg-[#081b2f] px-3 py-1.5 rounded-xl inline-flex items-center gap-2.5">
                   <img
-                    src="/favicon-512.png"
+                    src="/favicon-192.png"
                     alt="LevelUp Crest"
+                    width="32"
+                    height="32"
+                    decoding="async"
                     className="w-8 h-8 rounded-lg ring-1 ring-amber-400/30 shrink-0 object-contain"
                   />
                   <BrandCrest className="h-8" />

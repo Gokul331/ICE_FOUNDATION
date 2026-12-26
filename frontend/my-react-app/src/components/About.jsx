@@ -11,7 +11,7 @@ import { TbTargetArrow } from 'react-icons/tb';
 const PILLARS = [
   {
     title: 'Our Vision',
-    image: '/vision.png',
+    image: '/vision.webp',
     alt: 'Modern university building facade',
     badgeIcon: FaBullseye,
     thumb: campusImages.campus,
@@ -21,7 +21,7 @@ const PILLARS = [
   },
   {
     title: 'Our Mission',
-    image: '/mission.png',
+    image: '/mission.webp',
     alt: 'Students collaborating in a science lab',
     badgeIcon: TbTargetArrow,
     thumb: campusImages.academic,
@@ -31,7 +31,7 @@ const PILLARS = [
   },
   {
     title: 'Our Impact',
-    image: '/impact.png',
+    image: '/impact.webp',
     alt: 'Smiling higher education students',
     badgeIcon: FaHandshakeSimple,
     thumb: campusImages.counselling,
@@ -58,6 +58,7 @@ function About() {
               src={campusImages.counselling}
               alt="LevelUp advisors counselling a Tamil Nadu student"
               loading="eager"
+              fetchPriority="high"
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-[#081b2f]/50" />
@@ -92,8 +93,9 @@ function About() {
             <div className="flex justify-center pb-1">
               <span className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-[#081b2f] shadow-md ring-1 ring-amber-400/25">
                 <img
-                  src="/favicon-512.png"
+                  src="/favicon-192.png"
                   alt="LevelUp Crest"
+                  decoding="async"
                   className="w-7 h-7 rounded-lg"
                 />
                 <BrandCrest className="h-6 sm:h-7" />

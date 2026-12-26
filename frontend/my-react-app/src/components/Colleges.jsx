@@ -49,7 +49,7 @@ const CITY_PRIORITY_ORDER = [
 function CollegeMonogramCrest({ name, shortName, theme }) {
   return (
     <div
-      className={`w-12 h-12 rounded-2xl border font-display font-extrabold text-xs tracking-wide flex items-center justify-center shrink-0 shadow-sm ${theme.crest}`}
+      className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl border font-display font-extrabold text-[10px] sm:text-xs tracking-wide flex items-center justify-center shrink-0 shadow-sm ${theme.crest}`}
       aria-hidden="true"
     >
       {getCollegeMonogram(name, shortName)}
@@ -535,32 +535,59 @@ function Colleges() {
 
         {/* Sticky Search & Filter Toolbar */}
         <section
-          className="sticky top-[56px] sm:top-[64px] z-30 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-[var(--depth-md)] p-3 sm:p-4 space-y-2.5"
+          className="sticky top-[56px] sm:top-[72px] z-30 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-xl sm:rounded-2xl shadow-[var(--depth-sm)] p-2.5 sm:p-3.5 space-y-2"
           aria-label="Filter colleges"
         >
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
-            <div className="md:col-span-4 relative">
-              <FaSearch
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => updateParams({ q: e.target.value })}
-                placeholder="Search college, district, or university..."
-                className="w-full h-11 pl-9 pr-8 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm text-[#081b2f] placeholder:text-slate-400"
-              />
-              {searchQuery && (
+          {/* Row 1: Search + (Desktop Filters) + View toggle */}
+          <div className="flex flex-col md:grid md:grid-cols-12 gap-2 items-stretch md:items-center">
+            <div className="flex items-center gap-2 md:col-span-4">
+              <div className="relative flex-1 min-w-0">
+                <FaSearch
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px] pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => updateParams({ q: e.target.value })}
+                  placeholder="Search college, district, or university..."
+                  className="w-full h-9 sm:h-10 pl-8 pr-7 rounded-lg sm:rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm text-[#081b2f] placeholder:text-slate-400 focus:border-[#2459dc] focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => updateParams({ q: '' })}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#081b2f] p-1"
+                  >
+                    <FaTimes className="text-[11px]" />
+                  </button>
+                )}
+              </div>
+
+              {/* Mobile View Switch beside Search */}
+              <div className="md:hidden inline-flex p-0.5 rounded-lg bg-slate-100 border border-slate-200 shrink-0">
                 <button
                   type="button"
-                  aria-label="Clear search"
-                  onClick={() => updateParams({ q: '' })}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#081b2f] p-1"
+                  aria-label="Grid view"
+                  onClick={() => updateParams({ view: '' }, false)}
+                  className={`w-8 h-8 rounded-md flex items-center justify-center text-[11px] transition-colors ${
+                    viewMode === 'grid' ? 'bg-white text-[#0e3447] shadow-sm' : 'text-slate-500'
+                  }`}
                 >
-                  <FaTimes className="text-xs" />
+                  <FaTh />
                 </button>
-              )}
+                <button
+                  type="button"
+                  aria-label="List view"
+                  onClick={() => updateParams({ view: 'list' }, false)}
+                  className={`w-8 h-8 rounded-md flex items-center justify-center text-[11px] transition-colors ${
+                    viewMode === 'list' ? 'bg-white text-[#0e3447] shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  <FaBars />
+                </button>
+              </div>
             </div>
 
             <div className="hidden md:grid md:col-span-5 grid-cols-3 gap-2">
@@ -568,7 +595,7 @@ function Colleges() {
                 aria-label="Filter by district"
                 value={filters.city}
                 onChange={(e) => updateParams({ district: e.target.value })}
-                className="h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
+                className="h-10 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
               >
                 {uniqueCities.map((city) => (
                   <option key={city} value={city}>
@@ -581,7 +608,7 @@ function Colleges() {
                 aria-label="Filter by category"
                 value={filters.category}
                 onChange={(e) => updateParams({ category: e.target.value })}
-                className="h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
+                className="h-10 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
               >
                 {uniqueCategories.map((cat) => (
                   <option key={cat} value={cat}>
@@ -594,7 +621,7 @@ function Colleges() {
                 aria-label="Filter by institution type"
                 value={filters.institutionType}
                 onChange={(e) => updateParams({ type: e.target.value })}
-                className="h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
+                className="h-10 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
               >
                 {uniqueInstitutionTypes.map((type) => (
                   <option key={type} value={type}>
@@ -604,13 +631,13 @@ function Colleges() {
               </select>
             </div>
 
-            <div className="md:col-span-3 flex items-center gap-2">
+            <div className="grid grid-cols-2 md:flex md:col-span-3 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setIsMobileFilterOpen(true)}
-                className="md:hidden flex-1 h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f] inline-flex items-center justify-center gap-2"
+                className="md:hidden h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-[#081b2f] inline-flex items-center justify-center gap-1.5"
               >
-                <FaFilter className="text-[#2459dc]" aria-hidden="true" />
+                <FaFilter className="text-[#2459dc] text-[10px]" aria-hidden="true" />
                 <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
               </button>
 
@@ -618,20 +645,20 @@ function Colleges() {
                 aria-label="Sort colleges"
                 value={sortBy}
                 onChange={(e) => updateParams({ sort: e.target.value === 'featured' ? '' : e.target.value })}
-                className="flex-1 h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
+                className="h-9 sm:h-10 px-2.5 rounded-lg sm:rounded-xl border border-slate-200 bg-slate-50 text-[11px] sm:text-xs font-semibold text-[#081b2f] flex-1 min-w-0"
               >
-                <option value="featured">Sort: Featured &amp; Popular</option>
-                <option value="name">Sort: Name A-Z</option>
-                <option value="courses">Sort: Most Courses</option>
-                <option value="intake">Sort: Highest Intake</option>
+                <option value="featured">Featured &amp; Popular</option>
+                <option value="name">Name A-Z</option>
+                <option value="courses">Most Courses</option>
+                <option value="intake">Highest Intake</option>
               </select>
 
-              <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
+              <div className="hidden md:inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
                 <button
                   type="button"
                   aria-label="Grid view"
                   onClick={() => updateParams({ view: '' }, false)}
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs transition-colors ${
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs transition-colors ${
                     viewMode === 'grid' ? 'bg-white text-[#0e3447] shadow-sm' : 'text-slate-500'
                   }`}
                 >
@@ -641,7 +668,7 @@ function Colleges() {
                   type="button"
                   aria-label="List view"
                   onClick={() => updateParams({ view: 'list' }, false)}
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs transition-colors ${
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs transition-colors ${
                     viewMode === 'list' ? 'bg-white text-[#0e3447] shadow-sm' : 'text-slate-500'
                   }`}
                 >
@@ -651,16 +678,16 @@ function Colleges() {
             </div>
           </div>
 
-          {/* Quick District Pills */}
+          {/* Row 2: Quick District Pills (compact single-line scroll) */}
           {quickDistricts.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            <div className="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-slate-100 no-scrollbar">
               <button
                 type="button"
                 onClick={() => updateParams({ district: '' })}
-                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors ${
+                className={`px-2.5 py-1 rounded-md text-[10.5px] sm:text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors ${
                   filters.city === 'All'
                     ? 'bg-[#0e3447] text-amber-300'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
                 All ({colleges.length})
@@ -669,13 +696,13 @@ function Colleges() {
                 <button
                   type="button"
                   onClick={() => updateParams({ featured: filters.featuredOnly ? '' : '1' })}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors ${
+                  className={`px-2.5 py-1 rounded-md text-[10.5px] sm:text-[11px] font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors ${
                     filters.featuredOnly
                       ? 'bg-amber-400 text-[#081b2f]'
                       : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
                   }`}
                 >
-                  <FaStar className="text-[10px]" aria-hidden="true" /> Featured
+                  <FaStar className="text-[9px]" aria-hidden="true" /> Featured
                 </button>
               )}
               {quickDistricts.map((city) => {
@@ -685,10 +712,10 @@ function Colleges() {
                     key={city}
                     type="button"
                     onClick={() => updateParams({ district: active ? '' : city })}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`px-2.5 py-1 rounded-md text-[10.5px] sm:text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                       active
                         ? 'bg-[#2459dc] text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
                     {city}
@@ -697,53 +724,50 @@ function Colleges() {
               })}
             </div>
           )}
+        </section>
 
-          {/* Active Chips + Results Summary + Compare Button */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="tabular-nums">
-                Showing <strong className="text-[#081b2f]">{paginatedColleges.length}</strong> of{' '}
-                <strong className="text-[#081b2f]">{filteredAndSortedColleges.length}</strong>
-                {totalPages > 1 ? ` · Page ${safePage}/${totalPages}` : ''}
-              </span>
+        {/* Results Count + Active Filter Chips + Shortlist Compare */}
+        <div ref={resultsTopRef} className="scroll-mt-44 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-600 px-0.5">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="tabular-nums">
+              Showing <strong className="text-[#081b2f]">{paginatedColleges.length}</strong> of{' '}
+              <strong className="text-[#081b2f]">{filteredAndSortedColleges.length}</strong>
+              {totalPages > 1 ? ` · Page ${safePage}/${totalPages}` : ''}
+            </span>
 
-              {activeChips.map((chip) => (
-                <button
-                  key={chip.key}
-                  type="button"
-                  onClick={chip.onRemove}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#eef3ff] text-[#2459dc] font-semibold text-[11px] hover:bg-blue-100"
-                >
-                  {chip.label} <FaTimes className="text-[9px]" aria-hidden="true" />
-                </button>
-              ))}
+            {activeChips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={chip.onRemove}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#eef3ff] text-[#2459dc] font-semibold text-[10.5px] hover:bg-blue-100"
+              >
+                {chip.label} <FaTimes className="text-[8px]" aria-hidden="true" />
+              </button>
+            ))}
 
-              {activeChips.length > 0 && (
-                <button
-                  type="button"
-                  onClick={clearAllFilters}
-                  className="text-xs font-bold text-[#081b2f] hover:text-[#2459dc]"
-                >
-                  Clear all
-                </button>
-              )}
-            </div>
-
-            {shortlistedColleges.length > 0 && (
+            {activeChips.length > 0 && (
               <button
                 type="button"
-                onClick={() => setCompareOpen(true)}
-                className="min-h-[34px] px-3 rounded-lg bg-[#081b2f] hover:bg-[#2459dc] text-amber-300 hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors tabular-nums"
+                onClick={clearAllFilters}
+                className="text-[11px] font-bold text-[#081b2f] hover:text-[#2459dc]"
               >
-                <FaBalanceScale aria-hidden="true" />
-                Compare Shortlist ({shortlistedColleges.length})
+                Clear all
               </button>
             )}
           </div>
-        </section>
 
-        {/* Results Area */}
-        <div ref={resultsTopRef} className="scroll-mt-52" />
+          {shortlistedColleges.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setCompareOpen(true)}
+              className="h-8 px-3 rounded-lg bg-[#081b2f] hover:bg-[#2459dc] text-amber-300 hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors tabular-nums"
+            >
+              <FaBalanceScale aria-hidden="true" />
+              Compare ({shortlistedColleges.length})
+            </button>
+          )}
+        </div>
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -803,59 +827,59 @@ function Colleges() {
                 return (
                   <article
                     key={collegeId}
-                    className={`bg-white rounded-3xl border shadow-[var(--depth-sm)] hover:shadow-[var(--depth-md)] transition-all overflow-hidden flex flex-col ${
+                    className={`bg-white rounded-2xl sm:rounded-3xl border shadow-[var(--depth-sm)] hover:shadow-[var(--depth-md)] transition-all overflow-hidden flex flex-col ${
                       college.is_featured
                         ? 'border-amber-300/80 ring-1 ring-amber-200/60'
                         : 'border-slate-200/80 hover:border-slate-300'
                     }`}
                   >
-                    <div className={`h-1.5 w-full shrink-0 ${theme.bar}`} />
+                    <div className={`h-1 sm:h-1.5 w-full shrink-0 ${theme.bar}`} />
 
                     <div
-                      className={`p-5 flex-1 flex ${
+                      className={`p-3.5 sm:p-5 flex-1 flex ${
                         viewMode === 'list'
-                          ? 'flex-col md:flex-row md:items-center justify-between gap-4'
-                          : 'flex-col justify-between gap-4'
+                          ? 'flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4'
+                          : 'flex-col justify-between gap-3 sm:gap-4'
                       }`}
                     >
-                      <div className="flex flex-col flex-1 min-w-0 gap-3">
+                      <div className="flex flex-col flex-1 min-w-0 gap-2.5 sm:gap-3">
                         {/* Header row: Monogram + badges + Bookmark */}
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-start gap-3 min-w-0">
+                        <div className="flex items-start justify-between gap-2.5 sm:gap-3">
+                          <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
                             <CollegeMonogramCrest
                               name={collegeName}
                               shortName={college.short_name}
                               theme={theme}
                             />
-                            <div className="min-w-0 pt-0.5 space-y-1">
-                              <div className="flex flex-wrap items-center gap-1.5">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
                                 {college.is_featured && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase tracking-wider shrink-0">
-                                    <FaStar className="text-[9px]" aria-hidden="true" /> Featured
+                                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 sm:px-2 rounded-md bg-amber-100 text-amber-800 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                                    <FaStar className="text-[8px] sm:text-[9px]" aria-hidden="true" /> Featured
                                   </span>
                                 )}
                                 <span
-                                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider truncate max-w-[180px] ${theme.chip}`}
+                                  className={`px-1.5 py-0.5 sm:px-2 rounded-md text-[9px] sm:text-[10px] font-bold uppercase tracking-wider truncate max-w-[155px] sm:max-w-[180px] ${theme.chip}`}
                                 >
                                   {college.institution_type || 'Institution'}
                                 </span>
                                 {college.women === 'Y' && (
-                                  <span className="px-2 py-0.5 rounded-md bg-pink-50 text-pink-700 text-[10px] font-bold uppercase tracking-wider">
+                                  <span className="px-1.5 py-0.5 sm:px-2 rounded-md bg-pink-50 text-pink-700 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">
                                     Women&apos;s
                                   </span>
                                 )}
                                 {college.minority === 'Y' && (
-                                  <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-bold uppercase tracking-wider">
+                                  <span className="px-1.5 py-0.5 sm:px-2 rounded-md bg-indigo-50 text-indigo-700 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">
                                     Minority
                                   </span>
                                 )}
                               </div>
-                              <Link to={detailPath} className="group inline-flex items-start gap-1.5">
-                                <h2 className="text-base font-extrabold text-[#081b2f] group-hover:text-[#2459dc] line-clamp-2 leading-snug transition-colors">
+                              <Link to={detailPath} className="group flex items-start gap-1">
+                                <h2 className="text-[13.5px] sm:text-base font-extrabold text-[#081b2f] group-hover:text-[#2459dc] line-clamp-2 leading-snug transition-colors">
                                   {collegeName}
                                 </h2>
                                 <FaCheckCircle
-                                  className="text-[#2459dc] text-xs shrink-0 mt-1"
+                                  className="text-[#2459dc] text-[11px] sm:text-xs shrink-0 mt-0.5 sm:mt-1"
                                   aria-hidden="true"
                                 />
                               </Link>
@@ -872,24 +896,24 @@ function Colleges() {
                                 : `Save ${collegeName} to shortlist`
                             }
                             title={isSaved ? 'Saved to shortlist' : 'Shortlist for comparison'}
-                            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                            className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
                               isSaved
                                 ? 'bg-amber-50 border-amber-300 text-amber-600'
                                 : 'bg-slate-50 border-slate-200 text-slate-400 hover:border-[#0e3447] hover:text-[#0e3447]'
                             }`}
                           >
                             {isSaved ? (
-                              <FaBookmark className="text-xs" aria-hidden="true" />
+                              <FaBookmark className="text-[11px] sm:text-xs" aria-hidden="true" />
                             ) : (
-                              <FaRegBookmark className="text-xs" aria-hidden="true" />
+                              <FaRegBookmark className="text-[11px] sm:text-xs" aria-hidden="true" />
                             )}
                           </button>
                         </div>
 
                         {/* Location & University */}
-                        <div className="space-y-1 text-xs">
+                        <div className="space-y-1 text-[11px] sm:text-xs">
                           <div className="flex items-center gap-1.5 text-slate-600 font-medium">
-                            <FaMapMarkerAlt className="text-[#2459dc] text-[11px] shrink-0" aria-hidden="true" />
+                            <FaMapMarkerAlt className="text-[#2459dc] text-[10px] sm:text-[11px] shrink-0" aria-hidden="true" />
                             <span className="truncate">
                               {college.location_city || 'District'},{' '}
                               {college.location_state || 'Tamil Nadu'}
@@ -897,7 +921,7 @@ function Colleges() {
                           </div>
                           {college.university && (
                             <div className="flex items-center gap-1.5 text-slate-500">
-                              <FaUniversity className="text-slate-400 text-[10px] shrink-0" aria-hidden="true" />
+                              <FaUniversity className="text-slate-400 text-[9px] sm:text-[10px] shrink-0" aria-hidden="true" />
                               <span className="truncate">{college.university}</span>
                             </div>
                           )}
@@ -905,17 +929,17 @@ function Colleges() {
 
                         {/* Stream chips */}
                         {categories.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
                             {categories.slice(0, 3).map((cat) => (
                               <span
                                 key={cat}
-                                className="px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200/80 text-[11px] font-semibold text-slate-600"
+                                className="px-1.5 py-0.5 sm:px-2 rounded-md bg-slate-50 border border-slate-200/80 text-[10px] sm:text-[11px] font-semibold text-slate-600"
                               >
                                 {cat}
                               </span>
                             ))}
                             {categories.length > 3 && (
-                              <span className="text-[11px] font-semibold text-slate-400">
+                              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400">
                                 +{categories.length - 3} more
                               </span>
                             )}
@@ -924,23 +948,23 @@ function Colleges() {
 
                         {/* Stats strip (Grid view) */}
                         {viewMode === 'grid' && (
-                          <div className="mt-auto pt-3 border-t border-slate-100 space-y-2">
-                            <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
-                              <div className="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2 flex items-center gap-1.5">
-                                <FaBookOpen className="text-[11px] text-[#2459dc] shrink-0" aria-hidden="true" />
-                                <span className="text-slate-500">Courses</span>
+                          <div className="mt-auto pt-2.5 sm:pt-3 border-t border-slate-100 space-y-1.5 sm:space-y-2">
+                            <div className="grid grid-cols-2 gap-1.5 sm:gap-2 text-[11px] sm:text-xs tabular-nums">
+                              <div className="rounded-lg sm:rounded-xl bg-slate-50 border border-slate-100 px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1.5 min-w-0">
+                                <FaBookOpen className="text-[10px] sm:text-[11px] text-[#2459dc] shrink-0" aria-hidden="true" />
+                                <span className="text-slate-500 truncate">Courses</span>
                                 <strong className="text-[#081b2f] ml-auto">{courseCount}</strong>
                               </div>
-                              <div className="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2 flex items-center gap-1.5">
-                                <FaUsers className="text-[11px] text-[#0e3447] shrink-0" aria-hidden="true" />
-                                <span className="text-slate-500">Intake</span>
+                              <div className="rounded-lg sm:rounded-xl bg-slate-50 border border-slate-100 px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1.5 min-w-0">
+                                <FaUsers className="text-[10px] sm:text-[11px] text-[#0e3447] shrink-0" aria-hidden="true" />
+                                <span className="text-slate-500 truncate">Intake</span>
                                 <strong className="text-[#081b2f] ml-auto">{intakeDisplay}</strong>
                               </div>
                             </div>
 
                             {college.fees_range && (
-                              <p className="text-xs font-bold text-emerald-700 inline-flex items-center gap-1 tabular-nums">
-                                <FaRupeeSign className="text-[10px]" aria-hidden="true" />
+                              <p className="text-[11px] sm:text-xs font-bold text-emerald-700 inline-flex items-center gap-1 tabular-nums">
+                                <FaRupeeSign className="text-[9px] sm:text-[10px]" aria-hidden="true" />
                                 <span>{college.fees_range}</span>
                               </p>
                             )}
@@ -950,60 +974,60 @@ function Colleges() {
 
                       {/* Footer / Right column */}
                       {viewMode === 'list' ? (
-                        <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row items-stretch sm:items-center gap-3 md:w-auto shrink-0 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-5">
-                          <div className="flex items-center gap-4 text-xs tabular-nums shrink-0">
+                        <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 md:w-auto shrink-0 border-t md:border-t-0 md:border-l border-slate-100 pt-2.5 md:pt-0 md:pl-5">
+                          <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4 text-[11px] sm:text-xs tabular-nums shrink-0">
                             <div>
-                              <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+                              <p className="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-bold">
                                 Courses
                               </p>
-                              <p className="text-sm font-extrabold text-[#081b2f]">{courseCount}</p>
+                              <p className="text-xs sm:text-sm font-extrabold text-[#081b2f]">{courseCount}</p>
                             </div>
                             <div>
-                              <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+                              <p className="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-bold">
                                 Intake
                               </p>
-                              <p className="text-sm font-extrabold text-[#081b2f]">{intakeDisplay}</p>
+                              <p className="text-xs sm:text-sm font-extrabold text-[#081b2f]">{intakeDisplay}</p>
                             </div>
                             {college.fees_range && (
-                              <div>
-                                <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+                              <div className="text-right sm:text-left">
+                                <p className="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-bold">
                                   Fees
                                 </p>
-                                <p className="text-xs font-bold text-emerald-700 inline-flex items-center gap-0.5">
+                                <p className="text-[11px] sm:text-xs font-bold text-emerald-700 inline-flex items-center gap-0.5">
                                   <FaRupeeSign className="text-[9px]" aria-hidden="true" />
                                   {college.fees_range}
                                 </p>
                               </div>
                             )}
                           </div>
-                          <div className="flex items-center gap-2 sm:w-56 shrink-0">
+                          <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:w-52 shrink-0">
                             <Link
                               to={detailPath}
-                              className="flex-1 min-h-[40px] px-3 rounded-xl border border-slate-200 hover:border-[#0e3447] text-xs font-bold text-[#081b2f] flex items-center justify-center transition-colors whitespace-nowrap"
+                              className="flex-1 min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-lg sm:rounded-xl border border-slate-200 hover:border-[#0e3447] text-[11px] sm:text-xs font-bold text-[#081b2f] flex items-center justify-center transition-colors whitespace-nowrap"
                             >
                               View Profile
                             </Link>
                             <button
                               type="button"
                               onClick={() => handleApplyNow(college)}
-                              className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#0e3447] hover:bg-[#2459dc] text-xs font-bold text-white flex items-center justify-center transition-colors whitespace-nowrap"
+                              className="flex-1 min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-lg sm:rounded-xl bg-[#0e3447] hover:bg-[#2459dc] text-[11px] sm:text-xs font-bold text-white flex items-center justify-center transition-colors whitespace-nowrap"
                             >
                               Apply Now
                             </button>
                           </div>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-2 pt-1">
+                        <div className="grid grid-cols-2 items-center gap-2 pt-0.5">
                           <Link
                             to={detailPath}
-                            className="flex-1 min-h-[42px] rounded-xl border border-slate-200 hover:border-[#0e3447] text-xs font-bold text-[#081b2f] flex items-center justify-center transition-colors"
+                            className="min-h-[34px] sm:min-h-[40px] px-2 rounded-lg sm:rounded-xl border border-slate-200 hover:border-[#0e3447] text-[11px] sm:text-xs font-bold text-[#081b2f] flex items-center justify-center transition-colors whitespace-nowrap"
                           >
                             View Profile
                           </Link>
                           <button
                             type="button"
                             onClick={() => handleApplyNow(college)}
-                            className="flex-1 min-h-[42px] rounded-xl bg-[#0e3447] hover:bg-[#2459dc] text-xs font-bold text-white flex items-center justify-center transition-colors"
+                            className="min-h-[34px] sm:min-h-[40px] px-2 rounded-lg sm:rounded-xl bg-[#0e3447] hover:bg-[#2459dc] text-[11px] sm:text-xs font-bold text-white flex items-center justify-center transition-colors whitespace-nowrap"
                           >
                             Apply Now
                           </button>
