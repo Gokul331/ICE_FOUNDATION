@@ -232,7 +232,9 @@ function AdminDashboard() {
       const drafts = {};
       for (const c of cols) {
         drafts[String(c.id)] = {
+          short_name: c.short_name || '',
           is_featured: Boolean(c.is_featured),
+          is_partner: Boolean(c.is_partner),
           fees_range: c.fees_range || '',
           is_active: c.is_active !== false,
         };
@@ -909,7 +911,9 @@ function AdminDashboard() {
                       <thead className="bg-[#081b2f] text-white text-xs uppercase tracking-wider">
                         <tr>
                           <th className="px-4 py-3 font-bold">College</th>
+                          <th className="px-4 py-3 font-bold">Short Name</th>
                           <th className="px-4 py-3 font-bold">District</th>
+                          <th className="px-4 py-3 font-bold">Partner</th>
                           <th className="px-4 py-3 font-bold">Featured</th>
                           <th className="px-4 py-3 font-bold">Active</th>
                           <th className="px-4 py-3 font-bold">Fees Range</th>
@@ -920,7 +924,9 @@ function AdminDashboard() {
                         {visibleColleges.map((c) => {
                           const key = String(c.id);
                           const draft = collegeDrafts[key] || {
+                            short_name: c.short_name || '',
                             is_featured: Boolean(c.is_featured),
+                            is_partner: Boolean(c.is_partner),
                             fees_range: c.fees_range || '',
                             is_active: c.is_active !== false,
                           };
@@ -934,8 +940,32 @@ function AdminDashboard() {
                                   <p className="text-xs text-slate-500">{c.institution_type}</p>
                                 )}
                               </td>
+                              <td className="px-4 py-3">
+                                <input
+                                  type="text"
+                                  maxLength={12}
+                                  value={draft.short_name}
+                                  onChange={(e) => updateDraftField(c.id, 'short_name', e.target.value)}
+                                  placeholder="e.g. KCT"
+                                  aria-label={`Short name for ${c.name}`}
+                                  className="w-24 rounded-md border border-slate-300 px-2 py-1.5 text-xs font-bold uppercase text-slate-900 focus:border-[#2459dc] focus:outline-none"
+                                />
+                              </td>
                               <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
                                 {c.district || '—'}
+                              </td>
+                              <td className="px-4 py-3">
+                                <button
+                                  type="button"
+                                  onClick={() => updateDraftField(c.id, 'is_partner', !draft.is_partner)}
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-bold transition-colors ${
+                                    draft.is_partner
+                                      ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                                      : 'bg-slate-50 border-slate-200 text-slate-500'
+                                  }`}
+                                >
+                                  {draft.is_partner ? 'Partner' : 'No'}
+                                </button>
                               </td>
                               <td className="px-4 py-3">
                                 <button

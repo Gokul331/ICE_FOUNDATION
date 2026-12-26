@@ -127,17 +127,41 @@ const transformInstitutionsPayload = (payload) => {
   const coursesById = new Map();
   const coursesByCollegeId = new Map();
 
+  const safeHttpUrl = (raw) => {
+    const val = cleanText(raw);
+    if (!val) return "";
+    try {
+      const candidate = /^https?:\/\//i.test(val) ? val : `https://${val}`;
+      const u = new URL(candidate);
+      return u.protocol === "http:" || u.protocol === "https:" ? u.href : "";
+    } catch {
+      return "";
+    }
+  };
+
   rawList.forEach((item, idx) => {
     const aicteId = cleanText(item.aicte_id) || cleanText(item.other_id) || `tn-${idx + 1}`;
+    const hasRealAicteId =
+      item.has_real_aicte_id === false
+        ? false
+        : payload?.source !== "supabase" && /^\d-\d+$/.test(cleanText(item.aicte_id));
     const collegeName = cleanText(item.institute_name) || "Unnamed Institution";
     const address = cleanText(item.address);
     const district = toTitleCase(item.district) || "Tamil Nadu";
     const state = cleanText(item.state) || cleanText(payload?.state) || "Tamil Nadu";
     const university = cleanText(item.university);
     const institutionType = cleanText(item.institution_type) || "Institution";
+    const isFeatured = Boolean(item.is_featured);
+    const isPartner = Boolean(item.is_partner);
+    const feesRange = cleanText(item.fees_range);
+    const website = safeHttpUrl(item.website);
+    const logoUrl = safeHttpUrl(item.logo_url);
+    const notes = cleanText(item.notes);
+    const womenRaw = cleanText(item.women).toUpperCase();
+    const minorityRaw = cleanText(item.minority).toUpperCase();
     const pincodeMatch = address.match(/\b(\d{6})\b/);
     const locationPincode = pincodeMatch ? pincodeMatch[1] : "";
-    const shortName = buildAcronym(collegeName, 6);
+    const shortName = cleanText(item.short_name) || buildAcronym(collegeName, 6);
 
     const rawProgrammes = Array.isArray(item.programmes) ? item.programmes : [];
     const categoryCodes = [];
@@ -178,6 +202,10 @@ const transformInstitutionsPayload = (payload) => {
           location_state: state,
           university,
           institution_type: institutionType,
+          fees_range: feesRange,
+          is_featured: isFeatured,
+          is_partner: isPartner,
+          logo_url: logoUrl,
         },
         category: cat.code,
         category_display: cat.name,
@@ -207,6 +235,7 @@ const transformInstitutionsPayload = (payload) => {
       college_id: aicteId,
       id: aicteId,
       aicte_id: aicteId,
+      has_real_aicte_id: hasRealAicteId,
       other_id: cleanText(item.other_id),
       college_name: collegeName,
       short_name: shortName,
@@ -218,10 +247,16 @@ const transformInstitutionsPayload = (payload) => {
       university_affiliation: university,
       institution_type: institutionType,
       college_type: institutionType,
-      women: cleanText(item.women) || "N",
-      minority: cleanText(item.minority) || "N",
-      is_women: cleanText(item.women).toUpperCase() === "Y",
-      is_minority: cleanText(item.minority).toUpperCase() === "Y",
+      is_featured: isFeatured,
+      is_partner: isPartner,
+      fees_range: feesRange,
+      website,
+      logo_url: logoUrl,
+      notes,
+      women: womenRaw,
+      minority: minorityRaw,
+      is_women: womenRaw === "Y",
+      is_minority: minorityRaw === "Y",
       courses_offered: categoryCodes,
       courses_offered_display: categoryNames,
       levels_offered: Array.from(levelNames),
@@ -1308,9 +1343,11 @@ export const adminListCollegesMeta = async () => {
       return {
         id,
         name: c.college_name || c.name || "Unnamed College",
+        short_name: ov.short_name !== undefined ? ov.short_name : (c.short_name || ""),
         district: c.district || c.city || "",
         institution_type: c.institution_type || c.college_type || "",
         is_featured: ov.is_featured !== undefined ? Boolean(ov.is_featured) : Boolean(c.is_featured),
+        is_partner: ov.is_partner !== undefined ? Boolean(ov.is_partner) : Boolean(c.is_partner),
         fees_range: ov.fees_range !== undefined ? ov.fees_range : (c.fees_range || ""),
         is_active: ov.is_active !== undefined ? Boolean(ov.is_active) : c.is_active !== false,
       };
@@ -1321,19 +1358,27 @@ export const adminListCollegesMeta = async () => {
   return Array.isArray(data) ? data : [];
 };
 
-export const adminUpdateCollegeMeta = async (collegeId, { is_featured, fees_range, is_active }) => {
+export const adminUpdateCollegeMeta = async (
+  collegeId,
+  { is_featured, fees_range, is_active, short_name, is_partner }
+) => {
   const cleanFees = String(fees_range ?? "").trim().slice(0, 120);
+  const cleanShortName = String(short_name ?? "").trim().slice(0, 12);
   if (!isSupabaseConfigured) {
     const map = readLocalCollegeMeta();
     map[String(collegeId)] = {
+      short_name: cleanShortName,
       is_featured: Boolean(is_featured),
+      is_partner: Boolean(is_partner),
       fees_range: cleanFees,
       is_active: Boolean(is_active),
     };
     writeLocalCollegeMeta(map);
     return {
       id: collegeId,
+      short_name: cleanShortName,
       is_featured: Boolean(is_featured),
+      is_partner: Boolean(is_partner),
       fees_range: cleanFees,
       is_active: Boolean(is_active),
     };
@@ -1343,6 +1388,8 @@ export const adminUpdateCollegeMeta = async (collegeId, { is_featured, fees_rang
     p_is_featured: Boolean(is_featured),
     p_fees_range: cleanFees,
     p_is_active: Boolean(is_active),
+    p_short_name: cleanShortName,
+    p_is_partner: Boolean(is_partner),
   });
   if (error) throw error;
   return data;

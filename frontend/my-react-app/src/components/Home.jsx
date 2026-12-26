@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getColleges } from '../services/api';
 import { campusImages } from '../data/campusImages';
+import { getCollegeMonogram, getInstitutionTheme } from '../utils/shortlist';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import Tilt3DCard from './Tilt3DCard';
@@ -20,6 +21,9 @@ import {
   FaFileSignature,
   FaAward,
   FaHeadset,
+  FaStar,
+  FaUsers,
+  FaRupeeSign,
 } from 'react-icons/fa';
 
 const SERVICE_ITEMS = [
@@ -124,17 +128,6 @@ const STREAM_SHOWCASE = [
   },
 ];
 
-function getInitials(name) {
-  if (!name) return 'LU';
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
-}
-
 function Home() {
   const location = useLocation();
   const [colleges, setColleges] = useState([]);
@@ -177,18 +170,14 @@ function Home() {
           totalCourses,
         });
         const sortedForShowcase = [...arr]
-          .sort((a, b) => (b.courses_count || 0) - (a.courses_count || 0))
+          .sort((a, b) => {
+            if (Boolean(b.is_featured) !== Boolean(a.is_featured)) {
+              return b.is_featured ? 1 : -1;
+            }
+            return (b.courses_count || 0) - (a.courses_count || 0);
+          })
           .slice(0, 12);
-        setColleges(
-          sortedForShowcase.map((c, idx) => ({
-            ...c,
-            displayImage:
-              c.cover_image ||
-              c.college_images?.[0] ||
-              c.logo_url ||
-              (idx % 3 === 0 ? '/5.jpeg' : idx % 3 === 1 ? campusImages.campus : campusImages.main),
-          }))
-        );
+        setColleges(sortedForShowcase);
       } catch {
         // Fallback handled in api layer
       } finally {
@@ -605,7 +594,7 @@ function Home() {
                   {[1, 2, 3, 4].map((n) => (
                     <div
                       key={n}
-                      className="w-[80vw] sm:w-[295px] h-[270px] shrink-0 rounded-2xl bg-white/10 animate-pulse border border-white/10"
+                      className="w-[80vw] sm:w-[295px] h-[250px] shrink-0 rounded-2xl bg-white/10 animate-pulse border border-white/10"
                     />
                   ))}
                 </div>
@@ -616,66 +605,133 @@ function Home() {
                     onScroll={handleRailScroll}
                     className="flex gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2"
                   >
-                    {colleges.map((college) => (
-                      <article
-                        key={college.college_id}
-                        className="dark-glass-card w-[80vw] sm:w-[290px] shrink-0 snap-start flex flex-col justify-between overflow-hidden"
-                      >
-                        <div>
-                          <div className="relative">
-                            <div className="relative h-36 bg-slate-900 overflow-hidden">
-                              <SafeImage
-                                src={college.displayImage || campusImages.campus}
-                                alt={`${college.college_name} campus`}
-                                fallbackTitle={college.short_name || college.college_name}
-                                className="w-full h-full object-cover"
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-[#081b2f] via-[#081b2f]/25 to-transparent" />
-                              <div className="absolute bottom-2.5 left-3.5 right-16 flex items-end text-white text-[11px] font-semibold">
-                                <span className="truncate text-amber-300">
-                                  {college.institution_type || 'Institution'}
-                                </span>
+                    {colleges.map((college) => {
+                      const monogram = getCollegeMonogram(college.college_name, college.short_name);
+                      const theme = getInstitutionTheme(
+                        college.institution_type,
+                        college.is_featured
+                      );
+                      const barClass = college.is_featured
+                        ? 'bg-amber-400'
+                        : theme.key === 'govt'
+                          ? 'bg-sky-300/70'
+                          : theme.key === 'aided'
+                            ? 'bg-blue-400/80'
+                            : 'bg-white/25';
+
+                      return (
+                        <article
+                          key={college.college_id}
+                          className={`dark-glass-card w-[80vw] sm:w-[295px] shrink-0 snap-start flex flex-col justify-between overflow-hidden ${
+                            college.is_featured ? 'ring-1 ring-amber-400/50' : ''
+                          }`}
+                        >
+                          <div className={`h-1.5 w-full shrink-0 ${barClass}`} />
+
+                          <div className="p-4 sm:p-5 flex-1 flex flex-col gap-3">
+                            <div className="flex items-start gap-3">
+                              <div
+                                className="w-11 h-11 rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-300 font-display font-extrabold text-xs tracking-wide flex items-center justify-center shrink-0"
+                                aria-hidden="true"
+                              >
+                                {monogram}
+                              </div>
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {college.is_featured && (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-400 text-[#081b2f] text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                                      <FaStar className="text-[8px]" aria-hidden="true" /> Featured
+                                    </span>
+                                  )}
+                                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 truncate">
+                                    {college.institution_type || 'Institution'}
+                                  </span>
+                                </div>
+                                <Link
+                                  to={`/colleges/${college.college_id}`}
+                                  className="block group"
+                                >
+                                  <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-amber-300 line-clamp-2 leading-snug min-h-[42px] transition-colors">
+                                    {college.college_name}
+                                  </h3>
+                                </Link>
                               </div>
                             </div>
 
-                            {/* Overlapping Crest Monogram (Ref 3 detail) */}
-                            <div className="w-10 h-10 rounded-xl bg-amber-400 text-[#081b2f] font-display font-extrabold text-xs flex items-center justify-center shadow-md border-2 border-[#0d2b42] absolute -bottom-4 right-3.5 z-10">
-                              {college.short_name?.slice(0, 3) || getInitials(college.college_name)}
+                            <div className="space-y-1 text-xs">
+                              <p className="text-slate-200 inline-flex items-center gap-1.5 max-w-full">
+                                <FaMapMarkerAlt
+                                  className="text-[10px] text-amber-300 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span className="truncate">
+                                  {college.location_city}, {college.location_state}
+                                </span>
+                              </p>
+                              {college.university && (
+                                <p className="text-slate-300/85 inline-flex items-center gap-1.5 max-w-full">
+                                  <FaUniversity
+                                    className="text-[10px] text-slate-400 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="truncate">{college.university}</span>
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="mt-auto pt-2.5 border-t border-white/10 space-y-2">
+                              <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
+                                <div className="rounded-lg bg-white/10 px-2.5 py-1.5 flex items-center gap-1.5">
+                                  <FaBookOpen
+                                    className="text-[10px] text-amber-300 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="text-slate-300">Courses</span>
+                                  <strong className="text-white ml-auto">
+                                    {college.courses_count || 0}
+                                  </strong>
+                                </div>
+                                <div className="rounded-lg bg-white/10 px-2.5 py-1.5 flex items-center gap-1.5">
+                                  <FaUsers
+                                    className="text-[10px] text-sky-300 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="text-slate-300">Intake</span>
+                                  <strong className="text-white ml-auto">
+                                    {college.total_intake
+                                      ? college.total_intake.toLocaleString()
+                                      : '—'}
+                                  </strong>
+                                </div>
+                              </div>
+
+                              {college.fees_range && (
+                                <p className="text-[11px] font-bold text-emerald-300 inline-flex items-center gap-1 tabular-nums">
+                                  <FaRupeeSign className="text-[9px]" aria-hidden="true" />
+                                  <span>{college.fees_range}</span>
+                                </p>
+                              )}
                             </div>
                           </div>
 
-                          <div className="px-4 pt-5 pb-3 relative space-y-1.5">
-                            <h3 className="text-sm sm:text-base font-bold text-white line-clamp-2 min-h-[42px]">
-                              {college.college_name}
-                            </h3>
-                            <p className="text-xs text-slate-300 truncate">
-                              {college.location_city}, {college.location_state}
-                            </p>
-                            <div className="text-xs font-medium text-slate-300 pt-1.5 border-t border-white/10 tabular-nums">
-                              <strong className="text-white">{college.courses_count || 0}</strong> Courses
-                              <span className="mx-1.5 text-white/30">·</span>
-                              <strong className="text-white">{college.total_intake || '—'}</strong> Intake
-                            </div>
+                          <div className="px-4 sm:px-5 pb-4 sm:pb-5 flex items-center gap-2">
+                            <Link
+                              to={`/colleges/${college.college_id}`}
+                              className="flex-1 min-h-[40px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white flex items-center justify-center transition-colors"
+                            >
+                              Details
+                            </Link>
+                            <Link
+                              to="/application-form"
+                              state={{ college }}
+                              className="flex-1 min-h-[40px] rounded-xl bg-amber-400 hover:bg-amber-300 text-xs font-bold text-[#081b2f] flex items-center justify-center transition-colors"
+                            >
+                              Apply
+                            </Link>
                           </div>
-                        </div>
-
-                        <div className="px-4 pb-4 flex items-center gap-2">
-                          <Link
-                            to={`/colleges/${college.college_id}`}
-                            className="flex-1 min-h-[40px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white flex items-center justify-center transition-colors"
-                          >
-                            Details
-                          </Link>
-                          <Link
-                            to="/application-form"
-                            state={{ college }}
-                            className="flex-1 min-h-[40px] rounded-xl bg-amber-400 hover:bg-amber-300 text-xs font-bold text-[#081b2f] flex items-center justify-center transition-colors"
-                          >
-                            Apply
-                          </Link>
-                        </div>
-                      </article>
-                    ))}
+                        </article>
+                      );
+                    })}
                   </div>
 
                   <div className="flex items-center justify-between gap-4 pt-1">

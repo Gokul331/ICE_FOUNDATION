@@ -1,18 +1,84 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import SafeImage from './SafeImage';
+import Pagination from './Pagination';
 import { getCourses, getColleges } from '../services/api';
 import { campusImages } from '../data/campusImages';
+import {
+  formatCourseTitle,
+  getCourseStreamMeta,
+  getDegreeBadgeClass,
+  getDegreeDuration,
+  isDefaultAvailability,
+  isDefaultShift,
+  readShortlistIds,
+  toggleShortlistId,
+} from '../utils/shortlist';
 import {
   FaSearch,
   FaTh,
   FaBars,
-  FaChevronLeft,
-  FaChevronRight,
-  FaBookOpen,
+  FaFilter,
+  FaTimes,
+  FaLayerGroup,
+  FaRupeeSign,
+  FaClock,
+  FaBookmark,
+  FaRegBookmark,
+  FaStar,
+  FaUniversity,
+  FaUsers,
+  FaMapMarkerAlt,
+  FaLaptopCode,
+  FaBolt,
+  FaMicrochip,
+  FaDraftingCompass,
+  FaCogs,
+  FaFlask,
+  FaBriefcase,
+  FaHeartbeat,
+  FaGraduationCap,
 } from 'react-icons/fa';
+
+const STREAM_ICONS = {
+  computing: FaLaptopCode,
+  electrical: FaBolt,
+  electronics: FaMicrochip,
+  civil: FaDraftingCompass,
+  mechanical: FaCogs,
+  health: FaHeartbeat,
+  management: FaBriefcase,
+  science: FaFlask,
+  general: FaGraduationCap,
+};
+
+function StreamIconBadge({ courseName, categoryName }) {
+  const meta = getCourseStreamMeta(courseName, categoryName);
+  const Icon = STREAM_ICONS[meta.key] || FaGraduationCap;
+  return (
+    <span
+      className={`w-9 h-9 rounded-xl border flex items-center justify-center text-sm shrink-0 ${meta.box}`}
+      aria-hidden="true"
+    >
+      <Icon />
+    </span>
+  );
+}
+
+const DISTRICT_PRIORITY = [
+  'Coimbatore',
+  'Tiruchirappalli',
+  'Salem',
+  'Namakkal',
+  'Erode',
+  'Dindigul',
+  'Tiruppur',
+  'Perambalur',
+  'Karur',
+];
 
 function getDegreeTypeDisplay(degreeType) {
   const display = {
@@ -21,31 +87,245 @@ function getDegreeTypeDisplay(degreeType) {
     diploma: 'Diploma',
     phd: 'PhD',
     integrated: 'Integrated',
+    pg_diploma: 'PG Diploma',
+    post_diploma: 'Post Diploma',
+    pg_certificate: 'PG Certificate',
   };
   return display[degreeType?.toLowerCase()] || degreeType || 'UG';
 }
 
+function MobileCourseFilterSheet({
+  isOpen,
+  onClose,
+  filters,
+  onApply,
+  onReset,
+  uniqueDistricts,
+  uniqueDegreeTypes,
+  uniqueCategories,
+  uniqueShifts,
+  uniqueAvailabilities,
+}) {
+  const [local, setLocal] = useState(filters);
+
+  useEffect(() => {
+    setLocal(filters);
+  }, [filters, isOpen]);
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 z-50 bg-[#081b2f]/50 backdrop-blur-[2px] md:hidden"
+          />
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+            className="fixed inset-x-0 bottom-0 z-50 md:hidden bg-white rounded-t-3xl border-t border-slate-200 px-5 pt-3 pb-6 shadow-[0_-18px_50px_rgba(8,27,47,0.25)] max-h-[85vh] overflow-y-auto"
+          >
+            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3" />
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-display text-lg font-bold text-[#081b2f]">Filter Courses</h3>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close filters"
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100"
+              >
+                <FaTimes />
+              </button>
+            </div>
+
+            <div className="space-y-3 mb-5">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  District
+                </label>
+                <select
+                  value={local.district}
+                  onChange={(e) => setLocal({ ...local, district: e.target.value })}
+                  className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-[#081b2f]"
+                >
+                  {uniqueDistricts.map((d) => (
+                    <option key={d} value={d}>
+                      {d === 'All' ? 'All Districts' : d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  Degree Level
+                </label>
+                <select
+                  value={local.degreeType}
+                  onChange={(e) => setLocal({ ...local, degreeType: e.target.value })}
+                  className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-[#081b2f]"
+                >
+                  <option value="All">All Degree Types</option>
+                  {uniqueDegreeTypes.map((deg) => (
+                    <option key={deg.code} value={deg.code}>
+                      {deg.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  Discipline Stream
+                </label>
+                <select
+                  value={local.category}
+                  onChange={(e) => setLocal({ ...local, category: e.target.value })}
+                  className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-[#081b2f]"
+                >
+                  {uniqueCategories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat === 'All' ? 'All Categories' : cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Shift
+                  </label>
+                  <select
+                    value={local.shift}
+                    onChange={(e) => setLocal({ ...local, shift: e.target.value })}
+                    className="w-full h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-[#081b2f]"
+                  >
+                    {uniqueShifts.map((s) => (
+                      <option key={s} value={s}>
+                        {s === 'All' ? 'All Shifts' : s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Mode
+                  </label>
+                  <select
+                    value={local.availability}
+                    onChange={(e) => setLocal({ ...local, availability: e.target.value })}
+                    className="w-full h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-[#081b2f]"
+                  >
+                    {uniqueAvailabilities.map((a) => (
+                      <option key={a} value={a}>
+                        {a === 'All' ? 'All Modes' : a}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  onReset();
+                  onClose();
+                }}
+                className="min-h-[46px] rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-[#081b2f]"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onApply(local);
+                  onClose();
+                }}
+                className="min-h-[46px] rounded-xl bg-[#0e3447] text-white text-sm font-semibold shadow-sm"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}
+
 function Courses() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const resultsTopRef = useRef(null);
 
   const [courses, setCourses] = useState([]);
   const [collegesMap, setCollegesMap] = useState({});
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filters, setFilters] = useState({ degreeType: 'All', category: 'All' });
-  const [sortBy, setSortBy] = useState('name');
-  const [viewMode, setViewMode] = useState('grid');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [shortlistIds, setShortlistIds] = useState(() => readShortlistIds());
   const [isMobile, setIsMobile] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // URL-synced filters & state
+  const searchQuery = searchParams.get('q') || '';
+  const filters = useMemo(
+    () => ({
+      district: searchParams.get('district') || 'All',
+      degreeType: searchParams.get('degree') || 'All',
+      category: searchParams.get('category') || 'All',
+      shift: searchParams.get('shift') || 'All',
+      availability: searchParams.get('mode') || 'All',
+    }),
+    [searchParams]
+  );
+  const sortBy = searchParams.get('sort') || 'name';
+  const viewMode = searchParams.get('view') === 'list' ? 'list' : 'grid';
+  const groupByCourse = searchParams.get('group') === '1';
+  const rawPage = parseInt(searchParams.get('page') || '1', 10);
+  const currentPage = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+
+  const updateParams = (updates, resetPage = true) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v === '' || v === null || v === undefined || v === 'All' || v === false) {
+        next.delete(k);
+      } else {
+        next.set(k, String(v));
+      }
+    });
+    if (resetPage) next.delete('page');
+    setSearchParams(next, { replace: true });
+  };
+
+  useEffect(() => {
+    document.title = 'Explore Courses | LevelUp Education Consultancy';
+  }, []);
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    const syncShortlist = () => setShortlistIds(readShortlistIds());
+    window.addEventListener('levelup-shortlist-changed', syncShortlist);
+    window.addEventListener('storage', syncShortlist);
+    return () => {
+      window.removeEventListener('levelup-shortlist-changed', syncShortlist);
+      window.removeEventListener('storage', syncShortlist);
+    };
   }, []);
 
   useEffect(() => {
@@ -67,6 +347,8 @@ function Courses() {
             state: c.location_state,
             university: c.university,
             institution_type: c.institution_type,
+            fees_range: c.fees_range || '',
+            is_featured: Boolean(c.is_featured),
           };
         });
 
@@ -85,6 +367,19 @@ function Courses() {
       active = false;
     };
   }, []);
+
+  const uniqueDistricts = useMemo(() => {
+    const set = new Set();
+    Object.values(collegesMap).forEach((c) => {
+      if (c.city) set.add(c.city);
+    });
+    const list = Array.from(set);
+    const priority = list
+      .filter((d) => DISTRICT_PRIORITY.includes(d))
+      .sort((a, b) => DISTRICT_PRIORITY.indexOf(a) - DISTRICT_PRIORITY.indexOf(b));
+    const others = list.filter((d) => !DISTRICT_PRIORITY.includes(d)).sort();
+    return ['All', ...priority, ...others];
+  }, [collegesMap]);
 
   const uniqueCategories = useMemo(() => {
     const categories = new Set();
@@ -105,6 +400,22 @@ function Courses() {
     return Array.from(map.entries()).map(([code, name]) => ({ code, name }));
   }, [courses]);
 
+  const uniqueShifts = useMemo(() => {
+    const set = new Set();
+    courses.forEach((c) => {
+      if (c.shift) set.add(c.shift);
+    });
+    return ['All', ...Array.from(set).sort()];
+  }, [courses]);
+
+  const uniqueAvailabilities = useMemo(() => {
+    const set = new Set();
+    courses.forEach((c) => {
+      if (c.availability) set.add(c.availability);
+    });
+    return ['All', ...Array.from(set).sort()];
+  }, [courses]);
+
   const filteredAndSortedCourses = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const filtered = courses.filter((c) => {
@@ -112,8 +423,10 @@ function Courses() {
       const code = c.course_code || '';
       const collegeInfo = collegesMap[String(c.college)];
       const college = collegeInfo?.name || '';
-      const city = collegeInfo?.city || '';
+      const city = collegeInfo?.city || c.college_details?.location_city || '';
       const category = c.category_display || c.category || '';
+      const shift = c.shift || '';
+      const availability = c.availability || 'FULL TIME';
 
       const matchesSearch =
         !q ||
@@ -122,13 +435,23 @@ function Courses() {
         college.toLowerCase().includes(q) ||
         city.toLowerCase().includes(q);
 
+      const matchesDistrict = filters.district === 'All' || city === filters.district;
       const matchesDegree =
         filters.degreeType === 'All' ||
         (c.degree_type && c.degree_type.toLowerCase() === filters.degreeType.toLowerCase());
-
       const matchesCategory = filters.category === 'All' || category === filters.category;
+      const matchesShift = filters.shift === 'All' || shift === filters.shift;
+      const matchesAvailability =
+        filters.availability === 'All' || availability === filters.availability;
 
-      return matchesSearch && matchesDegree && matchesCategory;
+      return (
+        matchesSearch &&
+        matchesDistrict &&
+        matchesDegree &&
+        matchesCategory &&
+        matchesShift &&
+        matchesAvailability
+      );
     });
 
     filtered.sort((a, b) => {
@@ -141,28 +464,78 @@ function Courses() {
     return filtered;
   }, [courses, collegesMap, searchQuery, filters, sortBy]);
 
+  // Grouped courses summary for quick comparison ("42 colleges offering B.E. CSE")
+  const groupedCourses = useMemo(() => {
+    const map = new Map();
+    filteredAndSortedCourses.forEach((c) => {
+      const name = (c.course_name || '').trim();
+      const deg = (c.degree_type || 'ug').toLowerCase();
+      const key = `${deg}__${name.toUpperCase()}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          course_name: name,
+          degree_type: deg,
+          degree_type_display: c.degree_type_display || getDegreeTypeDisplay(deg),
+          category_display: c.category_display || c.category || 'General',
+          collegesSet: new Set(),
+          districtsSet: new Set(),
+          totalIntake: 0,
+        });
+      }
+      const entry = map.get(key);
+      entry.collegesSet.add(String(c.college));
+      const city = collegesMap[String(c.college)]?.city || c.college_details?.location_city;
+      if (city) entry.districtsSet.add(city);
+      const intakeNum = parseInt(c.intake, 10);
+      if (!Number.isNaN(intakeNum)) entry.totalIntake += intakeNum;
+    });
+    const list = Array.from(map.values()).map((g) => {
+      const sortedDistricts = Array.from(g.districtsSet).sort((a, b) => {
+        const ai = DISTRICT_PRIORITY.indexOf(a);
+        const bi = DISTRICT_PRIORITY.indexOf(b);
+        if (ai !== -1 && bi !== -1) return ai - bi;
+        if (ai !== -1) return -1;
+        if (bi !== -1) return 1;
+        return a.localeCompare(b);
+      });
+      return {
+        ...g,
+        collegeCount: g.collegesSet.size,
+        districtCount: g.districtsSet.size,
+        districtList: sortedDistricts,
+      };
+    });
+    if (sortBy === 'intake') {
+      list.sort((a, b) => b.totalIntake - a.totalIntake);
+    } else {
+      list.sort((a, b) => b.collegeCount - a.collegeCount || a.course_name.localeCompare(b.course_name));
+    }
+    return list;
+  }, [filteredAndSortedCourses, collegesMap, sortBy]);
+
+  const activeItems = groupByCourse ? groupedCourses : filteredAndSortedCourses;
   const pageSize = isMobile ? 6 : 12;
-  const totalPages = Math.max(1, Math.ceil(filteredAndSortedCourses.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(activeItems.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, filters, sortBy, pageSize]);
-
-  const paginatedCourses = useMemo(() => {
+  const paginatedItems = useMemo(() => {
     const start = (safePage - 1) * pageSize;
-    return filteredAndSortedCourses.slice(start, start + pageSize);
-  }, [filteredAndSortedCourses, safePage, pageSize]);
+    return activeItems.slice(start, start + pageSize);
+  }, [activeItems, safePage, pageSize]);
+
+  const activeFilterCount =
+    (filters.district !== 'All' ? 1 : 0) +
+    (filters.degreeType !== 'All' ? 1 : 0) +
+    (filters.category !== 'All' ? 1 : 0) +
+    (filters.shift !== 'All' ? 1 : 0) +
+    (filters.availability !== 'All' ? 1 : 0);
 
   const handlePageChange = (nextPage) => {
-    setCurrentPage(nextPage);
+    updateParams({ page: nextPage <= 1 ? null : nextPage }, false);
     if (resultsTopRef.current) {
       resultsTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  };
-
-  const handleViewCollege = (collegeId) => {
-    navigate(`/colleges/${collegeId}`);
   };
 
   const handleApplyNow = (course) => {
@@ -183,9 +556,53 @@ function Courses() {
   };
 
   const clearFilters = () => {
-    setSearchQuery('');
-    setFilters({ degreeType: 'All', category: 'All' });
+    setSearchParams({}, { replace: true });
   };
+
+  const activeChips = [];
+  if (searchQuery.trim()) {
+    activeChips.push({
+      key: 'q',
+      label: `"${searchQuery.trim()}"`,
+      onRemove: () => updateParams({ q: '' }),
+    });
+  }
+  if (filters.district !== 'All') {
+    activeChips.push({
+      key: 'district',
+      label: `District: ${filters.district}`,
+      onRemove: () => updateParams({ district: '' }),
+    });
+  }
+  if (filters.degreeType !== 'All') {
+    const found = uniqueDegreeTypes.find((d) => d.code === filters.degreeType);
+    activeChips.push({
+      key: 'degree',
+      label: `Level: ${found?.name || getDegreeTypeDisplay(filters.degreeType)}`,
+      onRemove: () => updateParams({ degree: '' }),
+    });
+  }
+  if (filters.category !== 'All') {
+    activeChips.push({
+      key: 'category',
+      label: `Stream: ${filters.category}`,
+      onRemove: () => updateParams({ category: '' }),
+    });
+  }
+  if (filters.shift !== 'All') {
+    activeChips.push({
+      key: 'shift',
+      label: `Shift: ${filters.shift}`,
+      onRemove: () => updateParams({ shift: '' }),
+    });
+  }
+  if (filters.availability !== 'All') {
+    activeChips.push({
+      key: 'mode',
+      label: `Mode: ${filters.availability}`,
+      onRemove: () => updateParams({ mode: '' }),
+    });
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f6f8fb] text-slate-900">
@@ -204,9 +621,13 @@ function Courses() {
             <p className="text-sm text-slate-200 max-w-2xl">
               Compare{' '}
               <strong className="text-white tabular-nums">
-                {courses.length ? courses.length.toLocaleString() : '5,000+'}
+                {courses.length ? courses.length.toLocaleString() : '3,000+'}
               </strong>{' '}
-              UG, PG, and diploma specialisations across affiliated Tamil Nadu institutions.
+              UG, PG, and diploma specialisations across{' '}
+              <strong className="text-white tabular-nums">
+                {uniqueDistricts.length > 1 ? `${uniqueDistricts.length - 1}` : '9'}
+              </strong>{' '}
+              focused Tamil Nadu districts with duration, intake, and fee details.
             </p>
           </div>
 
@@ -233,7 +654,7 @@ function Courses() {
           </div>
         </section>
 
-        {/* Preserved Sticky Search & Filter Bar */}
+        {/* Sticky Search & Filter Bar */}
         <section className="sticky top-[56px] sm:top-[64px] z-30 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-[var(--depth-md)] p-3 sm:p-4 space-y-2.5">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
             <div className="md:col-span-4 relative">
@@ -244,20 +665,43 @@ function Courses() {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => updateParams({ q: e.target.value })}
                 placeholder="Search course, code, college, or district..."
-                className="w-full h-11 pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm text-[#081b2f] placeholder:text-slate-400"
+                className="w-full h-11 pl-9 pr-8 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm text-[#081b2f] placeholder:text-slate-400"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => updateParams({ q: '' })}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#081b2f] p-1"
+                >
+                  <FaTimes className="text-xs" />
+                </button>
+              )}
             </div>
 
-            <div className="md:col-span-5 grid grid-cols-2 gap-2">
+            <div className="hidden md:grid md:col-span-5 grid-cols-3 gap-2">
+              <select
+                aria-label="Filter by district"
+                value={filters.district}
+                onChange={(e) => updateParams({ district: e.target.value })}
+                className="h-11 px-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
+              >
+                {uniqueDistricts.map((d) => (
+                  <option key={d} value={d}>
+                    {d === 'All' ? 'All Districts' : d}
+                  </option>
+                ))}
+              </select>
+
               <select
                 aria-label="Filter by degree level"
                 value={filters.degreeType}
-                onChange={(e) => setFilters({ ...filters, degreeType: e.target.value })}
-                className="h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
+                onChange={(e) => updateParams({ degree: e.target.value })}
+                className="h-11 px-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
               >
-                <option value="All">All Degree Types</option>
+                <option value="All">All Degrees</option>
                 {uniqueDegreeTypes.map((deg) => (
                   <option key={deg.code} value={deg.code}>
                     {deg.name}
@@ -268,25 +712,34 @@ function Courses() {
               <select
                 aria-label="Filter by discipline category"
                 value={filters.category}
-                onChange={(e) => setFilters({ ...filters, category: e.target.value })}
-                className="h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
+                onChange={(e) => updateParams({ category: e.target.value })}
+                className="h-11 px-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
               >
                 {uniqueCategories.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat === 'All' ? 'All Categories' : cat}
+                    {cat === 'All' ? 'All Streams' : cat}
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="md:col-span-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(true)}
+                className="md:hidden flex-1 h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f] inline-flex items-center justify-center gap-2"
+              >
+                <FaFilter className="text-[#2459dc]" aria-hidden="true" />
+                <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+              </button>
+
               <select
                 aria-label="Sort courses"
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="flex-1 h-11 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
+                onChange={(e) => updateParams({ sort: e.target.value === 'name' ? '' : e.target.value })}
+                className="flex-1 h-11 px-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#081b2f]"
               >
-                <option value="name">Sort: Name A-Z</option>
+                <option value="name">Sort: {groupByCourse ? 'Most Colleges' : 'Name A-Z'}</option>
                 <option value="intake">Sort: Highest Intake</option>
               </select>
 
@@ -294,7 +747,7 @@ function Courses() {
                 <button
                   type="button"
                   aria-label="Grid view"
-                  onClick={() => setViewMode('grid')}
+                  onClick={() => updateParams({ view: '' }, false)}
                   className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs transition-colors ${
                     viewMode === 'grid' ? 'bg-white text-[#0e3447] shadow-sm' : 'text-slate-500'
                   }`}
@@ -304,7 +757,7 @@ function Courses() {
                 <button
                   type="button"
                   aria-label="List view"
-                  onClick={() => setViewMode('list')}
+                  onClick={() => updateParams({ view: 'list' }, false)}
                   className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs transition-colors ${
                     viewMode === 'list' ? 'bg-white text-[#0e3447] shadow-sm' : 'text-slate-500'
                   }`}
@@ -315,28 +768,82 @@ function Courses() {
             </div>
           </div>
 
+          {/* Desktop Shift / Mode + Group-by-Course Row */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
-            <span className="tabular-nums">
-              Showing <strong className="text-[#081b2f]">{paginatedCourses.length}</strong> on page{' '}
-              <strong className="text-[#081b2f]">{safePage}</strong> of{' '}
-              <strong className="text-[#081b2f]">{totalPages}</strong> (
-              <strong className="text-[#081b2f]">{filteredAndSortedCourses.length.toLocaleString()}</strong> total)
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="hidden md:flex items-center gap-2">
+                <select
+                  aria-label="Filter by shift"
+                  value={filters.shift}
+                  onChange={(e) => updateParams({ shift: e.target.value })}
+                  className="h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-[#081b2f]"
+                >
+                  {uniqueShifts.map((s) => (
+                    <option key={s} value={s}>
+                      {s === 'All' ? 'All Shifts' : s}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Filter by study mode"
+                  value={filters.availability}
+                  onChange={(e) => updateParams({ mode: e.target.value })}
+                  className="h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-[#081b2f]"
+                >
+                  {uniqueAvailabilities.map((a) => (
+                    <option key={a} value={a}>
+                      {a === 'All' ? 'All Modes' : a}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            {(filters.degreeType !== 'All' || filters.category !== 'All' || searchQuery.trim() !== '') && (
               <button
                 type="button"
-                onClick={clearFilters}
-                className="text-xs font-bold text-[#2459dc] hover:text-[#081b2f]"
+                onClick={() => updateParams({ group: groupByCourse ? '' : '1' })}
+                className={`h-8 px-3 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors ${
+                  groupByCourse
+                    ? 'bg-[#0e3447] text-amber-300'
+                    : 'bg-slate-100 text-[#081b2f] hover:bg-slate-200'
+                }`}
               >
-                Clear filters
+                <FaLayerGroup className="text-[10px]" aria-hidden="true" />
+                {groupByCourse ? 'Grouped by Course' : 'Group by Course'}
               </button>
-            )}
+
+              <span className="tabular-nums">
+                <strong className="text-[#081b2f]">{activeItems.length.toLocaleString()}</strong>{' '}
+                {groupByCourse ? 'unique courses' : 'programmes'}
+                {totalPages > 1 ? ` · Page ${safePage}/${totalPages}` : ''}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={chip.onRemove}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#eef3ff] text-[#2459dc] font-semibold text-[11px] hover:bg-blue-100"
+                >
+                  {chip.label} <FaTimes className="text-[9px]" aria-hidden="true" />
+                </button>
+              ))}
+              {activeChips.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="text-xs font-bold text-[#081b2f] hover:text-[#2459dc] ml-1"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
           </div>
         </section>
 
         {/* Results */}
-        <div ref={resultsTopRef} className="scroll-mt-44" />
+        <div ref={resultsTopRef} className="scroll-mt-52" />
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -357,7 +864,7 @@ function Courses() {
               Try Again
             </button>
           </div>
-        ) : filteredAndSortedCourses.length === 0 ? (
+        ) : activeItems.length === 0 ? (
           <div className="corner-frame-card p-8 text-center space-y-3">
             <p className="text-sm font-medium text-slate-600">
               No programmes match your selected filters.
@@ -370,6 +877,109 @@ function Courses() {
               Reset filters
             </button>
           </div>
+        ) : groupByCourse ? (
+          <>
+            <section
+              className={
+                viewMode === 'list'
+                  ? 'grid grid-cols-1 gap-3.5'
+                  : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
+              }
+            >
+              {paginatedItems.map((group) => {
+                const previewDistricts = group.districtList.slice(0, 2);
+                const extraDistricts = group.districtList.length - previewDistricts.length;
+                return (
+                  <article
+                    key={group.key}
+                    className={`corner-frame-card p-5 flex ${
+                      viewMode === 'list'
+                        ? 'flex-col sm:flex-row sm:items-center justify-between gap-4'
+                        : 'flex-col justify-between gap-4'
+                    }`}
+                  >
+                    <div className="flex flex-col flex-1 min-w-0 gap-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider min-w-0">
+                          <span
+                            className={`px-2 py-0.5 rounded shrink-0 ${getDegreeBadgeClass(
+                              group.degree_type
+                            )}`}
+                          >
+                            {group.degree_type_display}
+                          </span>
+                          <span className="text-slate-500 truncate">{group.category_display}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 shrink-0">
+                          <FaClock className="text-[10px]" aria-hidden="true" />
+                          {getDegreeDuration(group.degree_type, group.course_name)}
+                        </span>
+                      </div>
+
+                      <h2 className="text-base font-extrabold text-[#081b2f] line-clamp-2 leading-snug">
+                        {formatCourseTitle(group.course_name)}
+                      </h2>
+
+                      {previewDistricts.length > 0 && (
+                        <p className="text-xs text-slate-500 inline-flex items-center gap-1.5 line-clamp-1">
+                          <FaMapMarkerAlt
+                            className="text-[10px] text-slate-400 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {previewDistricts.join(', ')}
+                            {extraDistricts > 0 ? ` +${extraDistricts} more` : ''}
+                          </span>
+                        </p>
+                      )}
+
+                      <div className="mt-auto pt-2.5 border-t border-slate-100 text-xs text-slate-600 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span>
+                          <strong className="text-[#081b2f]">{group.collegeCount}</strong>{' '}
+                          college{group.collegeCount === 1 ? '' : 's'}
+                        </span>
+                        <span className="text-slate-300">·</span>
+                        <span>
+                          <strong className="text-[#081b2f]">{group.districtCount}</strong>{' '}
+                          district{group.districtCount === 1 ? '' : 's'}
+                        </span>
+                        <span className="text-slate-300">·</span>
+                        <span>
+                          <strong className="text-[#081b2f]">
+                            {group.totalIntake ? group.totalIntake.toLocaleString() : '—'}
+                          </strong>{' '}
+                          seats
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateParams({
+                          q: group.course_name,
+                          degree: group.degree_type,
+                          group: '',
+                        })
+                      }
+                      className={`min-h-[42px] px-4 rounded-xl bg-[#0e3447] hover:bg-[#2459dc] text-xs font-bold text-white transition-colors ${
+                        viewMode === 'list' ? 'sm:w-52 shrink-0' : 'w-full'
+                      }`}
+                    >
+                      View {group.collegeCount} College{group.collegeCount === 1 ? '' : 's'}
+                    </button>
+                  </article>
+                );
+              })}
+            </section>
+
+            <Pagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+              ariaLabel="Grouped courses pagination"
+            />
+          </>
         ) : (
           <>
             <section
@@ -379,118 +989,268 @@ function Courses() {
                   : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
               }
             >
-              {paginatedCourses.map((course, idx) => {
-                const college = collegesMap[String(course.college)];
+              {paginatedItems.map((course, idx) => {
+                const collegeKey = String(course.college);
+                const college = collegesMap[collegeKey];
                 const collegeTitle =
                   college?.name || course.college_details?.college_name || 'Institution';
                 const city = college?.city || course.college_details?.location_city || '';
+                const institutionType =
+                  college?.institution_type || course.college_details?.institution_type || '';
+                const university = college?.university || course.college_details?.university || '';
+                const feesRange = college?.fees_range || course.college_details?.fees_range || '';
+                const isFeatured = Boolean(college?.is_featured || course.college_details?.is_featured);
+                const isSaved = shortlistIds.includes(collegeKey);
                 const degreeText =
                   course.degree_type_display || getDegreeTypeDisplay(course.degree_type);
                 const categoryText = course.category_display || course.category || 'General';
+                const courseTitle = formatCourseTitle(course.course_name);
+                const duration = getDegreeDuration(course.degree_type, course.course_name);
+                const collegePath = `/colleges/${encodeURIComponent(course.college)}`;
+                const showShiftBadge = course.shift && !isDefaultShift(course.shift);
+                const showModeBadge =
+                  course.availability && !isDefaultAvailability(course.availability);
+                const showCourseType =
+                  course.course_type &&
+                  course.course_type.trim().toLowerCase() !==
+                    (course.availability || '').trim().toLowerCase();
+                const metaLine = [institutionType, university].filter(Boolean).join(' · ');
 
                 return (
                   <article
                     key={course.course_id || idx}
-                    className={`corner-frame-card p-5 flex ${
+                    className={`corner-frame-card p-5 flex transition-shadow hover:shadow-[var(--depth-md)] ${
+                      isFeatured ? 'border-amber-300/80 ring-1 ring-amber-200/60' : ''
+                    } ${
                       viewMode === 'list'
-                        ? 'flex-col sm:flex-row sm:items-center justify-between gap-4'
+                        ? 'flex-col md:flex-row md:items-center justify-between gap-4'
                         : 'flex-col justify-between gap-4'
                     }`}
                   >
-                    <div className="space-y-2 flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#2459dc] truncate">
-                          {degreeText}
-                          <span className="mx-1.5 text-slate-300">·</span>
-                          <span className="text-slate-500">{categoryText}</span>
+                    <div className="flex flex-col flex-1 min-w-0 gap-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider min-w-0">
+                          <span
+                            className={`px-2 py-0.5 rounded shrink-0 ${getDegreeBadgeClass(
+                              course.degree_type
+                            )}`}
+                          >
+                            {degreeText}
+                          </span>
+                          {isFeatured && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">
+                              <FaStar className="text-[9px]" aria-hidden="true" />
+                              Featured
+                            </span>
+                          )}
+                          <span className="text-slate-500 truncate">{categoryText}</span>
                         </div>
-                        <span className="w-8 h-8 rounded-xl bg-[#0e3447] text-amber-300 flex items-center justify-center text-xs shrink-0">
-                          <FaBookOpen aria-hidden="true" />
-                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => setShortlistIds(toggleShortlistId(collegeKey))}
+                          aria-pressed={isSaved}
+                          aria-label={
+                            isSaved
+                              ? `Remove ${collegeTitle} from shortlist`
+                              : `Save ${collegeTitle} to shortlist`
+                          }
+                          title={isSaved ? 'Saved to shortlist' : 'Save college'}
+                          className={`w-8 h-8 rounded-xl border flex items-center justify-center text-xs shrink-0 transition-colors ${
+                            isSaved
+                              ? 'bg-amber-50 border-amber-300 text-amber-600'
+                              : 'bg-slate-50 border-slate-200 text-slate-400 hover:border-[#0e3447] hover:text-[#0e3447]'
+                          }`}
+                        >
+                          {isSaved ? (
+                            <FaBookmark aria-hidden="true" />
+                          ) : (
+                            <FaRegBookmark aria-hidden="true" />
+                          )}
+                        </button>
                       </div>
 
                       <h2 className="text-base font-extrabold text-[#081b2f] line-clamp-2 leading-snug">
-                        {course.course_name}
+                        {courseTitle}
                       </h2>
 
-                      <p className="text-xs text-slate-600 line-clamp-1">
-                        {collegeTitle}
-                        {city ? ` · ${city}` : ''}
-                      </p>
-
-                      <div className="pt-2 border-t border-slate-100 text-xs text-slate-600 flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
-                        <span>
-                          Intake: <strong className="text-[#081b2f]">{course.intake || '—'}</strong>
-                        </span>
-                        <span className="text-slate-300">·</span>
-                        <span>
-                          Shift: <strong className="text-[#081b2f]">{course.shift || '1st Shift'}</strong>
-                        </span>
-                        <span className="text-slate-300">·</span>
-                        <span className="font-medium text-slate-500">
-                          {course.availability || 'FULL TIME'}
-                        </span>
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <StreamIconBadge
+                          courseName={course.course_name}
+                          categoryName={categoryText}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            to={collegePath}
+                            className="block text-xs font-bold text-[#081b2f] hover:text-[#2459dc] line-clamp-1 transition-colors"
+                          >
+                            {collegeTitle}
+                            {city ? (
+                              <span className="font-semibold text-slate-500"> · {city}</span>
+                            ) : null}
+                          </Link>
+                          {metaLine && (
+                            <p className="text-[11px] text-slate-500 inline-flex items-center gap-1 line-clamp-1 mt-0.5 max-w-full">
+                              <FaUniversity
+                                className="text-[9px] text-slate-400 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">{metaLine}</span>
+                            </p>
+                          )}
+                        </div>
                       </div>
+
+                      {(showCourseType || showShiftBadge || showModeBadge) && (
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                          {showCourseType && (
+                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                              {course.course_type}
+                            </span>
+                          )}
+                          {showShiftBadge && (
+                            <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800">
+                              {course.shift}
+                            </span>
+                          )}
+                          {showModeBadge && (
+                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                              {course.availability}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {viewMode === 'grid' && (
+                        <div className="mt-auto pt-2.5 border-t border-slate-100 space-y-2">
+                          <div className="grid grid-cols-2 gap-2 text-xs">
+                            <div className="rounded-lg bg-slate-50 px-2.5 py-1.5 flex items-center gap-1.5 min-w-0">
+                              <FaClock
+                                className="text-[10px] text-slate-400 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span className="text-slate-500">Duration</span>
+                              <strong className="text-[#081b2f] ml-auto truncate">
+                                {duration}
+                              </strong>
+                            </div>
+                            <div className="rounded-lg bg-slate-50 px-2.5 py-1.5 flex items-center gap-1.5 min-w-0 tabular-nums">
+                              <FaUsers
+                                className="text-[10px] text-slate-400 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span className="text-slate-500">Seats</span>
+                              <strong className="text-[#081b2f] ml-auto">
+                                {course.intake || '—'}
+                              </strong>
+                            </div>
+                          </div>
+
+                          {feesRange && (
+                            <p className="text-[11px] font-bold text-emerald-700 inline-flex items-center gap-1 tabular-nums">
+                              <FaRupeeSign className="text-[9px]" aria-hidden="true" />
+                              <span>Est. college fees: {feesRange}</span>
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
 
-                    <div
-                      className={`flex items-center gap-2 ${
-                        viewMode === 'list' ? 'sm:w-64 shrink-0' : ''
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleViewCollege(course.college)}
-                        className="flex-1 min-h-[42px] rounded-xl border border-slate-200 hover:border-[#0e3447] text-xs font-bold text-[#081b2f] transition-colors"
-                      >
-                        View College
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleApplyNow(course)}
-                        className="flex-1 min-h-[42px] rounded-xl bg-[#0e3447] hover:bg-[#2459dc] text-xs font-bold text-white transition-colors"
-                      >
-                        Apply Now
-                      </button>
-                    </div>
+                    {viewMode === 'list' ? (
+                      <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row items-stretch sm:items-center gap-3 md:w-auto shrink-0 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-4">
+                        <div className="flex items-center gap-3 text-xs tabular-nums shrink-0">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+                              Duration
+                            </p>
+                            <p className="font-bold text-[#081b2f]">{duration}</p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+                              Seats
+                            </p>
+                            <p className="font-bold text-[#081b2f]">{course.intake || '—'}</p>
+                          </div>
+                          {feesRange && (
+                            <div>
+                              <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+                                Est. Fees
+                              </p>
+                              <p className="font-bold text-emerald-700 inline-flex items-center gap-0.5">
+                                <FaRupeeSign className="text-[9px]" aria-hidden="true" />
+                                {feesRange}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 sm:w-56 shrink-0">
+                          <Link
+                            to={collegePath}
+                            className="flex-1 min-h-[40px] px-3 rounded-xl border border-slate-200 hover:border-[#0e3447] text-xs font-bold text-[#081b2f] flex items-center justify-center transition-colors whitespace-nowrap"
+                          >
+                            View College
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => handleApplyNow(course)}
+                            className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#0e3447] hover:bg-[#2459dc] text-xs font-bold text-white transition-colors whitespace-nowrap"
+                          >
+                            Apply Now
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Link
+                          to={collegePath}
+                          className="flex-1 min-h-[42px] rounded-xl border border-slate-200 hover:border-[#0e3447] text-xs font-bold text-[#081b2f] flex items-center justify-center transition-colors"
+                        >
+                          View College
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleApplyNow(course)}
+                          className="flex-1 min-h-[42px] rounded-xl bg-[#0e3447] hover:bg-[#2459dc] text-xs font-bold text-white transition-colors"
+                        >
+                          Apply Now
+                        </button>
+                      </div>
+                    )}
                   </article>
                 );
               })}
             </section>
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <nav
-                aria-label="Courses pagination"
-                className="flex items-center justify-between gap-3 pt-2"
-              >
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => handlePageChange(safePage - 1)}
-                  className="min-h-[44px] px-4 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-[#081b2f] disabled:opacity-45 inline-flex items-center gap-1.5 shadow-sm"
-                >
-                  <FaChevronLeft className="text-xs" aria-hidden="true" /> Previous
-                </button>
-
-                <span className="text-xs sm:text-sm font-semibold text-slate-600 tabular-nums">
-                  Page <strong className="text-[#081b2f]">{safePage}</strong> of{' '}
-                  <strong className="text-[#081b2f]">{totalPages}</strong>
-                </span>
-
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => handlePageChange(safePage + 1)}
-                  className="min-h-[44px] px-4 rounded-xl bg-[#0e3447] text-white text-xs sm:text-sm font-semibold disabled:opacity-45 inline-flex items-center gap-1.5 shadow-sm"
-                >
-                  Next <FaChevronRight className="text-xs" aria-hidden="true" />
-                </button>
-              </nav>
-            )}
+            <Pagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+              ariaLabel="Courses pagination"
+            />
           </>
         )}
       </main>
+
+      <MobileCourseFilterSheet
+        isOpen={mobileFilterOpen}
+        onClose={() => setMobileFilterOpen(false)}
+        filters={filters}
+        onApply={(next) =>
+          updateParams({
+            district: next.district,
+            degree: next.degreeType,
+            category: next.category,
+            shift: next.shift,
+            mode: next.availability,
+          })
+        }
+        onReset={clearFilters}
+        uniqueDistricts={uniqueDistricts}
+        uniqueDegreeTypes={uniqueDegreeTypes}
+        uniqueCategories={uniqueCategories}
+        uniqueShifts={uniqueShifts}
+        uniqueAvailabilities={uniqueAvailabilities}
+      />
 
       <Footer />
     </div>

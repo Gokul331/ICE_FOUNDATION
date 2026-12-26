@@ -28,14 +28,21 @@ create table if not exists public.colleges (
   women_only       boolean not null default false,
   minority         boolean not null default false,
   -- your own fields (not in the public API); edit them in the Table Editor
+  short_name       text,
   is_active        boolean not null default true,
   is_featured      boolean not null default false,
+  is_partner       boolean not null default false,
   fees_range       text,
   website          text,
   logo_url         text,
   notes            text,
   created_at       timestamptz not null default now()
 );
+
+-- Safe migration for existing databases that already have public.colleges
+alter table public.colleges
+  add column if not exists short_name text,
+  add column if not exists is_partner boolean not null default false;
 
 create table if not exists public.college_programmes (
   id           bigint generated always as identity primary key,
@@ -200,15 +207,23 @@ as $$
   select coalesce(jsonb_agg(
     jsonb_build_object(
       'aicte_id',         c.id::text,
+      'has_real_aicte_id', false,
       'other_id',         '',
       'institute_name',   c.name,
+      'short_name',       coalesce(c.short_name, ''),
       'address',          c.address,
       'district',         c.district,
       'state',            c.state,
       'institution_type', c.institution_type,
       'university',       coalesce(c.university, ''),
-      'women',            'N',
-      'minority',         'N',
+      'is_featured',      coalesce(c.is_featured, false),
+      'is_partner',       coalesce(c.is_partner, false),
+      'fees_range',       coalesce(c.fees_range, ''),
+      'website',          coalesce(c.website, ''),
+      'logo_url',         coalesce(c.logo_url, ''),
+      'notes',            coalesce(c.notes, ''),
+      'women',            '',
+      'minority',         '',
       'programmes', coalesce((
         select jsonb_agg(
                  jsonb_build_object(
@@ -223,7 +238,7 @@ as $$
         from public.college_programmes p
         where p.college_id = c.id
       ), '[]'::jsonb)
-    ) order by c.id
+    ) order by c.is_partner desc, c.is_featured desc, c.id asc
   ), '[]'::jsonb)
   from public.colleges c
   where c.state = p_state;   -- RLS already hides inactive colleges
@@ -639,24 +654,30 @@ begin
       jsonb_build_object(
         'id', c.id,
         'name', c.name,
+        'short_name', c.short_name,
         'district', c.district,
         'institution_type', c.institution_type,
         'is_featured', c.is_featured,
+        'is_partner', c.is_partner,
         'fees_range', c.fees_range,
         'is_active', c.is_active
       )
-      order by c.is_featured desc, c.name asc
+      order by c.is_partner desc, c.is_featured desc, c.name asc
     )
     from public.colleges c
   ), '[]'::jsonb);
 end;
 $$;
 
+drop function if exists public.admin_update_college_meta(bigint, boolean, text, boolean);
+
 create or replace function public.admin_update_college_meta(
   p_college_id bigint,
   p_is_featured boolean,
   p_fees_range text,
-  p_is_active boolean
+  p_is_active boolean,
+  p_short_name text default null,
+  p_is_partner boolean default null
 )
 returns jsonb
 language plpgsql
@@ -664,8 +685,9 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_fees text := nullif(left(trim(coalesce(p_fees_range, '')), 120), '');
-  v_row  jsonb;
+  v_fees       text := nullif(left(trim(coalesce(p_fees_range, '')), 120), '');
+  v_short_name text := nullif(left(trim(coalesce(p_short_name, '')), 12), '');
+  v_row        jsonb;
 begin
   if not public.is_staff_user() then
     raise exception 'Unauthorized' using errcode = '42501';
@@ -673,15 +695,19 @@ begin
 
   update public.colleges
   set is_featured = coalesce(p_is_featured, is_featured),
+      is_partner  = coalesce(p_is_partner, is_partner),
+      short_name  = v_short_name,
       fees_range  = v_fees,
       is_active   = coalesce(p_is_active, is_active)
   where id = p_college_id
   returning jsonb_build_object(
     'id', id,
     'name', name,
+    'short_name', short_name,
     'district', district,
     'institution_type', institution_type,
     'is_featured', is_featured,
+    'is_partner', is_partner,
     'fees_range', fees_range,
     'is_active', is_active
   ) into v_row;
@@ -697,10 +723,10 @@ $$;
 revoke execute on function public.admin_list_applications() from public, anon;
 revoke execute on function public.admin_update_application_status(text, text, text) from public, anon;
 revoke execute on function public.admin_list_colleges_meta() from public, anon;
-revoke execute on function public.admin_update_college_meta(bigint, boolean, text, boolean) from public, anon;
+revoke execute on function public.admin_update_college_meta(bigint, boolean, text, boolean, text, boolean) from public, anon;
 
 grant execute on function public.admin_list_applications() to authenticated;
 grant execute on function public.admin_update_application_status(text, text, text) to authenticated;
 grant execute on function public.admin_list_colleges_meta() to authenticated;
-grant execute on function public.admin_update_college_meta(bigint, boolean, text, boolean) to authenticated;
+grant execute on function public.admin_update_college_meta(bigint, boolean, text, boolean, text, boolean) to authenticated;
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { FiAlertCircle, FiArrowUpRight, FiCheckCircle, FiDownload, FiMail, FiMapPin, FiMessageCircle, FiPhone } from 'react-icons/fi';
 import Navbar, { BrandCrest } from './Navbar';
 import Footer from './Footer';
@@ -43,12 +44,26 @@ function Contact() {
   const [phoneError, setPhoneError] = useState('');
   const [emailError, setEmailError] = useState('');
   const [submitAttempted, setSubmitAttempted] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    email: '',
-    subject: '',
-    message: '',
+  const location = useLocation();
+  const [formData, setFormData] = useState(() => {
+    const params = new URLSearchParams(location.search || '');
+    const presetSubject = location.state?.subject || params.get('subject') || '';
+    const presetMessage = location.state?.message || params.get('message') || '';
+    const allowedSubjects = [
+      'Admissions Strategy',
+      'Scholarship Support',
+      'Course Guidance',
+      'Career Counselling',
+      'College Selection',
+      'Other Enquiry',
+    ];
+    return {
+      name: '',
+      phone: '',
+      email: '',
+      subject: allowedSubjects.includes(presetSubject) ? presetSubject : '',
+      message: String(presetMessage).slice(0, 1000),
+    };
   });
 
   useEffect(() => {
